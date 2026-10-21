@@ -146,7 +146,7 @@ src/
 ## 🚀 Hướng Dẫn Cài Đặt & Chạy Dự Án
 
 ### 1. Yêu cầu môi trường
-- Node.js phiên bản 18 trở lên
+- Node.js 24 LTS (khuyến nghị), hoặc 22.18 trở lên
 - Trình duyệt Chrome / Edge / Safari / Firefox hiện đại
 
 ### 2. Cài đặt thư viện
@@ -165,3 +165,10 @@ Truy cập hệ thống tại: `http://localhost:5173/`
 npm run build
 ```
 Kết quả đóng gói sẽ nằm trong thư mục `dist/`.
+
+
+## Đăng nhập và phân quyền Firebase
+
+Trang `/login` có lối vào khách không cần tài khoản, đăng nhập thành viên và đăng nhập bên quán theo ba vai trò Phục vụ, Bếp, Admin. Xem [hướng dẫn cấu hình Firebase và thêm tài khoản trong Console](docs/FIREBASE.md). Sao chép `.env.example` thành `.env.local`, điền cấu hình Web app và khởi động lại Vite.
+
+Chạy `npm test` (Node.js 22.18+ hoặc 24+) để kiểm tra ánh xạ hồ sơ và quyền đăng nhập; `npm run build` để kiểm tra TypeScript và bản dựng.

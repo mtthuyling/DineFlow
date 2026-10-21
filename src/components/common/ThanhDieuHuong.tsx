@@ -18,11 +18,10 @@ import { UserRole } from '../../types';
 
 interface ThanhDieuHuongProps {
   onOpenCallInbox?: () => void;
-  onOpenLoginModal?: () => void;
 }
 
-export const ThanhDieuHuong: React.FC<ThanhDieuHuongProps> = ({ onOpenCallInbox, onOpenLoginModal }) => {
-  const { currentRole, switchRole, activeBranchId, setActiveBranchId, currentUser, logout } = useAuth();
+export const ThanhDieuHuong: React.FC<ThanhDieuHuongProps> = ({ onOpenCallInbox }) => {
+  const { currentRole, switchRole, activeBranchId, setActiveBranchId, currentUser, logout, openLogin } = useAuth();
   const { branches, staffCalls, tables, activeTableId, setActiveTableId } = useRestaurant();
   const [showBranchMenu, setShowBranchMenu] = useState(false);
   const [showTableMenu, setShowTableMenu] = useState(false);
@@ -136,7 +135,7 @@ export const ThanhDieuHuong: React.FC<ThanhDieuHuongProps> = ({ onOpenCallInbox,
                 <div style={{ padding: '8px 12px', background: '#f8fafc', fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-muted)' }}>
                   DANH SÁCH CHI NHÁNH
                 </div>
-                {branches.map(branch => (
+                {branches.filter(branch => currentRole === 'customer' || currentUser?.role === 'admin' || currentUser?.branchId === branch.id).map(branch => (
                   <div
                     key={branch.id}
                     onClick={() => {
@@ -239,12 +238,12 @@ export const ThanhDieuHuong: React.FC<ThanhDieuHuongProps> = ({ onOpenCallInbox,
             gap: '2px',
           }}
         >
-          {roles.map(item => {
-            const isActive = currentRole === item.role;
+          {roles.filter(item => item.role === 'customer' || item.role === currentUser?.role || (item.role === 'admin' && currentUser?.role === 'manager')).map(item => {
+            const isActive = currentRole === item.role || (item.role === 'admin' && currentRole === 'manager');
             return (
               <button
                 key={item.role}
-                onClick={() => switchRole(item.role)}
+                onClick={() => switchRole(item.role === 'admin' && currentUser?.role === 'manager' ? 'manager' : item.role)}
                 style={{
                   display: 'flex',
                   alignItems: 'center',
@@ -315,7 +314,7 @@ export const ThanhDieuHuong: React.FC<ThanhDieuHuongProps> = ({ onOpenCallInbox,
                   {currentUser.name}
                 </span>
                 <span style={{ fontSize: '0.72rem', color: 'var(--primary)', fontWeight: 600, textTransform: 'capitalize' }}>
-                  {currentUser.role === 'admin' ? 'Quản trị viên' : currentUser.role === 'manager' ? 'Quản lý' : currentUser.role === 'kitchen' ? 'Bếp KDS' : 'Phục vụ bàn'}
+                  {currentUser.role === 'customer' ? 'Thành viên' : currentUser.role === 'admin' ? 'Quản trị viên' : currentUser.role === 'manager' ? 'Quản lý' : currentUser.role === 'kitchen' ? 'Bếp KDS' : 'Phục vụ bàn'}
                 </span>
               </div>
               <button
@@ -329,12 +328,12 @@ export const ThanhDieuHuong: React.FC<ThanhDieuHuongProps> = ({ onOpenCallInbox,
             </div>
           ) : (
             <button
-              onClick={onOpenLoginModal}
+              onClick={() => openLogin('restaurant')}
               className="btn btn-primary btn-sm"
               style={{ fontSize: '0.8rem' }}
             >
               <LogIn size={15} />
-              <span>Đăng nhập</span>
+              <span>Bên quán</span>
             </button>
           )}
         </div>

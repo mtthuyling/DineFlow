@@ -1,3 +1,4 @@
+import { useAuth } from './AuthContext';
 import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
 import {
   Branch,
@@ -93,6 +94,7 @@ interface RestaurantContextType {
 const RestaurantContext = createContext<RestaurantContextType | undefined>(undefined);
 
 export const RestaurantProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const { currentUser } = useAuth();
   // 1. Quản lý State với LocalStorage
   const [branches, setBranches] = useState<Branch[]>(() => {
     const s = localStorage.getItem('df_branches');
@@ -245,8 +247,7 @@ export const RestaurantProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   };
 
   const addAuditLog = useCallback((action: string, details: string, branchId: string = 'b-q1') => {
-    const userJson = localStorage.getItem('dineflow_current_user');
-    const u = userJson ? JSON.parse(userJson) : null;
+    const u = currentUser;
     const newLog: AuditLog = {
       id: `log-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
       branchId,
@@ -258,7 +259,7 @@ export const RestaurantProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       timestamp: Date.now(),
     };
     setAuditLogs(prev => [newLog, ...prev]);
-  }, []);
+  }, [currentUser]);
 
   // --- Quản lý Bàn ---
   const updateTableStatus = (tableId: string, status: TableStatus) => {
