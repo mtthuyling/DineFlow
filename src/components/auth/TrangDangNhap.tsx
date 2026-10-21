@@ -163,7 +163,7 @@ export function TrangDangNhap() {
           <div className="auth-illustration" aria-hidden="true">
             <div className="auth-orbit auth-orbit-one" /><div className="auth-orbit auth-orbit-two" />
             <div className="auth-plate"><div className="auth-plate-inner"><Utensils size={54} strokeWidth={1.3} /><span>made with love</span><Heart size={14} fill="currentColor" /></div></div>
-            <div className="auth-ticket"><span className="auth-ticket-icon"><ChefHat size={22} /></span><div><strong>Bàn 08 · Đơn mới</strong><small>Sẵn sàng cho một bữa ngon</small></div><span className="auth-ticket-dot" /></div>
+            <div className="auth-ticket"><span className="auth-ticket-icon"><ChefHat size={22} /></span><div><strong>Bàn ăn · Đơn mới</strong><small>Sẵn sàng cho một bữa ngon</small></div><span className="auth-ticket-dot" /></div>
             <div className="auth-mini-note"><span><Check size={15} /></span> Chạm nhẹ, gọi món ngay</div>
             <Sparkles className="auth-sparkle" size={28} />
           </div>
