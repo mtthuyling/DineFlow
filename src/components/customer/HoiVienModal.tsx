@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { useRestaurant } from '../../context/RestaurantContext';
 import { X, Award, Gift, LogOut, User } from 'lucide-react';
@@ -9,22 +9,9 @@ interface HoiVienModalProps {
 }
 
 export const HoiVienModal: React.FC<HoiVienModalProps> = ({ isOpen, onClose }) => {
-  const { currentMember, memberLogin, memberLogout } = useAuth();
+  const { currentMember, openLogin, memberLogout } = useAuth();
   const { vouchers } = useRestaurant();
-  const [phone, setPhone] = useState('');
-  const [error, setError] = useState('');
-
   if (!isOpen) return null;
-
-  const handleLogin = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!phone.trim() || phone.length < 9) {
-      setError('Vui lòng nhập số điện thoại hợp lệ (từ 10 số)');
-      return;
-    }
-    memberLogin(phone.trim());
-    setError('');
-  };
 
   return (
     <div className="modal-overlay" onClick={onClose}>
@@ -152,54 +139,14 @@ export const HoiVienModal: React.FC<HoiVienModalProps> = ({ isOpen, onClose }) =
               </button>
             </div>
           ) : (
-            <form onSubmit={handleLogin}>
-              <div style={{ textAlign: 'center', marginBottom: '20px' }}>
-                <div
-                  style={{
-                    width: '54px',
-                    height: '54px',
-                    borderRadius: '50%',
-                    background: 'var(--primary-light)',
-                    color: 'var(--primary)',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    margin: '0 auto 12px auto',
-                  }}
-                >
-                  <User size={26} />
-                </div>
-                <h4 style={{ fontSize: '1.1rem', fontWeight: 800, marginBottom: '4px' }}>
-                  Đăng Nhập Thành Viên
-                </h4>
-                <p style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>
-                  Không bắt buộc. Đăng nhập để tích điểm, lưu lịch sử gọi món và nhận voucher độc quyền.
-                </p>
-              </div>
-
-              <div style={{ marginBottom: '16px' }}>
-                <label style={{ fontSize: '0.82rem', fontWeight: 700, display: 'block', marginBottom: '6px' }}>
-                  Số điện thoại:
-                </label>
-                <input
-                  type="tel"
-                  placeholder="Ví dụ: 0988112233 hoặc số của bạn"
-                  value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                  className="form-input"
-                  style={{ fontSize: '0.95rem' }}
-                  required
-                />
-                {error && <p style={{ color: '#ef4444', fontSize: '0.78rem', marginTop: '4px' }}>{error}</p>}
-                <p style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '6px' }}>
-                  💡 Gợi ý số thử nghiệm: <code>0988112233</code> (Anh Minh - Gold) hoặc <code>0977445566</code> (Mai Lan - Silver)
-                </p>
-              </div>
-
-              <button type="submit" className="btn btn-primary w-full btn-lg" style={{ borderRadius: 'var(--radius-md)' }}>
-                Đăng nhập / Đăng ký nhanh
-              </button>
-            </form>
+            <div style={{ textAlign: 'center', padding: '16px 0' }}>
+              <User size={34} color="var(--primary)" style={{ marginBottom: '12px' }} />
+              <h4>Đăng nhập thành viên</h4>
+              <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem', margin: '12px 0 20px' }}>
+                Đăng nhập bằng tài khoản thành viên của bạn. Bạn vẫn có thể gọi món mà không cần tài khoản.
+              </p>
+              <button className="btn btn-primary w-full" onClick={() => { onClose(); openLogin('customer'); }}>Đến trang đăng nhập</button>
+            </div>
           )}
         </div>
       </div>

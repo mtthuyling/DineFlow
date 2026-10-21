@@ -7,13 +7,12 @@ import { GiaoDienNhanVien } from './components/staff/GiaoDienNhanVien';
 import { ManHinhBepKDS } from './components/kitchen/ManHinhBepKDS';
 import { GiaoDienQuanTri } from './components/admin/GiaoDienQuanTri';
 import { YeuCauGoiPhucVu } from './components/staff/YeuCauGoiPhucVu';
-import { DangNhapModal } from './components/common/DangNhapModal';
+import { TrangDangNhap } from './components/auth/TrangDangNhap';
 import { Smartphone, Monitor } from 'lucide-react';
 
 const MainContent: React.FC = () => {
   const { currentRole } = useAuth();
   const [isCallInboxOpen, setIsCallInboxOpen] = useState(false);
-  const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
   const [customerMobileFrame, setCustomerMobileFrame] = useState(false);
 
   return (
@@ -21,7 +20,6 @@ const MainContent: React.FC = () => {
       {/* Navbar toàn hệ thống */}
       <ThanhDieuHuong
         onOpenCallInbox={() => setIsCallInboxOpen(true)}
-        onOpenLoginModal={() => setIsLoginModalOpen(true)}
       />
 
       {/* Body nội dung theo vai trò */}
@@ -119,24 +117,19 @@ const MainContent: React.FC = () => {
         isOpen={isCallInboxOpen}
         onClose={() => setIsCallInboxOpen(false)}
       />
-
-      {/* Modal đăng nhập */}
-      <DangNhapModal
-        isOpen={isLoginModalOpen}
-        onClose={() => setIsLoginModalOpen(false)}
-      />
     </div>
   );
 };
 
+function AuthGate() {
+  const { loading, isLoginPage } = useAuth();
+  if (loading) return <main role="status" style={{ minHeight: '100svh', display: 'grid', placeItems: 'center', color: '#285342', background: '#fffcf8' }}>Đang kết nối DineFlow…</main>;
+  if (isLoginPage) return <TrangDangNhap />;
+  return <RestaurantProvider><MainContent /></RestaurantProvider>;
+}
+
 export function App() {
-  return (
-    <AuthProvider>
-      <RestaurantProvider>
-        <MainContent />
-      </RestaurantProvider>
-    </AuthProvider>
-  );
+  return <AuthProvider><AuthGate /></AuthProvider>;
 }
 
 export default App;

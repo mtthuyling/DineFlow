@@ -64,7 +64,7 @@ export const QuanLyNhanSu: React.FC = () => {
             Quản Lý Nhân Sự & Phân Quyền RBAC
           </h2>
           <p style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>
-            Quản lý tài khoản, gán vai trò quyền hạn (Admin, Quản lý, Phục vụ, Bếp) và khóa tài khoản
+            Danh sách nhân sự nội bộ. Tài khoản đăng nhập, vai trò và khóa truy cập được quản lý trong Firebase Console; thay đổi tại đây chỉ cập nhật dữ liệu mẫu trên trình duyệt.
           </p>
         </div>
         <button onClick={() => setIsModalOpen(true)} className="btn btn-primary btn-sm">

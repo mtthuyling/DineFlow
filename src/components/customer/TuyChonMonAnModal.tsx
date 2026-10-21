@@ -10,8 +10,10 @@ interface TuyChonMonAnModalProps {
 }
 
 export const TuyChonMonAnModal: React.FC<TuyChonMonAnModalProps> = ({ item, onClose, onAddToCart }) => {
-  if (!item) return null;
+  return item ? <MonAnForm key={item.id} item={item} onClose={onClose} onAddToCart={onAddToCart} /> : null;
+};
 
+const MonAnForm: React.FC<Omit<TuyChonMonAnModalProps, 'item'> & { item: MenuItem }> = ({ item, onClose, onAddToCart }) => {
   const [selectedSize, setSelectedSize] = useState<SizeOption | undefined>(item.sizes[0]);
   const [selectedToppings, setSelectedToppings] = useState<ToppingOption[]>([]);
   const [removedIngredients, setRemovedIngredients] = useState<string[]>([]);
