@@ -189,10 +189,6 @@ export function TrangDangNhap() {
               <h3>Một bữa ngon đang chờ bạn</h3>
               <p>Khám phá thực đơn, chọn món yêu thích và tận hưởng.<br />Không cần tài khoản, cứ tự nhiên nhé!</p>
               <button type="button" className="auth-primary" onClick={enterGuest}>Khám phá thực đơn <ArrowRight size={18} /></button>
-              <button type="button" className="auth-google" disabled={busy || !isFirebaseConfigured} onClick={handleGoogleLogin}>
-                <span className="auth-google-mark" aria-hidden="true">G</span>
-                {busy ? 'Đang kết nối Google…' : 'Tiếp tục với Google'}
-              </button>
               <div className="auth-member-invite">
                 <span><Heart size={17} /> Bạn là thành viên DineFlow?</span>
                 <button type="button" onClick={() => openMemberForm(false)}>Đăng nhập thành viên <ArrowRight size={15} /></button>
