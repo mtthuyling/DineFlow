@@ -94,3 +94,11 @@
 @media (max-width: 1000px) { .auth-page { grid-template-columns: minmax(300px, .8fr) minmax(430px, 1.2fr); } .auth-story { padding: 32px 9%; } .auth-main { padding: 25px 7%; } .auth-story h1 { font-size: 34px; } .auth-topline > span:first-child { display: none; } .auth-topline { justify-content: flex-end; } }
 @media (max-width: 760px) { .auth-page { grid-template-columns: 1fr; } .auth-story { padding: 24px; } .auth-brand { font-size: 25px; } .auth-story-content { margin: 24px 0 0; } .auth-story h1 { font-size: 30px; margin: 12px 0; letter-spacing: -1px; } .auth-story-content > p { font-size: 13px; } .auth-illustration, .auth-story-tags, .auth-story-footer, .auth-eyebrow { display: none; } .auth-main { padding: 20px 24px; } .auth-topline { display: none; } .auth-panel { padding: 10px 0 30px; } .auth-panel h2 { font-size: 29px; } .auth-subtitle { font-size: 13px; margin-bottom: 22px; } .auth-customer-intro { padding-top: 26px; } .auth-footer { font-size: 10px; padding-bottom: 5px; } }
 @media (prefers-reduced-motion: reduce) { .auth-panel, .auth-spinner { animation: none; } .auth-page *, .auth-page *::before { transition: none; } }
+.auth-google { width: 100%; min-height: 47px; display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 12px; background: #fff; border: 1px solid #d6dfd5; border-radius: 10px; color: #244c39; font-size: 13px; font-weight: 700; cursor: pointer; }
+.auth-google:hover:not(:disabled) { background: #f3f8f0; border-color: #82a18a; }
+.auth-google:disabled { opacity: .55; cursor: not-allowed; }
+.auth-google-mark { font: 800 21px Arial, sans-serif; color: #4285f4; }
+.auth-google-divider { margin-top: 12px; display: flex; align-items: center; gap: 12px; color: #909b8e; font-size: 12px; }
+.auth-google-divider::before, .auth-google-divider::after { content: ''; flex: 1; height: 1px; background: #e0e6dc; }
+.auth-google-hint { margin: 12px 0; color: #7b8179; font-size: 11px; line-height: 1.6; }
+.auth-link-google { margin-top: 12px; padding: 10px; width: 100%; border: 1px solid #bdd0be; border-radius: 8px; color: #265442; background: #f1f7ef; font-weight: 700; font-size: 12px; }

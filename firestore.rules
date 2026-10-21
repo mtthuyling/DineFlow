@@ -1,12 +1,26 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Users can read their own access profile, but never assign their own role.
-    // Administrators manage these documents through the Firebase Console.
     match /users/{uid} {
+      // Mỗi người chỉ đọc được hồ sơ của chính mình.
       allow get: if request.auth != null && request.auth.uid == uid;
-      allow list, create, update, delete: if false;
+      allow list: if false;
+
+      // Chỉ tạo hồ sơ CUSTOMER của chính mình, không thể tự cấp quyền cao hơn.
+      allow create: if request.auth != null
+        && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['name', 'role', 'status'])
+        && request.resource.data.keys().hasAll(['name', 'role', 'status'])
+        && request.resource.data.name is string
+        && request.resource.data.name.size() >= 2
+        && request.resource.data.name.size() <= 80
+        && request.resource.data.role == 'customer'
+        && request.resource.data.status == 'active';
+
+      // Không cho người dùng tự sửa, xóa hồ sơ.
+      allow update, delete: if false;
     }
+
     match /{document=**} {
       allow read, write: if false;
     }
