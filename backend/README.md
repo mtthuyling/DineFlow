@@ -1,0 +1,33 @@
+# DineFlow REST API
+
+PHP 8.3 có PDO MySQL/SQLite và sodium, Composer, MySQL. Tạo database và user riêng cho DineFlow v2. Từ root:
+
+```powershell
+Set-Location backend
+composer install
+Copy-Item .env.example .env
+php artisan key:generate
+# Điền DB_DATABASE, DB_USERNAME và DB_PASSWORD trong .env.
+php artisan migrate
+php artisan serve --host=127.0.0.1 --port=8000
+```
+
+Nếu PHP XAMPP chưa bật sodium và zip trong `php.ini`, có thể dùng các DLL đã cài cho riêng lệnh. Ví dụ, thay `composer install` bằng `php -d extension=sodium -d extension=zip "$env:ProgramData/ComposerSetup/bin/composer.phar" install` và thêm `-d extension=sodium` sau `php` khi chạy Artisan.
+
+Menu mẫu dùng trong database phát triển riêng:
+
+```powershell
+php artisan db:seed --class=DemoMenuSeeder
+Invoke-RestMethod http://127.0.0.1:8000/api/v1/branches
+Invoke-RestMethod 'http://127.0.0.1:8000/api/v1/menu-items?branch_id=demo-q1'
+php artisan test
+```
+
+`GET /api/v1/auth/me` cần Firebase ID token đã xác minh email. Cài ADC phù hợp trong môi trường máy chủ và đặt `FIREBASE_PROJECT_ID` trong `.env`. Sử dụng project Firebase hiện có. Quyền đến từ bảng `users` và `user_branches`, theo UID. Chỉ bật `DINEFLOW_CUSTOMER_PROVISIONING=true` sau khi rà soát và nhập hồ sơ cũ, gồm tài khoản bị khóa. Xem [kế hoạch chuyển quyền](../docs/rebuild/02-architecture.md). Test API dùng SQLite in-memory và thay bộ xác minh Firebase để kiểm tra quyền phía Laravel độc lập.
+
+Chuẩn bị tệp JSON trong thư mục Git ignore `backend/storage/app/private/`, dạng mảng các hồ sơ có `uid`, `name`, `email`, `role`, `status`, và `branchId` nếu có. Lấy UID/email từ Authentication, lấy role/status/branchId từ Firestore và rà soát trước khi nhập.
+
+```powershell
+php artisan dineflow:import-firebase-profiles storage/app/private/legacy-profiles.json
+php artisan dineflow:import-firebase-profiles storage/app/private/legacy-profiles.json --apply
+```
