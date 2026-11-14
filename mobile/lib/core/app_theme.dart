@@ -1,15 +1,112 @@
 import 'package:flutter/material.dart';
 
+const dineOrange = Color(0xfff97316);
+const dineOrangeEnd = Color(0xffea580c);
+const dineOrangeLight = Color(0xfffff7ed);
+const dineInk = Color(0xff0f172a);
+const dineMuted = Color(0xff64748b);
+const dineBorder = Color(0xffe2e8f0);
+const dineCream = Color(0xfffaf7f2);
+const dineGreen = Color(0xff133e2c);
+const dineGradient = LinearGradient(
+  begin: Alignment.topLeft,
+  end: Alignment.bottomRight,
+  colors: [dineOrange, dineOrangeEnd],
+);
+
 ThemeData dineFlowTheme(Brightness brightness) {
-  final colors = ColorScheme.fromSeed(
-    seedColor: const Color(0xfff97316),
-    brightness: brightness,
-  );
-  return ThemeData(
+  final light = brightness == Brightness.light;
+  final colors = ColorScheme.fromSeed(seedColor: dineOrange, brightness: brightness)
+    .copyWith(
+      primary: light ? dineOrange : const Color(0xffffb780),
+      onPrimary: light ? Colors.white : dineInk,
+      surface: light ? Colors.white : const Color(0xff1e293b),
+      onSurface: light ? dineInk : const Color(0xfff8fafc),
+      outlineVariant: light ? dineBorder : const Color(0xff334155),
+    );
+  final base = ThemeData(
     useMaterial3: true,
+    brightness: brightness,
+    fontFamily: 'Plus Jakarta Sans',
     colorScheme: colors,
-    inputDecorationTheme: const InputDecorationTheme(
-      border: OutlineInputBorder(),
+    scaffoldBackgroundColor: light ? const Color(0xfff8fafc) : dineInk,
+    appBarTheme: AppBarTheme(
+      backgroundColor: colors.surface,
+      foregroundColor: colors.onSurface,
+      surfaceTintColor: Colors.transparent,
+      titleTextStyle: TextStyle(
+        fontFamily: 'Outfit', fontSize: 21, fontWeight: FontWeight.w800,
+        color: colors.onSurface,
+      ),
+    ),
+    inputDecorationTheme: InputDecorationTheme(
+      border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(10),
+        borderSide: BorderSide(color: colors.outlineVariant),
+      ),
+      filled: true,
+      fillColor: colors.surface,
+    ),
+    cardTheme: CardThemeData(
+      color: colors.surface,
+      elevation: 1,
+      margin: EdgeInsets.zero,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(color: colors.outlineVariant),
+      ),
+    ),
+    filledButtonTheme: FilledButtonThemeData(
+      style: FilledButton.styleFrom(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+        textStyle: const TextStyle(fontWeight: FontWeight.w700, fontFamily: 'Plus Jakarta Sans'),
+      ),
     ),
   );
+  final text = base.textTheme;
+  return base.copyWith(textTheme: text.copyWith(
+    headlineLarge: text.headlineLarge?.copyWith(fontFamily: 'Outfit', fontWeight: FontWeight.w700),
+    headlineMedium: text.headlineMedium?.copyWith(fontFamily: 'Outfit', fontWeight: FontWeight.w700),
+    titleLarge: text.titleLarge?.copyWith(fontFamily: 'Outfit', fontWeight: FontWeight.w800),
+  ));
+}
+
+class DineAction extends StatelessWidget {
+  const DineAction({
+    super.key, required this.label, required this.onPressed, this.icon, this.pill = false,
+  });
+
+  final String label;
+  final VoidCallback? onPressed;
+  final IconData? icon;
+  final bool pill;
+
+  @override
+  Widget build(BuildContext context) {
+    final radius = BorderRadius.circular(pill ? 999 : 10);
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: radius,
+        gradient: onPressed == null ? null : dineGradient,
+      ),
+      child: FilledButton(
+        onPressed: onPressed,
+        style: FilledButton.styleFrom(
+          backgroundColor: Colors.transparent,
+          foregroundColor: Colors.white,
+          shadowColor: Colors.transparent,
+          shape: RoundedRectangleBorder(borderRadius: radius),
+          minimumSize: const Size(44, 44),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (icon case final glyph?) ...[Icon(glyph, size: 17), const SizedBox(width: 6)],
+            Flexible(child: Text(label, textAlign: TextAlign.center)),
+          ],
+        ),
+      ),
+    );
+  }
 }

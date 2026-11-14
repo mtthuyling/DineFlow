@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Kreait\Firebase\Auth\UserRecord;
 use Kreait\Firebase\Contract\Auth;
 use Kreait\Firebase\Exception\Auth\FailedToVerifyToken;
@@ -43,5 +44,26 @@ class FirebaseAccessTest extends TestCase
         );
         $this->withToken('test-token')->getJson('/api/v1/auth/me')->assertUnauthorized();
         $this->withToken('test-token')->getJson('/api/v1/auth/me')->assertForbidden();
+    }
+
+    public function test_current_firebase_email_verification_is_required_for_a_mapped_user(): void
+    {
+        DB::table('users')->insert([
+            'firebase_uid' => 'verify-user', 'name' => 'Test', 'email' => 'user@example.test', 'role' => 'customer',
+        ]);
+        $token = $this->mock(UnencryptedToken::class);
+        $token->shouldReceive('claims')->andReturn(new DataSet([
+            'sub' => 'verify-user', 'auth_time' => 1700000000, 'email_verified' => true,
+        ], ''));
+        $auth = $this->mock(Auth::class);
+        $auth->shouldReceive('verifyIdToken')->with('test-token')->andReturn($token);
+        $record = ['localId' => 'verify-user', 'email' => 'user@example.test', 'createdAt' => '1699999999000'];
+        $auth->shouldReceive('getUser')->with('verify-user')->andReturn(
+            UserRecord::fromResponseData($record + ['emailVerified' => false]),
+            UserRecord::fromResponseData($record + ['emailVerified' => true]),
+        );
+
+        $this->withToken('test-token')->getJson('/api/v1/auth/me')->assertForbidden();
+        $this->getJson('/api/v1/auth/me')->assertOk()->assertJsonPath('data.role', 'customer');
     }
 }

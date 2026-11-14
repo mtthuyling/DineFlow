@@ -4,13 +4,21 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 const apiBaseUrl = String.fromEnvironment('DINEFLOW_API_URL');
+const allowLocalWebApi = bool.fromEnvironment('DINEFLOW_LOCAL_WEB_API');
 
 final apiProvider = Provider<Dio?>((ref) {
   final url = Uri.tryParse(apiBaseUrl);
   final localDebug =
-      kDebugMode &&
       url != null &&
-      const {'localhost', '127.0.0.1', '10.0.2.2'}.contains(url.host);
+      ((kDebugMode &&
+              const {
+                'localhost',
+                '127.0.0.1',
+                '10.0.2.2',
+              }.contains(url.host)) ||
+          (kIsWeb &&
+              allowLocalWebApi &&
+              const {'localhost', '127.0.0.1'}.contains(url.host)));
   if (url == null ||
       url.host.isEmpty ||
       (url.scheme != 'https' && !(localDebug && url.scheme == 'http')) ||

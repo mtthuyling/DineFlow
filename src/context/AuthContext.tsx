@@ -14,7 +14,7 @@ import { doc, getDocFromServer, setDoc } from 'firebase/firestore';
 import type { User as FirebaseUser } from 'firebase/auth';
 import type { User, UserRole, CustomerMember } from '../types';
 import { firebaseAuth, firebaseDb, isFirebaseConfigured } from '../lib/firebase';
-import { authErrorMessage, matchesLoginRole, profileToUser } from '../lib/authProfile';
+import { authErrorMessage, canOpenWorkspace, matchesLoginRole, profileToUser, workspaceBranch } from '../lib/authProfile';
 import type { LoginRole } from '../lib/authProfile';
 
 interface AuthContextType {
@@ -309,11 +309,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const switchRole = (role: UserRole) => {
-    if (role === 'customer' || (currentUser && role === currentUser.role)) {
+    if (canOpenWorkspace(currentUser?.role, role)) {
       setCurrentRole(role);
-      if (role !== 'customer' && currentUser?.branchId) updateBranchId(currentUser.branchId);
+      updateBranchId(workspaceBranch(currentUser, role, activeBranchId));
       navigate(false);
-    } else {
+    } else if (!currentUser) {
       setLoginAudience('restaurant');
       navigate(true);
     }

@@ -18,6 +18,10 @@ String errorMessage(AppLocalizations strings, Object error) {
       'network-request-failed' => strings.networkError,
       'too-many-requests' => strings.tooManyRequests,
       'operation-not-allowed' => strings.authUnavailable,
+      'popup-blocked' => strings.popupBlocked,
+      'popup-closed-by-user' ||
+      'cancelled-popup-request' => strings.popupClosed,
+      'unauthorized-domain' => strings.unauthorizedDomain,
       'weak-password' => strings.invalidPassword,
       _ => strings.actionError,
     };
@@ -27,6 +31,7 @@ String errorMessage(AppLocalizations strings, Object error) {
     return switch (error.response?.statusCode) {
       401 => strings.sessionExpired,
       403 => strings.accessDenied,
+      409 => strings.tableConflict,
       429 => strings.tooManyRequests,
       null || >= 500 => strings.networkError,
       _ => strings.actionError,

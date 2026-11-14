@@ -10,6 +10,26 @@ Flutter trong `mobile/` dùng Riverpod để quản lý phiên và dữ liệu A
 4. `GET /api/v1/auth/me` trả `data: {role, status, branch_ids}`. Flutter mở workspace tương ứng khi `status=active` và phạm vi hợp lệ. API công khai `GET /branches`, `GET /menu-items?branch_id=...&search=...&page=...` trả `data` và `meta.last_page`. Giá là số nguyên VND.
 5. QR bàn chỉ là điểm vào. Backend mở phiên bàn ngắn hạn từ quy trình của nhân viên, cấp capability ngẫu nhiên, lưu hash và kiểm tra hạn, bàn, chi nhánh, trạng thái trong transaction khi nhận đơn. Guest chỉ đọc được đơn thuộc phiên có capability.
 
+## Ma trận phân quyền
+
+| Nghiệp vụ Laravel | Admin | Staff | Kitchen | Customer/guest |
+| --- | --- | --- | --- | --- |
+| Xem chi nhánh mở, thực đơn và tùy chọn công khai | Có | Có | Có | Có |
+| Báo giá, đặt món, xem đơn của phiên | Theo mã phiên hợp lệ | Theo mã phiên hợp lệ | Theo mã phiên hợp lệ | Theo mã phiên hợp lệ |
+| Xem bàn và mở/đóng phiên | Chi nhánh được chọn | Chi nhánh được cấp | — | — |
+| Cấu hình bàn | Chi nhánh được chọn | — | — | — |
+| Nhận đơn, theo dõi và xác nhận phục vụ | Chi nhánh được chọn | Chi nhánh được cấp | — | — |
+| Hàng đợi KDS và tiến độ từng món | Chi nhánh được chọn | — | Chi nhánh được cấp | — |
+| Quản trị chi nhánh, danh mục, món và nhân sự | Có | — | — | — |
+| Đơn quản trị và báo cáo doanh thu | Chi nhánh được chọn | — | — | — |
+| Xác nhận tiền mặt | Chi nhánh được chọn | — | — | — |
+
+Manager giữ quyền cấu hình/vận hành bàn theo chi nhánh, cashier giữ quyền vận hành bàn và xác nhận tiền mặt theo chi nhánh. Admin dùng một phiên Firebase để chuyển workspace Admin, Staff, Kitchen. Workspace điều khiển màn hình; Laravel lấy role thực từ `users` theo UID và lấy phạm vi từ `user_branches` ở mỗi request. Với Admin, thao tác theo chi nhánh vẫn phải cung cấp chi nhánh tồn tại. API nhân sự chỉ tạo hoặc sửa các vai trò vận hành, giữ thao tác cấp Admin ngoài API.
+
+Flutter dùng hồ sơ Laravel để chặn deep link. React hiện dùng hồ sơ Firestore cho giao diện cũ và localStorage cho nghiệp vụ demo. Quyền Laravel áp dụng cho mọi client gọi API. Chuyển React sang `/auth/me` và dữ liệu Laravel là bước tích hợp riêng, cần giữ bố cục React gốc.
+
+Milestone 2 có danh mục, phiên bàn, đặt đơn, tiếp nhận và phục vụ. Milestone 3 có REST KDS và tiến độ món, còn realtime/thông báo. Phần quản trị có REST cho danh mục, chi nhánh, nhân sự, đơn và doanh thu tiền mặt. Xem [hợp đồng API](../DINEFLOW_FLUTTER_API_CONTRACT.md).
+
 ## Nghiệp vụ
 
 - Đơn và thanh toán dùng transaction. Idempotency theo actor/phiên + loại thao tác + key; lưu fingerprint request và kết quả cùng transaction. Trùng key khác payload trả 409. Server tính giá/voucher và snapshot từng món, tùy chọn và tổng.

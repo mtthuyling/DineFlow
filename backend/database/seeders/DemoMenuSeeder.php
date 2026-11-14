@@ -9,6 +9,7 @@ class DemoMenuSeeder extends Seeder
 {
     public function run(): void
     {
+        abort_unless(app()->environment('local', 'development', 'testing'), 403);
         DB::transaction(function (): void {
             DB::table('branches')->insertOrIgnore([
                 'id' => 'demo-q1', 'name' => 'DineFlow Demo — Quận 1',

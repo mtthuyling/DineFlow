@@ -7,7 +7,6 @@ import {
   Search,
   CheckCircle,
   Clock,
-  ChefHat,
   Utensils,
   Receipt,
   XCircle,
@@ -193,12 +192,12 @@ export const DanhSachDonHang: React.FC<DanhSachDonHangProps> = ({ onOpenPayment 
                       <Eye size={14} /> Chi tiết
                     </button>
 
-                    {order.status === 'received' && (
+                    {order.status === 'pending_confirm' && (
                       <button
-                        onClick={() => updateOrderStatus(order.id, 'preparing')}
+                        onClick={() => updateOrderStatus(order.id, 'received')}
                         className="btn btn-primary btn-sm"
                       >
-                        <ChefHat size={14} /> Bếp nấu
+                        <CheckCircle size={14} /> Tiếp nhận
                       </button>
                     )}
 

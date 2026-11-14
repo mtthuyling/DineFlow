@@ -7,6 +7,7 @@ import '../../../core/status_view.dart';
 import '../../../core/ui_errors.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../auth/data/session.dart';
+import 'order_quote_dialog.dart';
 import '../data/menu_api.dart';
 
 class MenuPage extends ConsumerStatefulWidget {
@@ -19,7 +20,9 @@ class MenuPage extends ConsumerStatefulWidget {
 class _MenuPageState extends ConsumerState<MenuPage> {
   String? _branchId;
   String _search = '';
+  String? _category;
   int _page = 1;
+  final _cart = <String, ({MenuItem item, int quantity})>{};
 
   @override
   Widget build(BuildContext context) {
@@ -81,7 +84,19 @@ class _MenuPageState extends ConsumerState<MenuPage> {
           final branchId = branches.any((branch) => branch.id == _branchId)
               ? _branchId!
               : branches.first.id;
-          final query = (branchId: branchId, page: _page, search: _search);
+          final categoryData = ref.watch(categoriesProvider(branchId));
+          final categories =
+              categoryData.asData?.value ?? const <MenuCategory>[];
+          final selectedCategory =
+              categories.any((entry) => entry.id == _category)
+              ? _category
+              : null;
+          final query = (
+            branchId: branchId,
+            page: _page,
+            search: _search,
+            category: selectedCategory,
+          );
           return Column(
             children: [
               Padding(
@@ -105,12 +120,52 @@ class _MenuPageState extends ConsumerState<MenuPage> {
                           onChanged: (id) => setState(() {
                             _branchId = id;
                             _page = 1;
+                            _category = null;
+                            _cart.clear();
                           }),
                         ),
                       ),
                     ),
                     const SizedBox(height: 12),
+                    if (categoryData.hasError)
+                      TextButton(
+                        onPressed: () =>
+                            ref.invalidate(categoriesProvider(branchId)),
+                        child: Text(strings.retryCategories),
+                      )
+                    else if (categories.isNotEmpty)
+                      DropdownButtonFormField<String>(
+                        key: ValueKey(branchId),
+                        initialValue: selectedCategory ?? '',
+                        isExpanded: true,
+                        decoration: InputDecoration(
+                          labelText: strings.category,
+                        ),
+                        items: [
+                          DropdownMenuItem(
+                            value: '',
+                            child: Text(strings.allCategories),
+                          ),
+                          for (final entry in categories)
+                            DropdownMenuItem(
+                              value: entry.id,
+                              child: Text(entry.name),
+                            ),
+                        ],
+                        onChanged: (id) => setState(() {
+                          _category = id == '' ? null : id;
+                          _page = 1;
+                        }),
+                      ),
+                    const SizedBox(height: 12),
                     TextField(
+                      maxLength: 100,
+                      buildCounter: (
+                        _, {
+                        required currentLength,
+                        required isFocused,
+                        maxLength,
+                      }) => null,
                       decoration: InputDecoration(
                         labelText: strings.search,
                         prefixIcon: const Icon(Icons.search),
@@ -125,6 +180,15 @@ class _MenuPageState extends ConsumerState<MenuPage> {
                 ),
               ),
               Expanded(child: _items(strings, query)),
+              if (_cart.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: FilledButton.icon(
+                    onPressed: () => _review(branchId),
+                    icon: const Icon(Icons.shopping_basket_outlined),
+                    label: Text(strings.cart),
+                  ),
+                ),
             ],
           );
         },
@@ -164,6 +228,22 @@ class _MenuPageState extends ConsumerState<MenuPage> {
                             '${numberFormat.formatDecimal(item.price)} ₫',
                           ].join('\n'),
                         ),
+                        trailing: IconButton(
+                          tooltip: strings.addToCart,
+                          icon: const Icon(Icons.add_shopping_cart),
+                          onPressed:
+                              (_cart[item.id]?.quantity ?? 0) >= 20 ||
+                                  (_cart.length >= 30 &&
+                                      !_cart.containsKey(item.id))
+                              ? null
+                              : () => setState(
+                                  () => _cart[item.id] = (
+                                    item: item,
+                                    quantity:
+                                        (_cart[item.id]?.quantity ?? 0) + 1,
+                                  ),
+                                ),
+                        ),
                       ),
                     );
                   },
@@ -191,6 +271,21 @@ class _MenuPageState extends ConsumerState<MenuPage> {
           );
         },
       );
+
+  Future<void> _review(String branch) async {
+    final updated =
+        await showDialog<Map<String, ({MenuItem item, int quantity})>>(
+          context: context,
+          barrierDismissible: false,
+          builder: (_) => OrderQuoteDialog(branch: branch, items: _cart),
+        );
+    if (!mounted || updated == null) return;
+    setState(
+      () => _cart
+        ..clear()
+        ..addAll(updated),
+    );
+  }
 
   Widget _retry(AppLocalizations strings, Object error, VoidCallback onRetry) =>
       StatusView(

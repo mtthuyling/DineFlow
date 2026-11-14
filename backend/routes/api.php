@@ -1,15 +1,65 @@
 <?php
 
+use App\Http\Controllers\AdminCatalogController;
+use App\Http\Controllers\AdminPersonnelController;
+use App\Http\Controllers\BranchOrderController;
 use App\Http\Controllers\CatalogController;
+use App\Http\Controllers\DiningTableController;
+use App\Http\Controllers\OrderQuoteController;
+use App\Http\Controllers\RevenueController;
 use App\Http\Middleware\ResolveFirebaseAccount;
+use App\Http\Middleware\ValidateJsonBody;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
-Route::prefix('v1')->middleware('throttle:60,1')->group(function (): void {
+Route::prefix('v1')->middleware(['throttle:60,1', ValidateJsonBody::class])->group(function (): void {
     Route::get('/branches', [CatalogController::class, 'branches']);
     Route::get('/menu-items', [CatalogController::class, 'menu']);
+    Route::get('/menu-items/{item}', [CatalogController::class, 'item']);
+    Route::get('/menu-categories', [CatalogController::class, 'categories']);
+    Route::post('/order-quotes', OrderQuoteController::class)->middleware('throttle:20,1,order-quotes');
+    Route::post('/orders', [OrderQuoteController::class, 'store'])->middleware('throttle:20,1,table-orders');
+    Route::get('/orders/{order}', [OrderQuoteController::class, 'show'])->whereUlid('order');
     Route::get('/auth/me', function (Request $request) {
         return response()->json(['data' => $request->attributes->get('dineflow_account')])
             ->header('Cache-Control', 'no-store');
     })->middleware(ResolveFirebaseAccount::class);
+    Route::middleware(ResolveFirebaseAccount::class)->prefix('branches/{branch}/orders')->group(function (): void {
+        Route::get('/', [BranchOrderController::class, 'index']);
+        Route::post('/{order}/receive', [BranchOrderController::class, 'receive'])->whereUlid('order');
+        Route::post('/{order}/dispatch', [BranchOrderController::class, 'dispatch'])->whereUlid('order');
+        Route::post('/{order}/serve', [BranchOrderController::class, 'serve'])->whereUlid('order');
+        Route::post('/{order}/cancel', [BranchOrderController::class, 'cancel'])->whereUlid('order');
+        Route::post('/{order}/payment', [BranchOrderController::class, 'pay'])->whereUlid('order');
+    });
+    Route::middleware(ResolveFirebaseAccount::class)->prefix('branches/{branch}/kitchen')->group(function (): void {
+        Route::get('/orders', [BranchOrderController::class, 'kitchen']);
+        Route::patch('/orders/{order}/items/{item}', [BranchOrderController::class, 'updateItem'])
+            ->whereUlid('order')->whereNumber('item');
+    });
+    Route::middleware(ResolveFirebaseAccount::class)->prefix('branches/{branch}/tables')->group(function (): void {
+        Route::get('/', [DiningTableController::class, 'index']);
+        Route::post('/', [DiningTableController::class, 'store']);
+        Route::patch('/{table}', [DiningTableController::class, 'update'])->whereUlid('table');
+        Route::post('/{table}/sessions', [DiningTableController::class, 'open'])->whereUlid('table');
+        Route::post('/{table}/sessions/{session}/close', [DiningTableController::class, 'close'])->whereUlid(['table', 'session']);
+    });
+    Route::middleware(ResolveFirebaseAccount::class)->prefix('admin')->group(function (): void {
+        $resources = ['branches', 'categories', 'menu-items'];
+        Route::get('/{resource}', [AdminCatalogController::class, 'index'])->whereIn('resource', $resources);
+        Route::post('/{resource}', [AdminCatalogController::class, 'save'])->whereIn('resource', $resources);
+        Route::get('/{resource}/{id}', [AdminCatalogController::class, 'show'])->whereIn('resource', $resources);
+        Route::patch('/{resource}/{id}', [AdminCatalogController::class, 'save'])->whereIn('resource', $resources);
+        Route::post('/menu-items/{item}/options/{type}', [AdminCatalogController::class, 'saveOption'])
+            ->whereIn('type', ['sizes', 'toppings', 'ingredients']);
+        Route::patch('/menu-items/{item}/options/{type}/{option}', [AdminCatalogController::class, 'saveOption'])
+            ->whereIn('type', ['sizes', 'toppings', 'ingredients'])->whereNumber('option');
+        Route::get('/branches/{branch}/menu-items', [AdminCatalogController::class, 'branchMenuIndex']);
+        Route::put('/branches/{branch}/menu-items/{item}', [AdminCatalogController::class, 'branchMenu']);
+        Route::get('/branches/{branch}/staff', [AdminPersonnelController::class, 'index']);
+        Route::post('/branches/{branch}/staff', [AdminPersonnelController::class, 'store']);
+        Route::patch('/staff/{user}', [AdminPersonnelController::class, 'update'])->whereNumber('user');
+        Route::get('/branches/{branch}/orders', [BranchOrderController::class, 'review']);
+        Route::get('/branches/{branch}/reports/revenue', RevenueController::class);
+    });
 });

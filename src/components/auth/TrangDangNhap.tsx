@@ -163,7 +163,7 @@ export function TrangDangNhap() {
           <div className="auth-illustration" aria-hidden="true">
             <div className="auth-orbit auth-orbit-one" /><div className="auth-orbit auth-orbit-two" />
             <div className="auth-plate"><div className="auth-plate-inner"><Utensils size={54} strokeWidth={1.3} /><span>made with love</span><Heart size={14} fill="currentColor" /></div></div>
-            <div className="auth-ticket"><span className="auth-ticket-icon"><ChefHat size={22} /></span><div><strong>Bàn 08 · Đơn mới</strong><small>Sẵn sàng cho một bữa ngon</small></div><span className="auth-ticket-dot" /></div>
+            <div className="auth-ticket"><span className="auth-ticket-icon"><ChefHat size={22} /></span><div><strong>Bàn ăn · Đơn mới</strong><small>Sẵn sàng cho một bữa ngon</small></div><span className="auth-ticket-dot" /></div>
             <div className="auth-mini-note"><span><Check size={15} /></span> Chạm nhẹ, gọi món ngay</div>
             <Sparkles className="auth-sparkle" size={28} />
           </div>
@@ -189,10 +189,6 @@ export function TrangDangNhap() {
               <h3>Một bữa ngon đang chờ bạn</h3>
               <p>Khám phá thực đơn, chọn món yêu thích và tận hưởng.<br />Không cần tài khoản, cứ tự nhiên nhé!</p>
               <button type="button" className="auth-primary" onClick={enterGuest}>Khám phá thực đơn <ArrowRight size={18} /></button>
-              <button type="button" className="auth-google" disabled={busy || !isFirebaseConfigured} onClick={handleGoogleLogin}>
-                <span className="auth-google-mark" aria-hidden="true">G</span>
-                {busy ? 'Đang kết nối Google…' : 'Tiếp tục với Google'}
-              </button>
               <div className="auth-member-invite">
                 <span><Heart size={17} /> Bạn là thành viên DineFlow?</span>
                 <button type="button" onClick={() => openMemberForm(false)}>Đăng nhập thành viên <ArrowRight size={15} /></button>

@@ -12,6 +12,8 @@ php artisan migrate
 php artisan serve --host=127.0.0.1 --port=8000
 ```
 
+Để Chrome chạy Flutter Web ở cổng 7357, đặt `$env:DINEFLOW_WEB_ORIGINS='http://localhost:7357'` trong terminal Laravel trước khi chạy server. Biến này là danh sách origin cách nhau bằng dấu phẩy. Tệp `.env.example` mặc định để trống.
+
 Nếu PHP XAMPP chưa bật sodium và zip trong `php.ini`, có thể dùng các DLL đã cài cho riêng lệnh. Ví dụ, thay `composer install` bằng `php -d extension=sodium -d extension=zip "$env:ProgramData/ComposerSetup/bin/composer.phar" install` và thêm `-d extension=sodium` sau `php` khi chạy Artisan.
 
 Menu mẫu dùng trong database phát triển riêng:
@@ -22,6 +24,8 @@ Invoke-RestMethod http://127.0.0.1:8000/api/v1/branches
 Invoke-RestMethod 'http://127.0.0.1:8000/api/v1/menu-items?branch_id=demo-q1'
 php artisan test
 ```
+
+Khi kiểm thử nhanh trên laptop, có thể đặt `DB_CONNECTION=sqlite` và `DB_DATABASE` thành đường dẫn tuyệt đối tới tệp SQLite riêng trong `backend/database/`. Tạo tệp rỗng trước khi chạy migrate và chỉ seed demo trên database đó. Xem [API E‑Menu và bàn](../docs/rebuild/08-table-order-flow.md).
 
 `GET /api/v1/auth/me` cần Firebase ID token đã xác minh email. Cài ADC phù hợp trong môi trường máy chủ và đặt `FIREBASE_PROJECT_ID` trong `.env`. Sử dụng project Firebase hiện có. Quyền đến từ bảng `users` và `user_branches`, theo UID. Chỉ bật `DINEFLOW_CUSTOMER_PROVISIONING=true` sau khi rà soát và nhập hồ sơ cũ, gồm tài khoản bị khóa. Xem [kế hoạch chuyển quyền](../docs/rebuild/02-architecture.md). Test API dùng SQLite in-memory và thay bộ xác minh Firebase để kiểm tra quyền phía Laravel độc lập.
 

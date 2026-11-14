@@ -25,6 +25,11 @@ final routerProvider = Provider<GoRouter>((ref) {
       final account = ref.read(accountProvider).asData?.value;
       if (account == null) return '/session';
       if (path == '/account') return null;
+      if (AccountRole.values.any(
+        (workspace) => workspace.route == path && account.canOpen(workspace),
+      )) {
+        return null;
+      }
       return account.role == AccountRole.customer
           ? '/menu'
           : account.role.route;

@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 
@@ -97,7 +98,7 @@ Future<void> signOut(FirebaseAuth auth) async {
     (provider) => provider.providerId == 'google.com',
   );
   await auth.signOut();
-  if (google == true) {
+  if (!kIsWeb && google == true) {
     try {
       await GoogleSignIn.instance.signOut();
     } on GoogleSignInException {
@@ -108,9 +109,14 @@ Future<void> signOut(FirebaseAuth auth) async {
 
 Future<void> signInWithGoogle(
   FirebaseAuth auth,
-  Future<void> initialization,
+  Future<void> Function() initializeNative,
 ) async {
-  await initialization;
+  // Chrome cần mở popup ngay trong thao tác bấm. Android dùng credential native.
+  if (kIsWeb) {
+    await auth.signInWithPopup(GoogleAuthProvider());
+    return;
+  }
+  await initializeNative();
   final account = await GoogleSignIn.instance.authenticate();
   final token = account.authentication.idToken;
   if (token == null || token.isEmpty) {

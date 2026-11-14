@@ -29,6 +29,11 @@ class Account {
 
   final AccountRole role;
   final List<String> branchIds;
+
+  bool canOpen(AccountRole workspace) =>
+      role == workspace ||
+      (role == AccountRole.admin &&
+          (workspace == AccountRole.staff || workspace == AccountRole.kitchen));
 }
 
 class LockedAccount implements Exception {

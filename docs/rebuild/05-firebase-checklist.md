@@ -5,40 +5,88 @@ Dự án hiện có `dineflow-676d8`. Ứng dụng Android `DineFlow Mobile`, pa
 | Trạng thái | Dịch vụ | Kiểm tra hoặc bước tiếp theo |
 | --- | --- | --- |
 | DONE | Đăng ký Android | Firebase CLI đã tạo Android app trong project hiện có. |
-| DONE | Chứng chỉ debug | Firebase CLI đã thêm SHA-1 và SHA-256. Cấu hình tải về khớp package và có cả OAuth client Android lẫn web. |
-| NEEDS_USER | Authentication Email/Password và Google | Xác nhận trạng thái hai provider theo các bước bên dưới. |
-| BLOCKED | Kiểm thử Auth trên Android thật | ADB chưa thấy điện thoại. Cắm máy bật USB debugging, chấp thuận hộp thoại và chạy `adb devices -l`. Trạng thái phải là `device`. |
+| DONE | Chứng chỉ debug | Firebase CLI đã thêm SHA-1 và SHA-256. Cấu hình tải lại sau khi xác nhận provider trùng với cấu hình đã build, khớp package và có cả OAuth client Android lẫn web. |
+| DONE | Authentication Email/Password và Google | Người dùng xác nhận cả hai provider đã Enabled. Đăng nhập email/mật khẩu và làm mới ID token đã PASS qua API Firebase thật. |
+| BLOCKED | Xác minh email tài khoản thử | Firebase báo tài khoản chưa xác minh email. Kiểm thử mở workspace cần tài khoản đã xác minh và ánh xạ quyền phù hợp trong MySQL. |
+| DONE | Firebase Web App | Tái sử dụng **DineFlow-Web**, App ID `1:216209410925:web:1c041b40a9b6e8eecfe864`. Đã tải cấu hình và xác nhận Firebase cho phép `localhost`. |
+| BLOCKED | Android E2E và Google Sign-In native | Chờ môi trường Test Lab/Device Streaming phù hợp. [Hướng dẫn Test Lab Spark](07-android-test-lab.md) |
 | PENDING | Hồ sơ Firestore cũ | Đối chiếu role/status/branchId với MySQL và nhập UID bằng quyền máy chủ. Rules triển khai cần được đối chiếu riêng. |
-| BLOCKED | Backend Firebase Admin | Windows chưa có ADC. Cần một danh tính Google Cloud của nhóm có quyền tra cứu người dùng Firebase trong dự án. Lưu credential cục bộ ngoài Git và ngoài chat. |
+| DONE | Backend Firebase Admin | Laravel dùng ADC trên Windows để tra cứu tài khoản thật trong dineflow-676d8. Chữ ký, project và subject của ID token thật đã được xác minh. |
+| BLOCKED | auth/me với các role Firebase thật | Tài khoản thử hiện có chưa xác minh email. Ma trận 5 role và trạng thái locked đã PASS với dữ liệu test cục bộ. |
 | PENDING | Firebase iOS | Đăng ký đúng bundle ID sau khi sẵn sàng kiểm thử trên macOS. |
 | PENDING | FCM, Cloud Storage, Crashlytics, Analytics, Performance | Triển khai và xác nhận theo milestone. |
 | PENDING | App Check | Cấu hình môi trường thử; xin chấp thuận trước khi enforcement. |
 
-## CẦN NGƯỜI DÙNG THỰC HIỆN TRÊN FIREBASE CONSOLE
+## Kiểm thử Firebase trên Chrome
 
-**Firebase Authentication**
+**Xác minh email cho kiểm thử E2E**
 
-1. Mở [Authentication → Sign-in method](https://console.firebase.google.com/project/dineflow-676d8/authentication/providers).
-2. Chọn **Email/Password**. Nếu đang tắt, bật **Email/Password** rồi **Save**. Phần **Email link** có thể để tắt.
-3. Chọn **Google**. Nếu đang tắt, chọn **Add new provider → Google → Enable**. Chọn email hỗ trợ của dự án tại **Project support email** và **Save**.
-4. Kiểm tra cả hai provider hiện **Enabled**. Phản hồi `Email/Password và Google đã Enabled`. Khi có điện thoại Android đã kết nối, báo thêm `Android đã kết nối`.
-5. Sau khi xác nhận, chạy lại tải cấu hình Android nếu vừa đổi provider, cài debug APK và kiểm tra email, Google, đăng ký, xác minh email, khôi phục phiên và đăng xuất.
+1. Xem **Project settings → General → Your apps → DineFlow-Web → SDK setup and configuration** nếu cần lấy lại cấu hình. Dùng các trường `apiKey`, `appId`, `projectId`, `messagingSenderId` và `authDomain` trong mẫu [web-config.example.json](../../mobile/web-config.example.json).
+2. Trong Flutter Web trên Chrome, đăng nhập với tài khoản thử. Để kiểm tra email verification, dùng địa chỉ có hộp thư truy cập được, chọn **Gửi lại email xác minh**, mở liên kết và bấm **Tôi đã xác minh**.
+3. Google Sign-In trên Web dùng popup và tài khoản Google thử tương tác. Nếu sau này đổi hostname và thấy `auth/unauthorized-domain`, mở [Authentication → Settings → Authorized domains](https://console.firebase.google.com/project/dineflow-676d8/authentication/settings), chọn **Add domain** và nhập hostname. `localhost` đã được xác nhận, nên máy này có thể dùng cấu hình hiện tại.
 
-Lệnh tải cấu hình về workspace từ root:
+Khi cần làm mới cấu hình, tải vào tệp tạm từ root. Sau khi đối chiếu đúng project và package, thay tệp `mobile/android/app/google-services.json` nếu nội dung thay đổi rồi build lại APK.
 
 ```powershell
-firebase.cmd apps:sdkconfig ANDROID 1:216209410925:android:7593eb6e72ff25c1cfe864 --project dineflow-676d8 --out mobile/android/app/google-services.json
+firebase.cmd apps:sdkconfig ANDROID 1:216209410925:android:7593eb6e72ff25c1cfe864 --project dineflow-676d8 --out mobile/android/app/google-services.refresh.json.local
 ```
 
 Tài liệu SDK [Thiết lập Firebase cho Flutter](https://firebase.google.com/docs/flutter/setup), [Google Sign-In Android](https://firebase.google.com/docs/auth/android/google-signin). Việc deploy Rules, bật billing, tạo tài nguyên tính phí và bật App Check enforcement cần được chấp thuận trước.
 
 ## ADC cho kiểm thử API
 
-Nếu tài khoản Google Cloud của nhóm đã có quyền `firebaseauth.users.get`, dùng Google Cloud CLI trên máy phát triển.
+Đã xác minh Laravel dùng ADC trên Windows. Khi cấu hình lại, tài khoản Google Cloud của nhóm cần quyền `firebaseauth.users.get`.
 
 ```powershell
 gcloud auth application-default login
 gcloud auth application-default set-quota-project dineflow-676d8
 ```
 
-Đặt `FIREBASE_PROJECT_ID=dineflow-676d8` trong `backend/.env` rồi khởi động lại Laravel. Quản trị viên có thể kiểm tra quyền tại [Google Cloud IAM của dự án](https://console.cloud.google.com/iam-admin/iam?project=dineflow-676d8). Khi cấu hình xong, báo `ADC đã cấu hình` để kiểm tra API bằng tài khoản thử trên Android. [Application Default Credentials](https://cloud.google.com/docs/authentication/set-up-adc-local-dev-environment)
+Đặt `FIREBASE_PROJECT_ID=dineflow-676d8` trong `backend/.env` và khởi động Laravel từ tài khoản Windows đã thiết lập ADC. [Google Cloud IAM](https://console.cloud.google.com/iam-admin/iam?project=dineflow-676d8) · [Application Default Credentials](https://cloud.google.com/docs/authentication/set-up-adc-local-dev-environment)
+
+## CẦN NGƯỜI DÙNG THỰC HIỆN TRÊN FIREBASE CONSOLE
+
+**Firebase Authentication · tài khoản thử cho phân quyền**
+
+1. Trong [Firebase Authentication → Users](https://console.firebase.google.com/project/dineflow-676d8/authentication/users), chọn **Add user**, nhập email thử có hộp thư truy cập được và mật khẩu thử riêng, rồi chọn **Add user**. Nếu đã có tài khoản thử phù hợp, dùng dòng tài khoản đó.
+2. Đăng nhập trên [Flutter Web cục bộ](http://localhost:7357), bấm **Gửi lại email xác minh**, mở liên kết trong hộp thư rồi chọn **Tôi đã xác minh**. Đăng xuất rồi đăng nhập lại để lấy ID token mới có `email_verified=true`.
+3. Quay lại **Authentication → Users**, tìm email thử và sao chép **User UID** từ dòng tài khoản. Gán quyền theo quy trình Laravel bên dưới. Báo `Email thử đã xác minh` khi xong. Mật khẩu được nhập ở terminal cục bộ hoặc trong app.
+
+### Kiểm tra token thật trên database trong RAM
+
+Từ thư mục `backend`, chạy lệnh sau trong PowerShell tương tác. Nhập email và mật khẩu tài khoản thử ở prompt ẩn.
+
+```powershell
+php -d extension=sodium artisan dineflow:check-firebase-staff
+```
+
+Lệnh dùng Firebase Web config và ADC hiện có. Sau khi kiểm chữ ký, UID và xác minh email, lệnh tự tạo các bảng thử trong RAM, gán UID đó vào `staff` tại `b-q1`, gọi `/auth/me` và API bàn qua Laravel HTTP kernel. Kỳ vọng đọc và mở phiên ở `b-q1` thành công, nhánh khác bị từ chối và cùng token trả 403 sau khi bản ghi thử chuyển sang locked. Database trong RAM kết thúc cùng lệnh.
+
+### Gán UID vào database phát triển để thử trên Chrome
+
+1. Xác nhận terminal Laravel trỏ vào database phát triển đã migrate và có chi nhánh `b-q1`. Nếu database demo hiện chỉ có `demo-q1`, tạo chi nhánh thử `b-q1` và một bàn thử trong database phát triển trước khi nhập. Giữ `DINEFLOW_CUSTOMER_PROVISIONING=false`.
+2. Tạo `backend/storage/app/private/staff-smoke.local.json` theo mẫu sau. Tệp nằm trong thư mục Git ignore.
+
+```json
+[
+  {
+    "uid": "<User UID từ Firebase>",
+    "name": "Nhân viên kiểm thử Q1",
+    "email": "<email thử đã xác minh>",
+    "role": "staff",
+    "status": "active",
+    "branchId": "b-q1"
+  }
+]
+```
+
+3. Từ terminal `backend`, kiểm tra trước khi ghi. Lệnh từ chối UID đã có. Chỉ chạy dòng thứ hai khi preview thành công và database là database thử.
+
+```powershell
+php artisan dineflow:import-firebase-profiles storage/app/private/staff-smoke.local.json
+php artisan dineflow:import-firebase-profiles storage/app/private/staff-smoke.local.json --apply
+```
+
+4. Đăng nhập Chrome. Kỳ vọng màn hình Phục vụ chỉ hiển thị `b-q1`. Dùng lệnh trong RAM để kiểm thử locked. Firebase Console chỉ dùng để chuẩn bị danh tính thử trong quy trình này.
+
+Đã quan sát với Firebase thật. Thiếu token hoặc token bị sửa trả `401`. Token thật của tài khoản chưa xác minh trả `403` từ kiểm tra email của Laravel.
