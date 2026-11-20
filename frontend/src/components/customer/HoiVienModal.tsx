@@ -27,7 +27,7 @@ export const HoiVienModal: React.FC<HoiVienModalProps> = ({ isOpen, onClose }) =
                 width: '32px',
                 height: '32px',
                 borderRadius: '8px',
-                background: '#fff7ed',
+                background: '#FFEAD3',
                 color: 'var(--primary)',
                 display: 'flex',
                 alignItems: 'center',
@@ -56,7 +56,7 @@ export const HoiVienModal: React.FC<HoiVienModalProps> = ({ isOpen, onClose }) =
               {/* Thẻ thành viên VIP */}
               <div
                 style={{
-                  background: 'linear-gradient(135deg, #1e293b, #0f172a)',
+                  background: 'linear-gradient(135deg, #D46743, #E89B5B)',
                   color: '#ffffff',
                   borderRadius: 'var(--radius-lg)',
                   padding: '20px',
@@ -70,7 +70,7 @@ export const HoiVienModal: React.FC<HoiVienModalProps> = ({ isOpen, onClose }) =
                   <div>
                     <span
                       style={{
-                        background: 'rgba(255, 255, 255, 0.15)',
+                        background: 'rgba(255, 234, 211, 0.25)',
                         padding: '3px 10px',
                         borderRadius: 'var(--radius-full)',
                         fontSize: '0.75rem',
@@ -80,14 +80,14 @@ export const HoiVienModal: React.FC<HoiVienModalProps> = ({ isOpen, onClose }) =
                     >
                       HẠNG {currentMember.tier.toUpperCase()}
                     </span>
-                    <h4 style={{ fontSize: '1.25rem', fontWeight: 800, marginTop: '8px', marginBottom: '2px' }}>
+                    <h4 style={{ fontSize: '1.25rem', fontWeight: 800, marginTop: '8px', marginBottom: '2px', color: '#ffffff' }}>
                       {currentMember.name}
                     </h4>
-                    <p style={{ fontSize: '0.8rem', opacity: 0.8 }}>SĐT: {currentMember.phone}</p>
+                    <p style={{ fontSize: '0.8rem', opacity: 0.85 }}>SĐT: {currentMember.phone}</p>
                   </div>
                   <div style={{ textAlign: 'right' }}>
-                    <div style={{ fontSize: '0.75rem', opacity: 0.8 }}>ĐIỂM TÍCH LŨY</div>
-                    <div style={{ fontSize: '1.6rem', fontWeight: 900, color: '#f59e0b' }}>
+                    <div style={{ fontSize: '0.75rem', opacity: 0.85 }}>ĐIỂM TÍCH LŨY</div>
+                    <div style={{ fontSize: '1.6rem', fontWeight: 900, color: '#FFEAD3' }}>
                       {currentMember.points} <span style={{ fontSize: '0.85rem' }}>điểm</span>
                     </div>
                   </div>
@@ -108,7 +108,7 @@ export const HoiVienModal: React.FC<HoiVienModalProps> = ({ isOpen, onClose }) =
                         padding: '10px 14px',
                         borderRadius: 'var(--radius-md)',
                         border: '1px dashed var(--primary)',
-                        background: '#fffaf5',
+                        background: '#fff9f2',
                         display: 'flex',
                         justifyContent: 'space-between',
                         alignItems: 'center',

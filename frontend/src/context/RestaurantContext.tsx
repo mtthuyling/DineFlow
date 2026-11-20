@@ -1,5 +1,5 @@
 import { useAuth } from './AuthContext';
-import { canUpdateOrderStatus } from '../lib/authProfile';
+import { canUpdateOrderStatus, canUpdateOrderItemStatus } from '../lib/authProfile';
 import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
 import {
   Branch,
@@ -176,75 +176,158 @@ export const RestaurantProvider: React.FC<{ children: React.ReactNode }> = ({ ch
 
   // Định danh duy nhất cho tab để tránh phản hồi vòng lặp (echo)
   const tabClientId = useRef(Math.random().toString(36).substring(2, 9)).current;
+  const isRemoteSyncRef = useRef(false);
+  const [realtimeBanner, setRealtimeBanner] = useState<string | null>(null);
 
-  // Đồng bộ thời gian thực: Cả giữa các tab cùng máy (BroadcastChannel) và giữa các laptop khác nhau trong LAN (Vite WebSocket)
+  const showRealtimeBanner = useCallback((msg: string) => {
+    setRealtimeBanner(msg);
+  }, []);
+
   useEffect(() => {
-    // 1. Lắng nghe giữa các tab/cửa sổ trên cùng máy
-    let channel: BroadcastChannel | null = null;
-    if (typeof BroadcastChannel !== 'undefined') {
-      channel = new BroadcastChannel('dineflow_realtime_sync');
-      channel.onmessage = (event) => {
-        if (event.data?.type === 'SYNC_ALL' && event.data?.senderId !== tabClientId) {
-          const o = localStorage.getItem('df_orders');
-          if (o) setOrders(JSON.parse(o));
-          const t = localStorage.getItem('df_tables');
-          if (t) setTables(JSON.parse(t));
-          const c = localStorage.getItem('df_staff_calls');
-          if (c) setStaffCalls(JSON.parse(c));
-        }
-      };
-    }
+    if (!realtimeBanner) return;
+    const timer = setTimeout(() => setRealtimeBanner(null), 4000);
+    return () => clearTimeout(timer);
+  }, [realtimeBanner]);
 
-    // 2. Lắng nghe từ các laptop khác trong cùng mạng LAN qua Vite WebSocket
-    if (import.meta.hot) {
-      import.meta.hot.on('dineflow:sync', (payload: any) => {
-        if (payload && payload.senderId !== tabClientId) {
-          if (payload.orders) {
-            localStorage.setItem('df_orders', payload.orders);
-            try { setOrders(JSON.parse(payload.orders)); } catch {}
-          }
-          if (payload.tables) {
-            localStorage.setItem('df_tables', payload.tables);
-            try { setTables(JSON.parse(payload.tables)); } catch {}
-          }
-          if (payload.staffCalls) {
-            localStorage.setItem('df_staff_calls', payload.staffCalls);
-            try { setStaffCalls(JSON.parse(payload.staffCalls)); } catch {}
-          }
-        }
-      });
-    }
-
-    return () => {
-      if (channel) channel.close();
+  // Phát sóng đồng bộ ngay khi dữ liệu thay đổi (sau khi đã ghi vào LocalStorage)
+  const emitRealtimeSync = useCallback((notice?: string) => {
+    if (isRemoteSyncRef.current) return;
+    const payload = {
+      type: 'SYNC_ALL',
+      senderId: tabClientId,
+      timestamp: Date.now(),
+      notice,
+      orders: localStorage.getItem('df_orders'),
+      tables: localStorage.getItem('df_tables'),
+      menuItems: localStorage.getItem('df_menu_items'),
+      categories: localStorage.getItem('df_categories'),
+      staffCalls: localStorage.getItem('df_staff_calls'),
+      vouchers: localStorage.getItem('df_vouchers'),
+      reviews: localStorage.getItem('df_reviews'),
+      auditLogs: localStorage.getItem('df_audit_logs'),
     };
-  }, [tabClientId]);
 
-  const broadcastSync = () => {
-    // 1. Phát sóng cục bộ giữa các tab cùng máy
     if (typeof BroadcastChannel !== 'undefined') {
       try {
         const channel = new BroadcastChannel('dineflow_realtime_sync');
-        channel.postMessage({ type: 'SYNC_ALL', senderId: tabClientId });
+        channel.postMessage(payload);
         channel.close();
       } catch {
         // ignore
       }
     }
 
-    // 2. Phát sóng qua mạng LAN tới các laptop khác
     if (import.meta.hot) {
       try {
-        import.meta.hot.send('dineflow:sync', {
-          senderId: tabClientId,
-          orders: localStorage.getItem('df_orders'),
-          tables: localStorage.getItem('df_tables'),
-          staffCalls: localStorage.getItem('df_staff_calls'),
-        });
+        import.meta.hot.send('dineflow:sync', payload);
       } catch {
         // ignore
       }
     }
+  }, [tabClientId]);
+
+  // Tự động phát sóng đồng bộ sau khi state đã commit vào LocalStorage
+  useEffect(() => {
+    if (isRemoteSyncRef.current) {
+      isRemoteSyncRef.current = false;
+      return;
+    }
+    emitRealtimeSync();
+  }, [orders, tables, menuItems, categories, staffCalls, vouchers, reviews, emitRealtimeSync]);
+
+  // Đồng bộ thời gian thực: Giữa các tab/cửa sổ cùng trình duyệt (BroadcastChannel + storage event) và giữa các thiết bị trong mạng LAN (Vite WebSocket)
+  useEffect(() => {
+    const applyIncomingSync = (payload: any) => {
+      if (!payload || payload.senderId === tabClientId) return;
+      isRemoteSyncRef.current = true;
+      try {
+        const o = payload.orders ?? localStorage.getItem('df_orders');
+        if (o) {
+          localStorage.setItem('df_orders', o);
+          setOrders(JSON.parse(o));
+        }
+        const t = payload.tables ?? localStorage.getItem('df_tables');
+        if (t) {
+          localStorage.setItem('df_tables', t);
+          setTables(JSON.parse(t));
+        }
+        const m = payload.menuItems ?? localStorage.getItem('df_menu_items');
+        if (m) {
+          localStorage.setItem('df_menu_items', m);
+          setMenuItems(JSON.parse(m));
+        }
+        const cat = payload.categories ?? localStorage.getItem('df_categories');
+        if (cat) {
+          localStorage.setItem('df_categories', cat);
+          setCategories(JSON.parse(cat));
+        }
+        const c = payload.staffCalls ?? localStorage.getItem('df_staff_calls');
+        if (c) {
+          localStorage.setItem('df_staff_calls', c);
+          setStaffCalls(JSON.parse(c));
+        }
+        const v = payload.vouchers ?? localStorage.getItem('df_vouchers');
+        if (v) {
+          localStorage.setItem('df_vouchers', v);
+          setVouchers(JSON.parse(v));
+        }
+        const r = payload.reviews ?? localStorage.getItem('df_reviews');
+        if (r) {
+          localStorage.setItem('df_reviews', r);
+          setReviews(JSON.parse(r));
+        }
+        if (payload.notice) {
+          showRealtimeBanner(payload.notice);
+        }
+      } catch {
+        // ignore JSON parse error
+      }
+    };
+
+    let channel: BroadcastChannel | null = null;
+    if (typeof BroadcastChannel !== 'undefined') {
+      channel = new BroadcastChannel('dineflow_realtime_sync');
+      channel.onmessage = (event) => {
+        if (event.data?.type === 'SYNC_ALL') {
+          applyIncomingSync(event.data);
+        }
+      };
+    }
+
+    const handleStorageEvent = (e: StorageEvent) => {
+      if (!e.key || !e.newValue) return;
+      if (['df_orders', 'df_tables', 'df_menu_items', 'df_categories', 'df_staff_calls', 'df_vouchers', 'df_reviews'].includes(e.key)) {
+        isRemoteSyncRef.current = true;
+        try {
+          if (e.key === 'df_orders') setOrders(JSON.parse(e.newValue));
+          if (e.key === 'df_tables') setTables(JSON.parse(e.newValue));
+          if (e.key === 'df_menu_items') setMenuItems(JSON.parse(e.newValue));
+          if (e.key === 'df_categories') setCategories(JSON.parse(e.newValue));
+          if (e.key === 'df_staff_calls') setStaffCalls(JSON.parse(e.newValue));
+          if (e.key === 'df_vouchers') setVouchers(JSON.parse(e.newValue));
+          if (e.key === 'df_reviews') setReviews(JSON.parse(e.newValue));
+        } catch {
+          // ignore
+        }
+      }
+    };
+    window.addEventListener('storage', handleStorageEvent);
+
+    if (import.meta.hot) {
+      import.meta.hot.on('dineflow:sync', (payload: any) => {
+        applyIncomingSync(payload);
+      });
+    }
+
+    return () => {
+      if (channel) channel.close();
+      window.removeEventListener('storage', handleStorageEvent);
+    };
+  }, [tabClientId, showRealtimeBanner]);
+
+  const broadcastSync = (notice?: string) => {
+    if (notice) showRealtimeBanner(notice);
+    setTimeout(() => emitRealtimeSync(notice), 0);
   };
 
   const addAuditLog = useCallback((action: string, details: string, branchId: string = 'b-q1') => {
@@ -386,25 +469,34 @@ export const RestaurantProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     addAuditLog('Xóa chi nhánh', `Đã xóa chi nhánh ${id}`);
   };
 
-  // --- Quản lý Thực đơn ---
+  // --- Quản lý Thực đơn (Chỉ Admin & Quản lý mới có quyền thêm/sửa/đổi ảnh/xóa món) ---
+  const canManageMenu = currentUser?.role === 'admin' || currentUser?.role === 'manager' || currentRole === 'admin' || currentRole === 'manager';
+
   const addMenuItem = (itemData: Omit<MenuItem, 'id'>) => {
+    if (!canManageMenu) return;
     const newItem: MenuItem = {
       ...itemData,
       id: `item-${Date.now()}`,
     };
     setMenuItems(prev => [newItem, ...prev]);
     addAuditLog('Thêm món mới', `Thêm món "${newItem.name}" - ${newItem.price}₫`);
+    broadcastSync();
   };
 
   const updateMenuItem = (id: string, data: Partial<MenuItem>) => {
+    if (!canManageMenu) return;
+    const target = menuItems.find(m => m.id === id);
     setMenuItems(prev => prev.map(m => (m.id === id ? { ...m, ...data } : m)));
-    addAuditLog('Cập nhật món', `Chỉnh sửa món ${id}`);
+    addAuditLog('Cập nhật món', `Chỉnh sửa món "${target?.name || id}"`);
+    broadcastSync(`📸 Đã cập nhật thông tin/hình ảnh món "${target?.name || id}"`);
   };
 
   const deleteMenuItem = (id: string) => {
+    if (!canManageMenu) return;
     const m = menuItems.find(i => i.id === id);
     setMenuItems(prev => prev.filter(i => i.id !== id));
     if (m) addAuditLog('Xóa món', `Đã xóa món "${m.name}" khỏi thực đơn`);
+    broadcastSync();
   };
 
   const toggleItemAvailability = (id: string) => {
@@ -418,6 +510,7 @@ export const RestaurantProvider: React.FC<{ children: React.ReactNode }> = ({ ch
         return m;
       })
     );
+    broadcastSync();
   };
 
   const addCategory = (catData: Omit<Category, 'id'>) => {
@@ -490,6 +583,57 @@ export const RestaurantProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     const table = tables.find(t => t.id === tableId);
     const tableName = table ? table.name : 'Bàn mang về';
 
+    // Nếu bàn này đang có đơn hàng chưa thanh toán, gộp thêm món mới vào đơn hiện tại để Bếp & Phục vụ nhận real-time
+    const existingActiveOrder = orders.find(
+      o => o.tableId === tableId && o.branchId === branchId && o.status !== 'paid' && o.status !== 'cancelled'
+    );
+
+    const preparedNewItems: Order['items'] = items.map(item => ({
+      ...item,
+      status: 'pending' as OrderItemStatus,
+    }));
+
+    if (existingActiveOrder) {
+      const mergedItems = [...existingActiveOrder.items, ...preparedNewItems];
+      const mergedSubtotal = mergedItems.reduce((sum, item) => sum + item.price * item.quantity, 0);
+      let mergedDiscount = existingActiveOrder.discountAmount;
+      const effectiveVoucher = voucherCode || existingActiveOrder.voucherCode;
+      if (effectiveVoucher) {
+        const vResult = validateVoucher(effectiveVoucher, mergedSubtotal);
+        if (vResult.valid) mergedDiscount = vResult.discount;
+      }
+      const mergedTotal = Math.max(0, mergedSubtotal - mergedDiscount);
+      const nextStatus: OrderStatus =
+        existingActiveOrder.status === 'item_completed' ||
+        existingActiveOrder.status === 'serving' ||
+        existingActiveOrder.status === 'served'
+          ? 'preparing'
+          : existingActiveOrder.status;
+
+      const updatedOrder: Order = {
+        ...existingActiveOrder,
+        items: mergedItems,
+        subtotal: mergedSubtotal,
+        discountAmount: mergedDiscount,
+        voucherCode: effectiveVoucher,
+        total: mergedTotal,
+        status: nextStatus,
+        updatedAt: Date.now(),
+      };
+
+      setOrders(prev => prev.map(o => (o.id === existingActiveOrder.id ? updatedOrder : o)));
+      setTables(prev =>
+        prev.map(t => (t.id === tableId ? { ...t, status: 'occupied', currentOrderId: existingActiveOrder.id } : t))
+      );
+      soundEffects.playOrderPlaced();
+      addAuditLog(
+        'Gọi thêm món',
+        `${tableName} gọi thêm ${items.length} món vào Đơn #${existingActiveOrder.sequenceNumber.toString().padStart(3, '0')}`
+      );
+      broadcastSync(`🔔 [Real-time] ${tableName} vừa gọi thêm ${items.length} món (Đơn #${existingActiveOrder.sequenceNumber.toString().padStart(3, '0')})`);
+      return updatedOrder;
+    }
+
     // Tạo số thứ tự STT tuần tự
     const nextSeq = (orders.length > 0 ? Math.max(...orders.map(o => o.sequenceNumber)) : 0) + 1;
     const orderId = `ord-${nextSeq.toString().padStart(3, '0')}`;
@@ -517,10 +661,7 @@ export const RestaurantProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       tableId,
       tableName,
       customerName: customerName || 'Khách tại bàn',
-      items: items.map(item => ({
-        ...item,
-        status: 'pending',
-      })),
+      items: preparedNewItems,
       subtotal,
       discountAmount,
       voucherCode,
@@ -534,7 +675,7 @@ export const RestaurantProvider: React.FC<{ children: React.ReactNode }> = ({ ch
 
     setOrders(prev => [newOrder, ...prev]);
 
-    // Cập nhật trạng thái bàn sang 'ordering' hoặc 'occupied'
+    // Cập nhật trạng thái bàn sang 'occupied'
     setTables(prev =>
       prev.map(t =>
         t.id === tableId ? { ...t, status: 'occupied', currentOrderId: orderId } : t
@@ -545,20 +686,31 @@ export const RestaurantProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     soundEffects.playOrderPlaced();
 
     addAuditLog('Khách đặt món', `Đơn #${newOrder.sequenceNumber.toString().padStart(3, '0')} tại ${tableName} (${items.length} món, tổng ${total.toLocaleString('vi-VN')}₫)`);
-    broadcastSync();
+    broadcastSync(`🔔 [Real-time] Đơn mới #${newOrder.sequenceNumber.toString().padStart(3, '0')} từ ${tableName} (${items.length} món)`);
 
     return newOrder;
   };
 
   const updateOrderStatus = (orderId: string, status: OrderStatus) => {
     const targetOrder = orders.find(o => o.id === orderId);
-    if (!targetOrder || targetOrder.branchId !== activeBranchId || !canUpdateOrderStatus(currentRole, status)) return;
+    const effectiveRole = currentUser?.role || currentRole;
+    if (!targetOrder) return;
+    if (effectiveRole !== 'admin' && targetOrder.branchId !== activeBranchId) return;
+    if (!canUpdateOrderStatus(effectiveRole, status) && !canUpdateOrderStatus(currentRole, status)) return;
+
     setOrders(prev =>
       prev.map(ord => {
         if (ord.id === orderId) {
           const isFinished = status === 'paid' || status === 'cancelled';
+          const updatedItems =
+            status === 'served'
+              ? ord.items.map(i => ({ ...i, status: 'served' as OrderItemStatus }))
+              : status === 'item_completed'
+              ? ord.items.map(i => (i.status === 'served' ? i : { ...i, status: 'ready' as OrderItemStatus, readyAt: Date.now() }))
+              : ord.items;
           return {
             ...ord,
+            items: updatedItems,
             status,
             updatedAt: Date.now(),
             completedAt: isFinished ? Date.now() : ord.completedAt,
@@ -569,32 +721,34 @@ export const RestaurantProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     );
 
     // Cập nhật trạng thái bàn tương ứng
-    if (targetOrder) {
-      if (status === 'preparing') {
-        updateTableStatus(targetOrder.tableId, 'occupied');
-      } else if (status === 'serving' || status === 'item_completed') {
-        updateTableStatus(targetOrder.tableId, 'serving');
-      } else if (status === 'pending_payment') {
-        updateTableStatus(targetOrder.tableId, 'pending_payment');
-      } else if (status === 'paid') {
-        setTables(prev =>
-          prev.map(t => (t.id === targetOrder.tableId ? { ...t, status: 'available', currentOrderId: undefined } : t))
-        );
-      }
+    if (status === 'preparing' || status === 'received') {
+      updateTableStatus(targetOrder.tableId, 'occupied');
+    } else if (status === 'serving' || status === 'item_completed' || status === 'served') {
+      updateTableStatus(targetOrder.tableId, 'serving');
+    } else if (status === 'pending_payment') {
+      updateTableStatus(targetOrder.tableId, 'pending_payment');
+    } else if (status === 'paid') {
+      setTables(prev =>
+        prev.map(t => (t.id === targetOrder.tableId ? { ...t, status: 'available', currentOrderId: undefined } : t))
+      );
     }
 
     if (status === 'item_completed' || status === 'serving') {
       soundEffects.playKitchenAlert();
     }
 
-    addAuditLog('Cập nhật tiến độ đơn', `Đơn ${orderId} chuyển sang "${status}"`);
-    broadcastSync();
+    addAuditLog('Cập nhật tiến độ đơn', `Đơn ${orderId} (${targetOrder.tableName}) chuyển sang "${status}"`);
+    broadcastSync(`⚡ [Real-time] Đơn #${targetOrder.sequenceNumber.toString().padStart(3, '0')} (${targetOrder.tableName}) → ${status}`);
   };
 
   const updateOrderItemStatus = (orderId: string, orderItemId: string, itemStatus: OrderItemStatus) => {
     const targetOrder = orders.find(o => o.id === orderId);
-    if (!targetOrder || targetOrder.branchId !== activeBranchId ||
-        !['kitchen', 'admin'].includes(currentRole) || !['preparing', 'ready'].includes(itemStatus)) return;
+    const effectiveRole = currentUser?.role || currentRole;
+    if (!targetOrder) return;
+    if (effectiveRole !== 'admin' && targetOrder.branchId !== activeBranchId) return;
+    if (!canUpdateOrderItemStatus(effectiveRole, itemStatus) && !canUpdateOrderItemStatus(currentRole, itemStatus)) return;
+
+    const targetItem = targetOrder.items.find(i => i.id === orderItemId);
     setOrders(prev =>
       prev.map(ord => {
         if (ord.id === orderId) {
@@ -619,7 +773,7 @@ export const RestaurantProvider: React.FC<{ children: React.ReactNode }> = ({ ch
             nextOrderStatus = 'served';
           } else if (allReadyOrServed) {
             nextOrderStatus = 'item_completed';
-          } else if (updatedItems.some(i => i.status === 'preparing')) {
+          } else if (updatedItems.some(i => i.status === 'preparing' || i.status === 'ready')) {
             nextOrderStatus = 'preparing';
           }
 
@@ -638,8 +792,8 @@ export const RestaurantProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       soundEffects.playKitchenAlert();
     }
 
-    addAuditLog('Bếp cập nhật món', `Món ${orderItemId} thuộc đơn ${orderId} chuyển sang "${itemStatus}"`);
-    broadcastSync();
+    addAuditLog('Cập nhật món trong đơn', `Món "${targetItem?.name || orderItemId}" (${targetOrder.tableName}) chuyển sang "${itemStatus}"`);
+    broadcastSync(`🍳 [Real-time] ${targetOrder.tableName}: Món "${targetItem?.name || ''}" → ${itemStatus === 'preparing' ? 'Đang nấu' : itemStatus === 'ready' ? 'Đã xong món' : 'Đã phục vụ'}`);
   };
 
   const cancelOrder = (orderId: string, reason?: string) => {
@@ -797,6 +951,38 @@ export const RestaurantProvider: React.FC<{ children: React.ReactNode }> = ({ ch
         addAuditLog,
       }}
     >
+      {realtimeBanner && (
+        <div
+          style={{
+            position: 'fixed',
+            bottom: '22px',
+            right: '22px',
+            zIndex: 9999,
+            background: 'linear-gradient(135deg, #3d1e12, #D46743)',
+            color: '#ffffff',
+            border: '1.5px solid #FFEAD3',
+            borderRadius: '12px',
+            padding: '10px 16px',
+            boxShadow: '0 10px 25px rgba(61, 30, 18, 0.35)',
+            fontSize: '0.82rem',
+            fontWeight: 700,
+            maxWidth: '380px',
+            display: 'flex',
+            alignItems: 'center',
+            gap: '10px',
+          }}
+          role="status"
+        >
+          <span style={{ flex: 1 }}>{realtimeBanner}</span>
+          <button
+            type="button"
+            onClick={() => setRealtimeBanner(null)}
+            style={{ color: '#FFEAD3', fontWeight: 800, fontSize: '0.85rem' }}
+          >
+            ✕
+          </button>
+        </div>
+      )}
       {children}
     </RestaurantContext.Provider>
   );

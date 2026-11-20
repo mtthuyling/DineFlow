@@ -208,7 +208,7 @@ export function TrangDangNhap() {
                   </button>
                 ))}
               </div>
-              {!role && <p className="auth-role-hint"><LockKeyhole size={15} /> Chọn vai trò để đăng nhập vào không gian làm việc.</p>}
+              {!role && <p className="auth-role-hint"><LockKeyhole size={15} /> Chọn vai trò để mở phần đăng nhập.</p>}
             </div>
           )}
 
@@ -249,8 +249,7 @@ export function TrangDangNhap() {
 
               {(error || (!isRegister && authError)) && <p className="auth-error" role="alert">{error || authError}</p>}
               {notice && <p className="auth-notice" role="status">{notice}</p>}
-              {!isFirebaseConfigured && <p className="auth-notice" role="status">Firebase chưa được cấu hình. Bạn vẫn có thể xem thực đơn ở mục Khách hàng.</p>}
-              <button type="submit" className="auth-primary" disabled={busy || !isFirebaseConfigured}>
+              <button type="submit" className="auth-primary" disabled={busy || (isRegister && !isFirebaseConfigured)}>
                 {busy ? <><LoaderCircle className="auth-spinner" size={18} /> Đang xử lý…</> : isRegister ? <><UserPlus size={18} /> Tạo tài khoản</> : <>Đăng nhập {selectedLabel} <ArrowRight size={18} /></>}
               </button>
 
@@ -264,9 +263,9 @@ export function TrangDangNhap() {
               )}
 
               {audience === 'customer' && (
-                <div style={{ textAlign: 'center', marginTop: 18, fontSize: 13, color: '#65705f' }}>
+                <div style={{ textAlign: 'center', marginTop: 18, fontSize: 13, color: '#7a4e3b' }}>
                   {isRegister ? 'Đã có tài khoản?' : 'Chưa có tài khoản?'}{' '}
-                  <button type="button" disabled={busy} onClick={() => openMemberForm(!isRegister)} style={{ color: '#255840', fontWeight: 750, textDecoration: 'underline', textUnderlineOffset: 3 }}>
+                  <button type="button" disabled={busy} onClick={() => openMemberForm(!isRegister)} style={{ color: '#D46743', fontWeight: 750, textDecoration: 'underline', textUnderlineOffset: 3 }}>
                     {isRegister ? 'Đăng nhập' : 'Đăng ký ngay'}
                   </button>
                 </div>

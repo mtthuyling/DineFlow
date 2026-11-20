@@ -4,7 +4,8 @@ export type LoginRole = 'customer' | 'staff' | 'kitchen' | 'admin';
 
 export function canOpenWorkspace(role: UserRole | undefined, workspace: UserRole) {
   return workspace === 'customer' || role === workspace ||
-    (role === 'admin' && (workspace === 'staff' || workspace === 'kitchen'));
+    (role === 'admin' && (workspace === 'staff' || workspace === 'kitchen')) ||
+    (role === 'manager' && (workspace === 'admin' || workspace === 'staff' || workspace === 'kitchen'));
 }
 
 export function workspaceBranch(user: User | null, workspace: UserRole, currentBranch: string) {
@@ -12,10 +13,16 @@ export function workspaceBranch(user: User | null, workspace: UserRole, currentB
 }
 
 export function canUpdateOrderStatus(role: UserRole | undefined, status: string) {
-  if (role === 'admin') return true;
-  if (role === 'kitchen') return ['preparing', 'item_completed'].includes(status);
-  return (role === 'staff' || role === 'manager') &&
-    ['received', 'serving', 'served', 'pending_payment'].includes(status);
+  if (role === 'admin' || role === 'manager') return true;
+  if (role === 'kitchen') return ['received', 'preparing', 'item_completed'].includes(status);
+  return role === 'staff' &&
+    ['pending_confirm', 'received', 'preparing', 'item_completed', 'serving', 'served', 'pending_payment', 'paid'].includes(status);
+}
+
+export function canUpdateOrderItemStatus(role: UserRole | undefined, itemStatus: string) {
+  if (role === 'admin' || role === 'manager') return true;
+  if (role === 'kitchen') return ['pending', 'preparing', 'ready'].includes(itemStatus);
+  return role === 'staff' && ['preparing', 'ready', 'served'].includes(itemStatus);
 }
 
 // Only a trusted Firestore document can assign restaurant access.

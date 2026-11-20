@@ -3,7 +3,6 @@ import { useAuth } from '../../context/AuthContext';
 import { useRestaurant } from '../../context/RestaurantContext';
 import {
   Utensils,
-  Smartphone,
   LayoutGrid,
   ChefHat,
   BarChart3,
@@ -15,48 +14,60 @@ import {
   CheckCircle,
 } from 'lucide-react';
 import { UserRole } from '../../types';
+import { canOpenWorkspace } from '../../lib/authProfile';
 
 interface ThanhDieuHuongProps {
   onOpenCallInbox?: () => void;
 }
 
 export const ThanhDieuHuong: React.FC<ThanhDieuHuongProps> = ({ onOpenCallInbox }) => {
-  const { currentRole, switchRole, activeBranchId, setActiveBranchId, currentUser, logout, openLogin } = useAuth();
+  const {
+    currentRole,
+    switchRole,
+    activeBranchId,
+    setActiveBranchId,
+    currentUser,
+    logout,
+    openLogin,
+  } = useAuth();
   const { branches, staffCalls, tables, activeTableId, setActiveTableId } = useRestaurant();
   const [showBranchMenu, setShowBranchMenu] = useState(false);
   const [showTableMenu, setShowTableMenu] = useState(false);
 
-  const pendingCalls = staffCalls.filter(c => c.status === 'pending');
+  const pendingCalls = staffCalls.filter(c => c.branchId === activeBranchId && c.status === 'pending');
   const activeBranch = branches.find(b => b.id === activeBranchId) || branches[0];
   const activeTable = tables.find(t => t.id === activeTableId) || tables[0];
 
   const roles: { role: UserRole; label: string; icon: React.ReactNode; desc: string }[] = [
-    { role: 'customer', label: 'Khách hàng', icon: <Smartphone size={17} />, desc: 'Quét QR & Gọi món' },
-    { role: 'staff', label: 'Phục vụ', icon: <LayoutGrid size={17} />, desc: 'Sơ đồ bàn & Order' },
-    { role: 'kitchen', label: 'Bếp KDS', icon: <ChefHat size={17} />, desc: 'Chế biến món' },
-    { role: 'admin', label: 'Quản trị', icon: <BarChart3 size={17} />, desc: 'Doanh thu & Hệ thống' },
+    { role: 'staff', label: 'Phục vụ', icon: <LayoutGrid size={16} />, desc: 'Sơ đồ bàn & Order' },
+    { role: 'kitchen', label: 'Bếp KDS', icon: <ChefHat size={16} />, desc: 'Chế biến món' },
+    { role: 'admin', label: 'Quản trị', icon: <BarChart3 size={16} />, desc: 'Doanh thu & Hệ thống' },
   ];
+
+  const visibleRoles = roles.filter(item =>
+    canOpenWorkspace(currentUser?.role, item.role === 'admin' && currentUser?.role === 'manager' ? 'manager' : item.role),
+  );
 
   return (
     <header
+      className="df-header"
       style={{
-        height: 'var(--header-height)',
         background: '#ffffff',
         borderBottom: '1px solid var(--border-light)',
         position: 'sticky',
         top: 0,
         zIndex: 50,
-        boxShadow: '0 2px 8px rgba(0,0,0,0.03)',
+        boxShadow: '0 2px 8px rgba(142, 21, 35, 0.04)',
       }}
     >
-      <div className="container" style={{ height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-        {/* Logo & Brand */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
+      <div className="container df-header-inner">
+        {/* Cặp trái: Logo + Chọn chi nhánh + Chọn bàn QR */}
+        <div className="df-header-left">
           <div
             style={{
               display: 'flex',
               alignItems: 'center',
-              gap: '10px',
+              gap: '9px',
               cursor: 'pointer',
               userSelect: 'none',
             }}
@@ -64,56 +75,41 @@ export const ThanhDieuHuong: React.FC<ThanhDieuHuongProps> = ({ onOpenCallInbox 
           >
             <div
               style={{
-                width: '38px',
-                height: '38px',
+                width: '36px',
+                height: '36px',
                 borderRadius: '10px',
-                background: 'linear-gradient(135deg, #f97316, #ea580c)',
+                background: 'linear-gradient(135deg, #D46743, #E89B5B)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
                 color: '#ffffff',
-                boxShadow: '0 3px 10px rgba(249, 115, 22, 0.35)',
+                boxShadow: '0 3px 10px rgba(212, 103, 67, 0.35)',
+                flexShrink: 0,
               }}
             >
-              <Utensils size={20} />
+              <Utensils size={18} />
             </div>
-            <div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                <span style={{ fontSize: '1.25rem', fontWeight: 800, letterSpacing: '-0.02em', color: '#0f172a' }}>
-                  Dine<span style={{ color: 'var(--primary)' }}>Flow</span>
-                </span>
-                <span
-                  style={{
-                    background: '#ffedd5',
-                    color: '#c2410c',
-                    fontSize: '0.68rem',
-                    padding: '2px 6px',
-                    borderRadius: '4px',
-                    fontWeight: 700,
-                  }}
-                >
-                  F&B OS
-                </span>
-              </div>
-              <p style={{ fontSize: '0.72rem', color: 'var(--text-muted)', margin: 0, lineHeight: 1 }}>
-                Hệ thống E-Menu & Nhà hàng
-              </p>
-            </div>
+            <span style={{ fontSize: '1.15rem', fontWeight: 800, letterSpacing: '-0.02em', color: '#3d1e12' }}>
+              Dine<span style={{ color: 'var(--primary)' }}>Flow</span>
+            </span>
           </div>
 
           {/* Chi nhánh đang chọn */}
           <div style={{ position: 'relative' }}>
             <button
-              onClick={() => setShowBranchMenu(!showBranchMenu)}
+              onClick={() => {
+                setShowBranchMenu(!showBranchMenu);
+                setShowTableMenu(false);
+              }}
               className="btn btn-secondary btn-sm"
-              style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.8rem', padding: '6px 10px' }}
+              style={{ display: 'flex', alignItems: 'center', gap: '5px', fontSize: '0.76rem', padding: '5px 9px' }}
               title="Chọn chi nhánh hoạt động"
             >
-              <MapPin size={14} color="var(--primary)" />
-              <span style={{ fontWeight: 600, maxWidth: '140px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                {activeBranch ? activeBranch.name.replace(' (Trụ sở)', '') : 'Chọn chi nhánh'}
+              <MapPin size={13} color="var(--primary)" />
+              <span style={{ fontWeight: 600, maxWidth: '115px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                {activeBranch ? activeBranch.name.replace(' (Trụ sở)', '') : 'Chi nhánh'}
               </span>
-              <ChevronDown size={14} />
+              <ChevronDown size={13} />
             </button>
 
             {showBranchMenu && (
@@ -127,40 +123,42 @@ export const ThanhDieuHuong: React.FC<ThanhDieuHuongProps> = ({ onOpenCallInbox 
                   border: '1px solid var(--border-light)',
                   borderRadius: 'var(--radius-md)',
                   boxShadow: 'var(--shadow-lg)',
-                  width: '260px',
-                  zIndex: 60,
+                  width: '250px',
+                  zIndex: 70,
                   overflow: 'hidden',
                 }}
               >
-                <div style={{ padding: '8px 12px', background: '#f8fafc', fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-muted)' }}>
+                <div style={{ padding: '8px 12px', background: '#fdf7f6', fontSize: '0.72rem', fontWeight: 800, color: 'var(--text-muted)' }}>
                   DANH SÁCH CHI NHÁNH
                 </div>
-                {branches.filter(branch => currentRole === 'customer' || currentUser?.role === 'admin' || currentUser?.branchId === branch.id).map(branch => (
-                  <div
-                    key={branch.id}
-                    onClick={() => {
-                      setActiveBranchId(branch.id);
-                      setShowBranchMenu(false);
-                    }}
-                    style={{
-                      padding: '10px 12px',
-                      cursor: 'pointer',
-                      borderBottom: '1px solid #f1f5f9',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      background: branch.id === activeBranchId ? '#fff7ed' : '#ffffff',
-                    }}
-                  >
-                    <div>
-                      <div style={{ fontWeight: 600, fontSize: '0.85rem', color: branch.id === activeBranchId ? 'var(--primary)' : '#0f172a' }}>
-                        {branch.name}
+                {branches
+                  .filter(branch => currentRole === 'customer' || currentUser?.role === 'admin' || currentUser?.branchId === branch.id)
+                  .map(branch => (
+                    <div
+                      key={branch.id}
+                      onClick={() => {
+                        setActiveBranchId(branch.id);
+                        setShowBranchMenu(false);
+                      }}
+                      style={{
+                        padding: '9px 12px',
+                        cursor: 'pointer',
+                        borderBottom: '1px solid #f9dede',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        background: branch.id === activeBranchId ? '#fcebeb' : '#ffffff',
+                      }}
+                    >
+                      <div>
+                        <div style={{ fontWeight: 700, fontSize: '0.82rem', color: branch.id === activeBranchId ? 'var(--primary)' : '#4a0b12' }}>
+                          {branch.name}
+                        </div>
+                        <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>{branch.openHours}</div>
                       </div>
-                      <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>{branch.openHours}</div>
+                      {branch.id === activeBranchId && <CheckCircle size={15} color="var(--primary)" />}
                     </div>
-                    {branch.id === activeBranchId && <CheckCircle size={16} color="var(--primary)" />}
-                  </div>
-                ))}
+                  ))}
               </div>
             )}
           </div>
@@ -169,13 +167,16 @@ export const ThanhDieuHuong: React.FC<ThanhDieuHuongProps> = ({ onOpenCallInbox 
           {currentRole === 'customer' && (
             <div style={{ position: 'relative' }}>
               <button
-                onClick={() => setShowTableMenu(!showTableMenu)}
+                onClick={() => {
+                  setShowTableMenu(!showTableMenu);
+                  setShowBranchMenu(false);
+                }}
                 className="btn btn-outline btn-sm"
-                style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.8rem', padding: '6px 10px' }}
+                style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: '0.76rem', padding: '5px 9px' }}
                 title="Đổi mã QR / bàn khách đang ngồi"
               >
-                <span>Mã QR: <strong>{activeTable ? activeTable.name : 'Bàn 08'}</strong></span>
-                <ChevronDown size={14} />
+                <span>QR: <strong>{activeTable ? activeTable.name : 'Bàn 08'}</strong></span>
+                <ChevronDown size={13} />
               </button>
 
               {showTableMenu && (
@@ -189,13 +190,13 @@ export const ThanhDieuHuong: React.FC<ThanhDieuHuongProps> = ({ onOpenCallInbox 
                     border: '1px solid var(--border-light)',
                     borderRadius: 'var(--radius-md)',
                     boxShadow: 'var(--shadow-lg)',
-                    width: '200px',
-                    zIndex: 60,
+                    width: '190px',
+                    zIndex: 70,
                     maxHeight: '260px',
                     overflowY: 'auto',
                   }}
                 >
-                  <div style={{ padding: '8px 12px', background: '#f8fafc', fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-muted)' }}>
+                  <div style={{ padding: '8px 12px', background: '#fdf7f6', fontSize: '0.72rem', fontWeight: 800, color: 'var(--text-muted)' }}>
                     CHỌN BÀN QUÉT QR
                   </div>
                   {tables
@@ -213,11 +214,11 @@ export const ThanhDieuHuong: React.FC<ThanhDieuHuongProps> = ({ onOpenCallInbox 
                           display: 'flex',
                           alignItems: 'center',
                           justifyContent: 'space-between',
-                          background: t.id === activeTableId ? '#fff7ed' : '#ffffff',
-                          borderBottom: '1px solid #f8fafc',
+                          background: t.id === activeTableId ? '#fcebeb' : '#ffffff',
+                          borderBottom: '1px solid #fdf7f6',
                         }}
                       >
-                        <span style={{ fontSize: '0.85rem', fontWeight: 600 }}>{t.name}</span>
+                        <span style={{ fontSize: '0.82rem', fontWeight: 600 }}>{t.name}</span>
                         {t.id === activeTableId && <CheckCircle size={15} color="var(--primary)" />}
                       </div>
                     ))}
@@ -227,61 +228,55 @@ export const ThanhDieuHuong: React.FC<ThanhDieuHuongProps> = ({ onOpenCallInbox 
           )}
         </div>
 
-        {/* Nút chuyển đổi vai trò (Role Switcher) */}
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            background: 'var(--bg-surface)',
-            padding: '4px',
-            borderRadius: 'var(--radius-full)',
-            gap: '2px',
-          }}
-        >
-          {roles.filter(item => item.role === 'customer' || item.role === currentUser?.role || (item.role === 'admin' && currentUser?.role === 'manager')).map(item => {
-            const isActive = currentRole === item.role || (item.role === 'admin' && currentRole === 'manager');
-            return (
-              <button
-                key={item.role}
-                onClick={() => switchRole(item.role === 'admin' && currentUser?.role === 'manager' ? 'manager' : item.role)}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '6px',
-                  padding: '7px 14px',
-                  borderRadius: 'var(--radius-full)',
-                  fontSize: '0.83rem',
-                  fontWeight: isActive ? 700 : 500,
-                  color: isActive ? '#ffffff' : 'var(--text-muted)',
-                  background: isActive ? 'linear-gradient(135deg, var(--primary), var(--primary-hover))' : 'transparent',
-                  boxShadow: isActive ? '0 2px 8px var(--primary-glow)' : 'none',
-                  transition: 'all 0.2s ease',
-                }}
-                title={item.desc}
-              >
-                {item.icon}
-                <span className="hide-on-mobile">{item.label}</span>
-              </button>
-            );
-          })}
-        </div>
+        {/* Nút chuyển đổi vai trò (chỉ hiển thị cho nhân sự có quyền mở nhiều không gian làm việc) */}
+        {visibleRoles.length > 0 && (
+          <div className="df-role-switcher">
+            {visibleRoles.map(item => {
+              const isActive = currentRole === item.role || (item.role === 'admin' && currentRole === 'manager');
+              return (
+                <button
+                  key={item.role}
+                  onClick={() => switchRole(item.role === 'admin' && currentUser?.role === 'manager' ? 'manager' : item.role)}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '5px',
+                    padding: '6px 12px',
+                    borderRadius: 'var(--radius-full)',
+                    fontSize: '0.78rem',
+                    fontWeight: isActive ? 700 : 500,
+                    color: isActive ? '#ffffff' : 'var(--text-muted)',
+                    background: isActive ? 'linear-gradient(135deg, #D46743, #E89B5B)' : 'transparent',
+                    boxShadow: isActive ? '0 2px 8px var(--primary-glow)' : 'none',
+                    transition: 'all 0.2s ease',
+                    whiteSpace: 'nowrap',
+                  }}
+                  title={item.desc}
+                >
+                  {item.icon}
+                  <span>{item.label}</span>
+                </button>
+              );
+            })}
+          </div>
+        )}
 
-        {/* Hành động bên phải & Tài khoản */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+        {/* Hành động bên phải: Chuông + Hồ sơ */}
+        <div className="df-header-right">
           {/* Chuông gọi phục vụ */}
           {currentRole !== 'customer' && (
             <button
               onClick={onOpenCallInbox}
               style={{
                 position: 'relative',
-                padding: '8px',
+                padding: '7px',
                 borderRadius: 'var(--radius-full)',
                 background: pendingCalls.length > 0 ? '#fef2f2' : 'var(--bg-surface)',
                 color: pendingCalls.length > 0 ? '#ef4444' : 'var(--text-muted)',
               }}
               title="Yêu cầu gọi nhân viên từ các bàn"
             >
-              <Bell size={19} className={pendingCalls.length > 0 ? 'pulse-animation' : ''} />
+              <Bell size={18} className={pendingCalls.length > 0 ? 'pulse-animation' : ''} />
               {pendingCalls.length > 0 && (
                 <span
                   style={{
@@ -290,10 +285,10 @@ export const ThanhDieuHuong: React.FC<ThanhDieuHuongProps> = ({ onOpenCallInbox 
                     right: '-3px',
                     background: '#ef4444',
                     color: '#ffffff',
-                    fontSize: '0.7rem',
+                    fontSize: '0.68rem',
                     fontWeight: 700,
-                    width: '18px',
-                    height: '18px',
+                    width: '17px',
+                    height: '17px',
                     borderRadius: '50%',
                     display: 'flex',
                     alignItems: 'center',
@@ -308,32 +303,40 @@ export const ThanhDieuHuong: React.FC<ThanhDieuHuongProps> = ({ onOpenCallInbox 
 
           {/* Hồ sơ nhân viên / Nút Đăng nhập */}
           {currentUser ? (
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end' }}>
-                <span style={{ fontSize: '0.83rem', fontWeight: 700, color: '#0f172a' }}>
-                  {currentUser.name}
+            <div style={{ display: 'flex', alignItems: 'center', gap: '7px' }}>
+              <div className="df-user-meta" style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end' }}>
+                <span style={{ fontSize: '0.78rem', fontWeight: 700, color: '#4a0b12', maxWidth: '130px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  {currentUser.name.split(' (')[0]}
                 </span>
-                <span style={{ fontSize: '0.72rem', color: 'var(--primary)', fontWeight: 600, textTransform: 'capitalize' }}>
-                  {currentUser.role === 'customer' ? 'Thành viên' : currentUser.role === 'admin' ? 'Quản trị viên' : currentUser.role === 'manager' ? 'Quản lý' : currentUser.role === 'kitchen' ? 'Bếp KDS' : 'Phục vụ bàn'}
+                <span style={{ fontSize: '0.68rem', color: 'var(--primary)', fontWeight: 700 }}>
+                  {currentUser.role === 'customer'
+                    ? 'Thành viên'
+                    : currentUser.role === 'admin'
+                    ? 'Admin'
+                    : currentUser.role === 'manager'
+                    ? 'Quản lý'
+                    : currentUser.role === 'kitchen'
+                    ? 'Bếp KDS'
+                    : 'Phục vụ'}
                 </span>
               </div>
               <button
                 onClick={logout}
                 className="btn btn-secondary btn-sm"
-                style={{ padding: '6px 8px' }}
-                title="Đăng xuất"
+                style={{ padding: '5px 8px' }}
+                title="Đăng xuất / Về trang chọn tài khoản"
               >
-                <LogOut size={15} />
+                <LogOut size={14} />
               </button>
             </div>
           ) : (
             <button
               onClick={() => openLogin('restaurant')}
               className="btn btn-primary btn-sm"
-              style={{ fontSize: '0.8rem' }}
+              style={{ fontSize: '0.76rem', padding: '6px 11px' }}
             >
-              <LogIn size={15} />
-              <span>Bên quán</span>
+              <LogIn size={14} />
+              <span>Đăng nhập</span>
             </button>
           )}
         </div>

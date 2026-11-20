@@ -1,0 +1,13 @@
+Tài khoản hệ thống (Mật khẩu mặc định: 12345678):
+  - Admin Cấp Cao:        admin@dineflow.vn          / 12345678
+  - Quản Lý CN Quận 1:    manager@dineflow.vn        / 12345678
+  - Quản Lý CN Quận 3:    manager.q3@dineflow.vn     / 12345678
+  - Nhân Viên Phục Vụ:    waiter@dineflow.vn         / 12345678
+  - Phục Vụ Ca Tối (Q1):  ngocanh.waiter@dineflow.vn / 12345678
+  - Phục Vụ CN Quận 3:    waiter.q3@dineflow.vn      / 12345678
+  - Phục Vụ Bình Thạnh:   waiter.bt@dineflow.vn      / 12345678
+  - Đầu Bếp KDS (Q1):     chef@dineflow.vn           / 12345678
+  - Đầu Bếp KDS (Q3):     chef.q3@dineflow.vn        / 12345678
+  - Khách Hàng Hội Viên:  tuanminh@gmail.com         / 12345678
+  - Hội Viên Hạng Bạc:    mailan@gmail.com           / 12345678
+  - Hội Viên Hạng Đồng:   quochung@gmail.com         / 12345678

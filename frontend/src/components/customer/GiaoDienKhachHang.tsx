@@ -10,6 +10,7 @@ import { GoiPhucVuModal } from './GoiPhucVuModal';
 import { ThanhToanDonHangModal } from './ThanhToanDonHangModal';
 import { DanhGiaDichVuModal } from './DanhGiaDichVuModal';
 import { HoiVienModal } from './HoiVienModal';
+import { ChinhSuaAnhMonModal } from '../common/ChinhSuaAnhMonModal';
 import { MenuItem, OrderItem } from '../../types';
 import { formatVND, formatSTT } from '../../utils/dinhDang';
 import {
@@ -31,15 +32,18 @@ export const GiaoDienKhachHang: React.FC = () => {
     orders,
     activeTableId,
     placeOrder,
+    updateMenuItem,
   } = useRestaurant();
 
-  const { activeBranchId, currentMember } = useAuth();
+  const { activeBranchId, currentMember, currentUser } = useAuth();
+  const canEditDishImage = currentUser?.role === 'admin' || currentUser?.role === 'manager';
 
   // State cục bộ
   const [selectedCategoryId, setSelectedCategoryId] = useState('cat-all');
   const [searchQuery, setSearchQuery] = useState('');
   const [priceFilter, setPriceFilter] = useState<'all' | 'under50' | '50to100' | 'above100'>('all');
   const [selectedItemForDetail, setSelectedItemForDetail] = useState<MenuItem | null>(null);
+  const [editingImageItem, setEditingImageItem] = useState<MenuItem | null>(null);
   const [cartItems, setCartItems] = useState<OrderItem[]>([]);
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [isCallStaffOpen, setIsCallStaffOpen] = useState(false);
@@ -130,7 +134,7 @@ export const GiaoDienKhachHang: React.FC = () => {
       {/* Hero Header Thông tin Bàn & QR */}
       <div
         style={{
-          background: 'linear-gradient(135deg, #ffffff, #fff7ed)',
+          background: 'linear-gradient(135deg, #ffffff 0%, #FFEAD3 65%, rgba(191, 231, 234, 0.4) 100%)',
           borderBottom: '1px solid var(--border-light)',
           padding: '16px 0',
         }}
@@ -157,7 +161,7 @@ export const GiaoDienKhachHang: React.FC = () => {
                   {currentTable.zone}
                 </span>
               </div>
-              <h2 style={{ fontSize: '1.4rem', fontWeight: 800, marginTop: '6px', color: '#0f172a' }}>
+              <h2 style={{ fontSize: '1.4rem', fontWeight: 800, marginTop: '6px', color: '#3d1e12' }}>
                 E-Menu Gọi Món Trực Tiếp Tại Bàn
               </h2>
               <div style={{ display: 'flex', alignItems: 'center', gap: '12px', fontSize: '0.78rem', color: 'var(--text-muted)', marginTop: '2px' }}>
@@ -176,7 +180,7 @@ export const GiaoDienKhachHang: React.FC = () => {
               <button
                 onClick={() => setIsCallStaffOpen(true)}
                 className="btn btn-secondary btn-sm"
-                style={{ borderRadius: 'var(--radius-full)', color: '#ea580c' }}
+                style={{ borderRadius: 'var(--radius-full)', color: '#D46743' }}
                 title="Gọi nhân viên phục vụ tới bàn"
               >
                 <Bell size={15} />
@@ -236,8 +240,8 @@ export const GiaoDienKhachHang: React.FC = () => {
               <div
                 onClick={() => setViewMode('tracking')}
                 style={{
-                  background: 'linear-gradient(135deg, #fff7ed, #ffedd5)',
-                  border: '1.5px solid #fed7aa',
+                  background: 'linear-gradient(135deg, #FFEAD3, rgba(191, 231, 234, 0.5))',
+                  border: '1.5px solid #E89B5B',
                   borderRadius: 'var(--radius-md)',
                   padding: '12px 18px',
                   marginBottom: '20px',
@@ -245,7 +249,7 @@ export const GiaoDienKhachHang: React.FC = () => {
                   alignItems: 'center',
                   justifyContent: 'space-between',
                   cursor: 'pointer',
-                  boxShadow: '0 2px 8px rgba(249, 115, 22, 0.1)',
+                  boxShadow: '0 2px 8px rgba(212, 103, 67, 0.14)',
                 }}
               >
                 <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
@@ -265,10 +269,10 @@ export const GiaoDienKhachHang: React.FC = () => {
                     <Clock size={18} />
                   </div>
                   <div>
-                    <div style={{ fontWeight: 800, fontSize: '0.92rem', color: '#9a3412' }}>
+                    <div style={{ fontWeight: 800, fontSize: '0.92rem', color: '#3d1e12' }}>
                       Đơn {formatSTT(activeOrder.sequenceNumber)} đang được xử lý ({activeOrder.items.length} món)
                     </div>
-                    <div style={{ fontSize: '0.78rem', color: '#c2410c' }}>
+                    <div style={{ fontSize: '0.78rem', color: '#D46743' }}>
                       Bấm vào đây để theo dõi tiến độ từng món và thanh toán
                     </div>
                   </div>
@@ -303,6 +307,7 @@ export const GiaoDienKhachHang: React.FC = () => {
                     key={item.id}
                     item={item}
                     onSelectItem={setSelectedItemForDetail}
+                    onEditImage={canEditDishImage ? setEditingImageItem : undefined}
                   />
                 ))}
               </div>
@@ -416,6 +421,14 @@ export const GiaoDienKhachHang: React.FC = () => {
         isOpen={isMemberAuthOpen}
         onClose={() => setIsMemberAuthOpen(false)}
       />
+
+      {canEditDishImage && (
+        <ChinhSuaAnhMonModal
+          item={editingImageItem}
+          onClose={() => setEditingImageItem(null)}
+          onSaveImage={(itemId, newImageUrl) => updateMenuItem(itemId, { image: newImageUrl })}
+        />
+      )}
     </div>
   );
 };

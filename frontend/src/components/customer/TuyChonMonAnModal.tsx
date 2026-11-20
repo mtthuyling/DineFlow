@@ -120,7 +120,7 @@ const MonAnForm: React.FC<Omit<TuyChonMonAnModalProps, 'item'> & { item: MenuIte
                         padding: '10px 14px',
                         borderRadius: 'var(--radius-md)',
                         border: isChecked ? '1.5px solid var(--primary)' : '1px solid var(--border-light)',
-                        background: isChecked ? '#fff7ed' : '#ffffff',
+                        background: isChecked ? '#FFEAD3' : '#ffffff',
                         cursor: 'pointer',
                         transition: 'all 0.15s ease',
                       }}
@@ -158,7 +158,7 @@ const MonAnForm: React.FC<Omit<TuyChonMonAnModalProps, 'item'> & { item: MenuIte
                         padding: '10px 14px',
                         borderRadius: 'var(--radius-md)',
                         border: isChecked ? '1.5px solid var(--primary)' : '1px solid var(--border-light)',
-                        background: isChecked ? '#fff7ed' : '#ffffff',
+                        background: isChecked ? '#FFEAD3' : '#ffffff',
                         cursor: 'pointer',
                         transition: 'all 0.15s ease',
                       }}

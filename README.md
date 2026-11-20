@@ -202,6 +202,7 @@ flutter run
 
 ## Đăng nhập và phân quyền Firebase
 
-Trang `/login` có lối vào khách không cần tài khoản, đăng nhập thành viên và đăng nhập bên quán theo ba vai trò Phục vụ, Bếp, Admin. Xem [hướng dẫn cấu hình Firebase và thêm tài khoản trong Console](docs/FIREBASE.md). Sao chép `.env.example` thành `.env.local`, điền cấu hình Web app và khởi động lại Vite.
+- **Tài liệu danh sách tài khoản phân quyền (RBAC)**: Xem chi tiết toàn bộ tài khoản giả lập (Admin, Quản lý Chi nhánh, Nhân viên Phục vụ, Đầu bếp KDS, Hội viên) tại [docs/TAI_KHOAN_PHAN_QUYEN.md](docs/TAI_KHOAN_PHAN_QUYEN.md) (không hiển thị trực tiếp trên giao diện Web để giữ màn hình đăng nhập thực tế).
+- Trang `/login` có lối vào khách không cần tài khoản, đăng nhập thành viên và đăng nhập bên quán theo ba vai trò Phục vụ, Bếp, Admin. Xem [hướng dẫn cấu hình Firebase và thêm tài khoản trong Console](docs/FIREBASE.md). Sao chép `.env.example` thành `.env.local`, điền cấu hình Web app và khởi động lại Vite.
 
 Chạy `npm test` (Node.js 22.18+ hoặc 24+) để kiểm tra ánh xạ hồ sơ và quyền đăng nhập; `npm run build` để kiểm tra TypeScript và bản dựng.

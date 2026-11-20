@@ -411,7 +411,7 @@ export const ManHinhBepKDS: React.FC = () => {
   };
 
   return (
-    <div style={{ minHeight: 'calc(100vh - var(--header-height))', background: '#09130e', color: '#ffffff', padding: '20px 0' }}>
+    <div style={{ minHeight: 'calc(100vh - var(--header-height))', background: '#26140c', color: '#ffffff', padding: '20px 0' }}>
       <div className="container">
         {/* Banner Toast thông báo hoàn thành */}
         {toastMessage && (
@@ -421,8 +421,8 @@ export const ManHinhBepKDS: React.FC = () => {
               top: '75px',
               right: '24px',
               zIndex: 9999,
-              background: '#064e3b',
-              border: '1.5px solid #10b981',
+              background: '#D46743',
+              border: '1.5px solid #FFEAD3',
               color: '#ffffff',
               padding: '12px 18px',
               borderRadius: 'var(--radius-md)',
@@ -455,10 +455,10 @@ export const ManHinhBepKDS: React.FC = () => {
             marginBottom: '20px',
             flexWrap: 'wrap',
             gap: '14px',
-            background: '#13281d',
+            background: '#4a1d0e',
             padding: '14px 20px',
             borderRadius: 'var(--radius-lg)',
-            border: '1px solid #1f4231',
+            border: '1px solid #D46743',
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
@@ -467,8 +467,8 @@ export const ManHinhBepKDS: React.FC = () => {
                 width: '42px',
                 height: '42px',
                 borderRadius: '10px',
-                background: '#f59e0b',
-                color: '#0f172a',
+                background: '#E89B5B',
+                color: '#3d1e12',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
@@ -480,7 +480,7 @@ export const ManHinhBepKDS: React.FC = () => {
               <h2 style={{ fontSize: '1.3rem', fontWeight: 900, color: '#ffffff', margin: 0 }}>
                 Hệ Thống Màn Hình Bếp KDS (Kitchen Display System)
               </h2>
-              <p style={{ fontSize: '0.78rem', color: '#94a3b8', margin: 0 }}>
+              <p style={{ fontSize: '0.78rem', color: '#FFEAD3', margin: 0 }}>
                 Cập nhật tự động thời gian thực • Món & Phiếu hoàn thành sẽ biến mất ngay lập tức
               </p>
             </div>
@@ -489,7 +489,7 @@ export const ManHinhBepKDS: React.FC = () => {
           {/* Công cụ & Bộ lọc Header */}
           <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
             {/* Chuyển đổi Tab: Đang làm việc vs Lịch sử đã xong */}
-            <div style={{ display: 'flex', background: '#09130e', borderRadius: 'var(--radius-full)', padding: '3px', border: '1px solid #1f4231' }}>
+            <div style={{ display: 'flex', background: '#26140c', borderRadius: 'var(--radius-full)', padding: '3px', border: '1px solid #D46743' }}>
               <button
                 onClick={() => setActiveTab('working')}
                 style={{
@@ -497,7 +497,7 @@ export const ManHinhBepKDS: React.FC = () => {
                   borderRadius: 'var(--radius-full)',
                   fontSize: '0.8rem',
                   fontWeight: 800,
-                  background: activeTab === 'working' ? 'var(--primary)' : 'transparent',
+                  background: activeTab === 'working' ? '#D46743' : 'transparent',
                   color: '#ffffff',
                   border: 'none',
                   cursor: 'pointer',
@@ -532,19 +532,19 @@ export const ManHinhBepKDS: React.FC = () => {
                 gap: '6px',
                 fontSize: '0.78rem',
                 fontWeight: 700,
-                color: '#cbd5e1',
+                color: '#FFEAD3',
                 cursor: 'pointer',
-                background: '#09130e',
+                background: '#26140c',
                 padding: '6px 12px',
                 borderRadius: 'var(--radius-full)',
-                border: '1px solid #1f4231',
+                border: '1px solid #D46743',
               }}
             >
               <input
                 type="checkbox"
                 checked={hideCompletedItems}
                 onChange={e => setHideCompletedItems(e.target.checked)}
-                style={{ accentColor: '#10b981', cursor: 'pointer' }}
+                style={{ accentColor: '#BFE7EA', cursor: 'pointer' }}
               />
               <span>Ẩn món đã xong</span>
             </label>
@@ -553,7 +553,7 @@ export const ManHinhBepKDS: React.FC = () => {
             <button
               onClick={() => soundEffects.playKitchenAlert()}
               className="btn btn-secondary btn-sm"
-              style={{ background: '#1e3a5f', color: '#ffffff', border: 'none', borderRadius: 'var(--radius-full)' }}
+              style={{ background: '#BFE7EA', color: '#164e63', border: 'none', borderRadius: 'var(--radius-full)' }}
               title="Thử âm thanh chuông báo bếp"
             >
               <Volume2 size={15} /> <span>Chuông báo</span>
@@ -569,9 +569,9 @@ export const ManHinhBepKDS: React.FC = () => {
                 style={{
                   textAlign: 'center',
                   padding: '80px 20px',
-                  background: '#13281d',
+                  background: '#4a1d0e',
                   borderRadius: 'var(--radius-lg)',
-                  border: '1px solid #1f4231',
+                  border: '1px solid #D46743',
                 }}
               >
                 <div

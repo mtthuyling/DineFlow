@@ -123,8 +123,8 @@ export const DanhGiaDichVuModal: React.FC<DanhGiaDichVuModalProps> = ({ isOpen, 
               </div>
 
               {/* Đánh giá tổng quan */}
-              <div style={{ marginBottom: '16px', background: '#fff7ed', padding: '14px', borderRadius: 'var(--radius-md)', border: '1px solid #ffedd5' }}>
-                <div style={{ fontSize: '0.85rem', fontWeight: 700, color: '#9a3412', marginBottom: '6px' }}>
+              <div style={{ marginBottom: '16px', background: '#FFEAD3', padding: '14px', borderRadius: 'var(--radius-md)', border: '1px solid #E89B5B' }}>
+                <div style={{ fontSize: '0.85rem', fontWeight: 700, color: '#D46743', marginBottom: '6px' }}>
                   ĐÁNH GIÁ TỔNG QUAN ({overallRating} sao)
                 </div>
                 {renderStars(overallRating, setOverallRating)}

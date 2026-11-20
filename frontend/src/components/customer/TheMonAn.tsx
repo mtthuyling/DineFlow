@@ -1,14 +1,15 @@
 import React from 'react';
 import { MenuItem } from '../../types';
 import { formatVND } from '../../utils/dinhDang';
-import { Plus, Flame, Sparkles } from 'lucide-react';
+import { Plus, Flame, Sparkles, Camera } from 'lucide-react';
 
 interface TheMonAnProps {
   item: MenuItem;
   onSelectItem: (item: MenuItem) => void;
+  onEditImage?: (item: MenuItem) => void;
 }
 
-export const TheMonAn: React.FC<TheMonAnProps> = ({ item, onSelectItem }) => {
+export const TheMonAn: React.FC<TheMonAnProps> = ({ item, onSelectItem, onEditImage }) => {
   return (
     <div
       className="card"
@@ -65,6 +66,40 @@ export const TheMonAn: React.FC<TheMonAnProps> = ({ item, onSelectItem }) => {
             </span>
           )}
         </div>
+
+        {/* Nút chỉnh sửa ảnh trực tiếp trên thẻ món ăn */}
+        {onEditImage && (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              onEditImage(item);
+            }}
+            style={{
+              position: 'absolute',
+              top: '10px',
+              right: '10px',
+              zIndex: 5,
+              background: 'rgba(61, 30, 18, 0.78)',
+              color: '#FFEAD3',
+              border: '1px solid rgba(255, 234, 211, 0.5)',
+              borderRadius: 'var(--radius-full)',
+              padding: '5px 10px',
+              fontSize: '0.72rem',
+              fontWeight: 700,
+              display: 'flex',
+              alignItems: 'center',
+              gap: '4px',
+              backdropFilter: 'blur(4px)',
+              cursor: 'pointer',
+              boxShadow: '0 2px 8px rgba(0,0,0,0.2)',
+            }}
+            title="Đổi ảnh món ăn trực tiếp trên web"
+          >
+            <Camera size={13} />
+            <span>Đổi ảnh</span>
+          </button>
+        )}
 
         {/* Trạng thái hết món */}
         {!item.isAvailable && (
@@ -127,7 +162,8 @@ export const TheMonAn: React.FC<TheMonAnProps> = ({ item, onSelectItem }) => {
                 fontSize: '1.05rem',
                 fontWeight: 800,
                 color: 'var(--primary)',
-                fontFamily: 'var(--font-heading)',
+                fontFamily: 'var(--font-mono)',
+                letterSpacing: '-0.03em',
               }}
             >
               {formatVND(item.price)}

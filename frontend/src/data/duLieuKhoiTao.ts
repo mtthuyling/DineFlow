@@ -251,10 +251,12 @@ export const initialTables: Table[] = [
   { id: 't-bt-02', branchId: 'b-bt', name: 'Bàn 02', capacity: 4, status: 'available', zone: 'Tầng 1 - Sảnh chính' },
 ];
 
+export const DEMO_DEFAULT_PASSWORD = '12345678';
+
 export const initialUsers: User[] = [
   {
     id: 'u-admin',
-    name: 'Nguyễn Văn Quản Trị',
+    name: 'Nguyễn Văn Quản Trị (Admin)',
     email: 'admin@dineflow.vn',
     phone: '0901234567',
     role: 'admin',
@@ -262,7 +264,7 @@ export const initialUsers: User[] = [
     avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=200&q=80',
   },
   {
-    id: 'u-manager',
+    id: 'u-manager-q1',
     name: 'Trần Thị Thu Hà (Quản lý Q1)',
     email: 'manager@dineflow.vn',
     phone: '0908765432',
@@ -272,8 +274,18 @@ export const initialUsers: User[] = [
     avatar: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=200&q=80',
   },
   {
-    id: 'u-waiter',
-    name: 'Lê Hoàng Nam (Phục vụ)',
+    id: 'u-manager-q3',
+    name: 'Đặng Quốc Bảo (Quản lý Q3)',
+    email: 'manager.q3@dineflow.vn',
+    phone: '0908111222',
+    role: 'manager',
+    branchId: 'b-q3',
+    status: 'active',
+    avatar: 'https://images.unsplash.com/photo-1560250097-0b93528c311a?auto=format&fit=crop&w=200&q=80',
+  },
+  {
+    id: 'u-waiter-q1',
+    name: 'Lê Hoàng Nam (Phục vụ Q1 - Ca Sáng)',
     email: 'waiter@dineflow.vn',
     phone: '0912348888',
     role: 'staff',
@@ -282,14 +294,54 @@ export const initialUsers: User[] = [
     avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=200&q=80',
   },
   {
-    id: 'u-chef',
-    name: 'Phạm Văn Bếp (Bếp trưởng)',
+    id: 'u-waiter-q1-2',
+    name: 'Võ Ngọc Ánh (Phục vụ Q1 - Ca Tối)',
+    email: 'ngocanh.waiter@dineflow.vn',
+    phone: '0912349999',
+    role: 'staff',
+    branchId: 'b-q1',
+    status: 'active',
+    avatar: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=200&q=80',
+  },
+  {
+    id: 'u-waiter-q3',
+    name: 'Phan Minh Khôi (Phục vụ Q3)',
+    email: 'waiter.q3@dineflow.vn',
+    phone: '0915667788',
+    role: 'staff',
+    branchId: 'b-q3',
+    status: 'active',
+    avatar: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=200&q=80',
+  },
+  {
+    id: 'u-waiter-bt',
+    name: 'Hoàng Thảo Vy (Phục vụ Bình Thạnh)',
+    email: 'waiter.bt@dineflow.vn',
+    phone: '0919223344',
+    role: 'staff',
+    branchId: 'b-bt',
+    status: 'active',
+    avatar: 'https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=200&q=80',
+  },
+  {
+    id: 'u-chef-q1',
+    name: 'Phạm Văn Bếp (Bếp trưởng Q1)',
     email: 'chef@dineflow.vn',
     phone: '0933557799',
     role: 'kitchen',
     branchId: 'b-q1',
     status: 'active',
     avatar: 'https://images.unsplash.com/photo-1577219491135-ce391730fb2c?auto=format&fit=crop&w=200&q=80',
+  },
+  {
+    id: 'u-chef-q3',
+    name: 'Trương Gia Huy (Bếp KDS Q3)',
+    email: 'chef.q3@dineflow.vn',
+    phone: '0933889900',
+    role: 'kitchen',
+    branchId: 'b-q3',
+    status: 'active',
+    avatar: 'https://images.unsplash.com/photo-1583394838336-acd977736f90?auto=format&fit=crop&w=200&q=80',
   },
 ];
 
