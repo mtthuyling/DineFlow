@@ -4,65 +4,82 @@ DineFlow là giải pháp phần mềm khép kín phục vụ ngành F&B (Nhà h
 
 ---
 
-## 📁 Cấu Trúc Toàn Bộ File Mã Nguồn Bằng Tiếng Việt (Dễ Dàng Chỉnh Sửa)
+## 📁 Cấu Trúc Thư Mục Dự Án (Frontend, Backend & Mobile)
 
-Toàn bộ các file trong thư mục `src/` đã được đặt tên bằng tiếng Việt trực quan, chuẩn PascalCase để bạn có thể mở ra và chỉnh sửa ngay mà không mất thời gian tìm kiếm:
+Dự án được phân chia rõ ràng thành 3 phân hệ độc lập tại thư mục gốc:
+- **`frontend/`**: Ứng dụng Web React 19 + TypeScript + Vite (Giao diện Thực khách E-Menu, Nhân viên, Bếp KDS, Quản trị viên).
+- **`backend/`**: Hệ thống REST API viết bằng Laravel 11 / PHP 8.3 (Quản lý danh mục, đơn hàng, bàn ăn, xác thực Firebase token).
+- **`mobile/`**: Ứng dụng di động đa nền tảng viết bằng Flutter / Dart.
+
+Toàn bộ các file giao diện trong thư mục `frontend/src/` đã được đặt tên bằng tiếng Việt trực quan, chuẩn PascalCase để bạn có thể mở ra và chỉnh sửa ngay mà không mất thời gian tìm kiếm:
 
 ```
-src/
-├── components/
-│   ├── common/                     # CÁC THÀNH PHẦN DÙNG CHUNG
-│   │   ├── ThanhDieuHuong.tsx      # Thanh menu điều hướng trên cùng, đổi vai trò 1-click & chọn chi nhánh
-│   │   └── DangNhapModal.tsx       # Cửa sổ đăng nhập chọn nhanh các vai trò (Khách, Phục vụ, Bếp, Admin)
-│   │
-│   ├── customer/                   # GIAO DIỆN THỰC KHÁCH (QUÉT QR TẠI BÀN)
-│   │   ├── GiaoDienKhachHang.tsx   # Khung giao diện chính của khách (kèm nút giả lập khung điện thoại Mobile)
-│   │   ├── ThanhDanhMucMon.tsx     # Thanh trượt chọn danh mục món, thanh tìm kiếm & lọc giá
-│   │   ├── TheMonAn.tsx            # Thẻ hiển thị từng món ăn (ảnh, tên, giá, nhãn Best-seller, nút Gọi món)
-│   │   ├── TuyChonMonAnModal.tsx   # Cửa sổ tùy biến món (chọn Size, Topping, bỏ hành/dị ứng, ghi chú bếp)
-│   │   ├── GioHangModal.tsx        # Giỏ hàng gọi món, tăng giảm số lượng, nhập mã voucher ưu đãi
-│   │   ├── TheoDoiDonHang.tsx      # Màn hình theo dõi STT #025, tiến trình từng bước, trạng thái từng món
-│   │   ├── GoiPhucVuModal.tsx      # Nút gọi phục vụ (xin thêm nước lọc, thìa đũa, gọi thanh toán hóa đơn)
-│   │   ├── ThanhToanDonHangModal.tsx # Cửa sổ thanh toán (Quét VietQR tự động, Tiền mặt tại bàn, Quẹt thẻ POS)
-│   │   ├── DanhGiaDichVuModal.tsx  # Cửa sổ đánh giá sao và nhận xét phản hồi chất lượng món ăn
-│   │   └── HoiVienModal.tsx        # Đăng nhập tích điểm hội viên DineFlow Club theo số điện thoại
-│   │
-│   ├── staff/                      # GIAO DIỆN NHÂN VIÊN PHỤC VỤ (BỒI BÀN)
-│   │   ├── GiaoDienNhanVien.tsx    # Khung giao diện điều hướng của nhân viên
-│   │   ├── SoDoBanAn.tsx           # Sơ đồ bàn trực quan (Floor Plan), 6 trạng thái màu, chuyển bàn, gộp bàn
-│   │   ├── DanhSachDonHang.tsx     # Danh sách đơn hàng phục vụ, bấm chuyển tiến độ 1-click
-│   │   └── YeuCauGoiPhucVu.tsx     # Hộp thư nhận thông báo chuông gọi phục vụ từ các bàn
-│   │
-│   ├── kitchen/                    # GIAO DIỆN MÀN HÌNH BẾP (KDS)
-│   │   └── ManHinhBepKDS.tsx       # Màn hình KDS 3 cột (Chờ nấu, Đang nấu, Đã xong), bấm trạng thái từng món
-│   │
-│   └── admin/                      # GIAO DIỆN QUẢN TRỊ VIÊN (ADMIN & MANAGER)
-│       ├── GiaoDienQuanTri.tsx     # Khung trang quản trị với Sidebar xanh lá sẫm sang trọng
-│       ├── BaoCaoDoanhThu.tsx      # Báo cáo doanh thu KPI hôm nay, giờ cao điểm, top món bán chạy
-│       ├── QuanLyChiNhanh.tsx      # Thêm/sửa/xóa chuỗi chi nhánh, giờ mở cửa, số hotline
-│       ├── QuanLyBanVaMaQR.tsx     # Quản lý số bàn, khu vực, tải ảnh PNG và in mã QR gọi món cho từng bàn
-│       ├── QuanLyMonAn.tsx         # Quản lý menu món, đổi giá, đổi ảnh, bật/tắt Còn hàng/Hết hàng
-│       ├── QuanLyVoucher.tsx       # Tạo voucher giảm giá % hoặc số tiền cố định, giới hạn lượt dùng
-│       ├── QuanLyNhanSu.tsx        # Phân quyền tài khoản (Admin, Quản lý, Phục vụ, Bếp), khóa tài khoản
-│       ├── QuanLyKhachHang.tsx     # Danh sách hội viên CRM, tích điểm thưởng và xem các đánh giá của khách
-│       └── NhatKyHoatDong.tsx      # Nhật ký audit log ghi vết mọi hành vi thay đổi giá, đổi trạng thái
+DineFlow/
+├── frontend/                       # PHÂN HỆ WEB FRONTEND (React + TypeScript + Vite)
+│   ├── public/                     # Tài nguyên tĩnh của Web
+│   ├── tests/                      # Bài kiểm thử đơn vị (Unit tests) của Frontend
+│   ├── index.html                  # Trang HTML gốc của Vite
+│   ├── package.json                # Cấu hình thư viện & scripts cho Web Frontend
+│   ├── vite.config.ts              # Cấu hình máy chủ phát triển Vite & đồng bộ LAN
+│   └── src/
+│       ├── components/
+│       │   ├── common/             # CÁC THÀNH PHẦN DÙNG CHUNG
+│       │   │   └── ThanhDieuHuong.tsx      # Thanh menu điều hướng trên cùng, đổi vai trò 1-click & chọn chi nhánh
+│       │   ├── auth/               # GIAO DIỆN ĐĂNG NHẬP & XÁC THỰC
+│       │   │   ├── TrangDangNhap.tsx       # Trang đăng nhập & đăng ký thành viên / nhân sự
+│       │   │   └── TrangDangNhap.css
+│       │   ├── customer/           # GIAO DIỆN THỰC KHÁCH (QUÉT QR TẠI BÀN)
+│       │   │   ├── GiaoDienKhachHang.tsx   # Khung giao diện chính của khách (kèm nút giả lập khung điện thoại Mobile)
+│       │   │   ├── ThanhDanhMucMon.tsx     # Thanh trượt chọn danh mục món, thanh tìm kiếm & lọc giá
+│       │   │   ├── TheMonAn.tsx            # Thẻ hiển thị từng món ăn (ảnh, tên, giá, nhãn Best-seller, nút Gọi món)
+│       │   │   ├── TuyChonMonAnModal.tsx   # Cửa sổ tùy biến món (chọn Size, Topping, bỏ hành/dị ứng, ghi chú bếp)
+│       │   │   ├── GioHangModal.tsx        # Giỏ hàng gọi món, tăng giảm số lượng, nhập mã voucher ưu đãi
+│       │   │   ├── TheoDoiDonHang.tsx      # Màn hình theo dõi STT #025, tiến trình từng bước, trạng thái từng món
+│       │   │   ├── GoiPhucVuModal.tsx      # Nút gọi phục vụ (xin thêm nước lọc, thìa đũa, gọi thanh toán hóa đơn)
+│       │   │   ├── ThanhToanDonHangModal.tsx # Cửa sổ thanh toán (Quét VietQR tự động, Tiền mặt tại bàn, Quẹt thẻ POS)
+│       │   │   ├── DanhGiaDichVuModal.tsx  # Cửa sổ đánh giá sao và nhận xét phản hồi chất lượng món ăn
+│       │   │   └── HoiVienModal.tsx        # Đăng nhập tích điểm hội viên DineFlow Club theo số điện thoại
+│       │   ├── staff/              # GIAO DIỆN NHÂN VIÊN PHỤC VỤ (BỒI BÀN)
+│       │   │   ├── GiaoDienNhanVien.tsx    # Khung giao diện điều hướng của nhân viên
+│       │   │   ├── SoDoBanAn.tsx           # Sơ đồ bàn trực quan (Floor Plan), 6 trạng thái màu, chuyển bàn, gộp bàn
+│       │   │   ├── DanhSachDonHang.tsx     # Danh sách đơn hàng phục vụ, bấm chuyển tiến độ 1-click
+│       │   │   └── YeuCauGoiPhucVu.tsx     # Hộp thư nhận thông báo chuông gọi phục vụ từ các bàn
+│       │   ├── kitchen/            # GIAO DIỆN MÀN HÌNH BẾP (KDS)
+│       │   │   └── ManHinhBepKDS.tsx       # Màn hình KDS 3 cột (Chờ nấu, Đang nấu, Đã xong), bấm trạng thái từng món
+│       │   └── admin/              # GIAO DIỆN QUẢN TRỊ VIÊN (ADMIN & MANAGER)
+│       │       ├── GiaoDienQuanTri.tsx     # Khung trang quản trị với Sidebar sang trọng
+│       │       ├── BaoCaoDoanhThu.tsx      # Báo cáo doanh thu KPI hôm nay, giờ cao điểm, top món bán chạy
+│       │       ├── QuanLyChiNhanh.tsx      # Thêm/sửa/xóa chuỗi chi nhánh, giờ mở cửa, số hotline
+│       │       ├── QuanLyBanVaMaQR.tsx     # Quản lý số bàn, khu vực, tải ảnh PNG và in mã QR gọi món cho từng bàn
+│       │       ├── QuanLyMonAn.tsx         # Quản lý menu món, đổi giá, đổi ảnh, bật/tắt Còn hàng/Hết hàng
+│       │       ├── QuanLyVoucher.tsx       # Tạo voucher giảm giá % hoặc số tiền cố định, giới hạn lượt dùng
+│       │       ├── QuanLyNhanSu.tsx        # Phân quyền tài khoản (Admin, Quản lý, Phục vụ, Bếp), khóa tài khoản
+│       │       ├── QuanLyKhachHang.tsx     # Danh sách hội viên CRM, tích điểm thưởng và xem các đánh giá của khách
+│       │       └── NhatKyHoatDong.tsx      # Nhật ký audit log ghi vết mọi hành vi thay đổi giá, đổi trạng thái
+│       ├── utils/                  # Hàm định dạng tiền VNĐ, STT, ngày giờ & hiệu ứng âm thanh
+│       ├── data/                   # Dữ liệu mẫu ban đầu
+│       ├── context/                # Quản lý phiên đăng nhập (AuthContext) & trạng thái nhà hàng (RestaurantContext)
+│       ├── lib/                    # Cấu hình Firebase & kiểm tra phân quyền
+│       ├── types/                  # Định nghĩa kiểu dữ liệu TypeScript
+│       ├── App.tsx                 # Thành phần gốc của ứng dụng React
+│       └── main.tsx                # Điểm khởi chạy của Vite
 │
-├── utils/
-│   ├── dinhDang.ts                 # Hàm định dạng tiền VNĐ, định dạng STT (#001), ngày giờ
-│   └── hieuUngAmThanh.ts           # Web Audio API phát chuông báo bếp, chuông đặt món, chuông thanh toán
+├── backend/                        # PHÂN HỆ BACKEND REST API (Laravel 11 / PHP 8.3)
+│   ├── app/                        # Controllers, Models, Middleware, Firebase Auth Verifier
+│   ├── config/                     # Cấu hình ứng dụng, CORS, Database
+│   ├── database/                   # Migrations & Seeders (DemoMenuSeeder)
+│   ├── routes/api.php              # Định tuyến các endpoint REST API (/api/v1/...)
+│   └── tests/                      # Bài kiểm thử Feature API của Laravel
 │
-├── data/
-│   └── duLieuKhoiTao.ts            # Toàn bộ dữ liệu mẫu ban đầu (chi nhánh, món ăn, bàn, nhân viên, voucher)
+├── mobile/                         # PHÂN HỆ ỨNG DỤNG DI ĐỘNG (Flutter / Dart)
+│   ├── lib/                        # Mã nguồn Dart (auth, menu, tables, core theme & network)
+│   ├── test/                       # Bài kiểm thử Widget & Smoke test
+│   └── pubspec.yaml                # Cấu hình dependencies của Flutter
 │
-├── context/
-│   ├── AuthContext.tsx             # Quản lý phiên đăng nhập và chuyển đổi 4 vai trò
-│   └── RestaurantContext.tsx       # Kho dữ liệu trung tâm (State management thời gian thực của toàn bộ hệ thống)
-│
-├── types/
-│   └── index.ts                    # Toàn bộ định nghĩa kiểu dữ liệu TypeScript
-│
-├── App.tsx                         # Thành phần gốc của ứng dụng React
-└── main.tsx                        # Điểm khởi chạy của Vite
+├── firebase/                       # Cấu hình bổ trợ Firebase
+├── docs/                           # Tài liệu kiến trúc & hướng dẫn cấu hình
+├── dineflow.sql                    # Tệp cơ sở dữ liệu SQL
+└── firestore.rules                 # Quy tắc bảo mật Cloud Firestore
 ```
 
 ---
@@ -149,22 +166,38 @@ src/
 - Node.js 24 LTS (khuyến nghị), hoặc 22.18 trở lên
 - Trình duyệt Chrome / Edge / Safari / Firefox hiện đại
 
-### 2. Cài đặt thư viện
+### 2. Cài đặt & Khởi chạy Web Frontend (`frontend/`)
 ```bash
+cd frontend
 npm install
-```
-
-### 3. Khởi chạy máy chủ phát triển
-```bash
 npm run dev
 ```
 Truy cập hệ thống tại: `http://localhost:5173/`
 
-### 4. Biên dịch đóng gói dự án (Production Build)
+### 3. Biên dịch đóng gói Web Frontend (Production Build)
 ```bash
+cd frontend
 npm run build
 ```
-Kết quả đóng gói sẽ nằm trong thư mục `dist/`.
+Kết quả đóng gói sẽ nằm trong thư mục `frontend/dist/`.
+
+### 4. Khởi chạy Backend REST API (`backend/`)
+Xem chi tiết tại [backend/README.md](backend/README.md):
+```bash
+cd backend
+composer install
+cp .env.example .env
+php artisan key:generate
+php artisan migrate
+php artisan serve --host=127.0.0.1 --port=8000
+```
+
+### 5. Khởi chạy Ứng dụng Mobile (`mobile/`)
+```bash
+cd mobile
+flutter pub get
+flutter run
+```
 
 
 ## Đăng nhập và phân quyền Firebase
