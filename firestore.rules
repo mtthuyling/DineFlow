@@ -1,6 +1,156 @@
 rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model
+// ===============================================================
+//
+// Collection: users
+// Document ID: {uid} (Firebase Auth UID)
+// Fields:
+//   - name: string (required, 2..80 chars)
+//   - role: string (required, 'customer' on self-create; 'admin' | 'manager' | 'staff' | 'kitchen' provisioned server-side)
+//   - status: string (required, 'active' | 'locked')
+//
+// Collection: menuItems
+// Document ID: {itemId}
+// Fields:
+//   - id: string (required, immutable, matches itemId, 1..128 chars)
+//   - categoryId: string (required, 1..128 chars)
+//   - name: string (required, 1..200 chars)
+//   - price: number (required, 0..100000000)
+//   - isAvailable: bool (required)
+//   - description: string (optional, 0..2000 chars)
+//   - image: string (optional, 0..500000 chars - URL or compressed data URL)
+//   - ingredients: list (optional, max 100 items)
+//   - sizes: list (optional, max 30 items)
+//   - toppings: list (optional, max 50 items)
+//   - isBestSeller: bool (optional)
+//   - isNew: bool (optional)
+//   - discountPercent: number (optional, 0..100)
+//   - allergens: list (optional, max 50 items)
+//   - allergyNote: string (optional, 0..500 chars)
+//   - isCombo: bool (optional)
+//   - comboItems: list (optional, max 50 items)
+//   - updatedAt: number | timestamp (optional)
+//   - senderId: string (optional, 0..128 chars)
+//
+// Collection: restaurantState
+// Document ID: {stateDoc} in ['categories', 'branches', 'vouchers', 'tables', 'orders', 'staffCalls', 'reviews', 'auditLogs']
+// Fields:
+//   - items: list (required, max 1000 items)
+//   - updatedAt: number (required, >= 0, epoch ms)
+//   - senderId: string (optional, 0..128 chars)
+//
+// ===============================================================
+
 service cloud.firestore {
   match /databases/{database}/documents {
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function userProfileExists() {
+      return isAuthenticated()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+
+    function userProfile() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    function hasActiveRole(roles) {
+      return userProfileExists()
+        && userProfile().status == 'active'
+        && userProfile().role in roles;
+    }
+
+    function isActiveAdminOrManager() {
+      return hasActiveRole(['admin', 'manager']);
+    }
+
+    function isActiveStaffOrKitchen() {
+      return hasActiveRole(['staff', 'kitchen']);
+    }
+
+    function isActiveAnyStaff() {
+      return hasActiveRole(['admin', 'manager', 'staff', 'kitchen']);
+    }
+
+    // ===============================================================
+    // Domain Validators
+    // ===============================================================
+
+    function isValidMenuItem(data, itemId) {
+      return data.keys().hasAll(['id', 'name', 'price', 'categoryId', 'isAvailable'])
+        && data.keys().hasOnly([
+          'id',
+          'categoryId',
+          'name',
+          'price',
+          'description',
+          'image',
+          'ingredients',
+          'sizes',
+          'toppings',
+          'isAvailable',
+          'isBestSeller',
+          'isNew',
+          'discountPercent',
+          'allergens',
+          'allergyNote',
+          'isCombo',
+          'comboItems',
+          'updatedAt',
+          'senderId'
+        ])
+        && data.id is string
+        && data.id == itemId
+        && data.id.size() >= 1
+        && data.id.size() <= 128
+        && data.name is string
+        && data.name.size() >= 1
+        && data.name.size() <= 200
+        && data.price is number
+        && data.price >= 0
+        && data.price <= 100000000
+        && data.categoryId is string
+        && data.categoryId.size() >= 1
+        && data.categoryId.size() <= 128
+        && data.isAvailable is bool
+        && (!('description' in data) || (data.description is string && data.description.size() <= 2000))
+        && (!('image' in data) || (data.image is string && data.image.size() <= 500000))
+        && (!('ingredients' in data) || (data.ingredients is list && data.ingredients.size() <= 100))
+        && (!('sizes' in data) || (data.sizes is list && data.sizes.size() <= 30))
+        && (!('toppings' in data) || (data.toppings is list && data.toppings.size() <= 50))
+        && (!('isBestSeller' in data) || data.isBestSeller is bool)
+        && (!('isNew' in data) || data.isNew is bool)
+        && (!('discountPercent' in data) || (data.discountPercent is number && data.discountPercent >= 0 && data.discountPercent <= 100))
+        && (!('allergens' in data) || (data.allergens is list && data.allergens.size() <= 50))
+        && (!('allergyNote' in data) || (data.allergyNote is string && data.allergyNote.size() <= 500))
+        && (!('isCombo' in data) || data.isCombo is bool)
+        && (!('comboItems' in data) || (data.comboItems is list && data.comboItems.size() <= 50))
+        && (!('updatedAt' in data) || ((data.updatedAt is number && data.updatedAt >= 0) || data.updatedAt is timestamp))
+        && (!('senderId' in data) || (data.senderId is string && data.senderId.size() <= 128));
+    }
+
+    function isValidStateDoc(data) {
+      return data.keys().hasAll(['items', 'updatedAt'])
+        && data.keys().hasOnly(['items', 'updatedAt', 'senderId'])
+        && data.items is list
+        && data.items.size() <= 1000
+        && data.updatedAt is number
+        && data.updatedAt >= 0
+        && (!('senderId' in data) || (data.senderId is string && data.senderId.size() <= 128));
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
     match /users/{uid} {
       // Mỗi người chỉ đọc được hồ sơ của chính mình.
       allow get: if request.auth != null && request.auth.uid == uid;
@@ -19,6 +169,47 @@ service cloud.firestore {
 
       // Không cho người dùng tự sửa, xóa hồ sơ.
       allow update, delete: if false;
+    }
+
+    match /menuItems/{itemId} {
+      // Khách hàng quét QR tại bàn có thể xem thực đơn không cần đăng nhập.
+      allow read: if true;
+
+      // Chỉ admin và manager đang hoạt động được tạo hoặc xóa món ăn.
+      allow create: if isActiveAdminOrManager()
+        && isValidMenuItem(request.resource.data, itemId);
+
+      // Admin/manager được cập nhật toàn bộ thông tin món (trừ đổi id).
+      // Staff/kitchen đang hoạt động chỉ được bật/tắt trạng thái còn món (isAvailable) và updatedAt.
+      allow update: if isValidMenuItem(request.resource.data, itemId)
+        && request.resource.data.id == resource.data.id
+        && (
+          isActiveAdminOrManager()
+          || (
+            isActiveStaffOrKitchen()
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['isAvailable', 'updatedAt'])
+            && request.resource.data.diff(resource.data).affectedKeys().hasAny(['isAvailable'])
+          )
+        );
+
+      allow delete: if isActiveAdminOrManager();
+    }
+
+    match /restaurantState/{stateDoc} {
+      // Danh mục, chi nhánh, voucher, bàn, đơn hàng, gọi phục vụ, đánh giá đọc công khai cho luồng QR.
+      // Nhật ký hệ thống (auditLogs) chỉ nhân sự đang hoạt động mới được đọc.
+      allow read: if stateDoc in ['categories', 'branches', 'vouchers', 'tables', 'orders', 'staffCalls', 'reviews']
+        || (stateDoc == 'auditLogs' && isActiveAnyStaff());
+
+      allow create, update: if isValidStateDoc(request.resource.data)
+        && (
+          (stateDoc in ['categories', 'branches', 'vouchers'] && isActiveAdminOrManager())
+          || (stateDoc in ['tables', 'orders', 'staffCalls', 'reviews'])
+          || (stateDoc == 'auditLogs' && isActiveAnyStaff())
+        );
+
+      allow delete: if stateDoc in ['categories', 'branches', 'vouchers']
+        && isActiveAdminOrManager();
     }
 
     match /{document=**} {
