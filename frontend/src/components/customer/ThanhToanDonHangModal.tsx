@@ -30,7 +30,7 @@ export const ThanhToanDonHangModal: React.FC<ThanhToanDonHangModalProps> = ({
     if (isOpen && order) {
       // Chuỗi chuyển khoản ngân hàng chuẩn Napas VietQR giả lập
       const qrPayload = `https://img.vietqr.io/image/MB-0901234567-compact2.png?amount=${order.total}&addInfo=DINEFLOW%20${order.id}%20${encodeURIComponent(order.tableName)}&accountName=NHA%20HANG%20DINEFLOW`;
-      
+
       // Tạo fallback mã QR canvas cục bộ bằng thư viện qrcode
       QRCode.toDataURL(qrPayload, { width: 220, margin: 1 })
         .then(url => setQrDataUrl(url))
@@ -144,7 +144,7 @@ export const ThanhToanDonHangModal: React.FC<ThanhToanDonHangModalProps> = ({
                   padding: '12px 6px',
                   borderRadius: 'var(--radius-md)',
                   border: method === 'vietqr' ? '1.5px solid var(--primary)' : '1px solid var(--border-light)',
-                  background: method === 'vietqr' ? '#fff7ed' : '#ffffff',
+                  background: method === 'vietqr' ? '#FCF9EA' : '#ffffff',
                   color: method === 'vietqr' ? 'var(--primary)' : 'var(--text-main)',
                   fontWeight: 700,
                   fontSize: '0.82rem',
@@ -165,7 +165,7 @@ export const ThanhToanDonHangModal: React.FC<ThanhToanDonHangModalProps> = ({
                   padding: '12px 6px',
                   borderRadius: 'var(--radius-md)',
                   border: method === 'cash' ? '1.5px solid var(--primary)' : '1px solid var(--border-light)',
-                  background: method === 'cash' ? '#fff7ed' : '#ffffff',
+                  background: method === 'cash' ? '#FCF9EA' : '#ffffff',
                   color: method === 'cash' ? 'var(--primary)' : 'var(--text-main)',
                   fontWeight: 700,
                   fontSize: '0.82rem',
@@ -186,7 +186,7 @@ export const ThanhToanDonHangModal: React.FC<ThanhToanDonHangModalProps> = ({
                   padding: '12px 6px',
                   borderRadius: 'var(--radius-md)',
                   border: method === 'banking' ? '1.5px solid var(--primary)' : '1px solid var(--border-light)',
-                  background: method === 'banking' ? '#fff7ed' : '#ffffff',
+                  background: method === 'banking' ? '#FCF9EA' : '#ffffff',
                   color: method === 'banking' ? 'var(--primary)' : 'var(--text-main)',
                   fontWeight: 700,
                   fontSize: '0.82rem',
@@ -246,18 +246,18 @@ export const ThanhToanDonHangModal: React.FC<ThanhToanDonHangModalProps> = ({
             {method === 'cash' && (
               <div
                 style={{
-                  background: '#fff7ed',
-                  border: '1px solid #fed7aa',
+                  background: '#FCF9EA',
+                  border: '1px solid #A8BBA3',
                   borderRadius: 'var(--radius-md)',
                   padding: '20px',
                   textAlign: 'center',
                 }}
               >
                 <Banknote size={44} color="var(--primary)" style={{ margin: '0 auto 12px auto' }} />
-                <h4 style={{ fontSize: '1rem', fontWeight: 800, color: '#9a3412', marginBottom: '6px' }}>
+                <h4 style={{ fontSize: '1rem', fontWeight: 800, color: '#533416', marginBottom: '6px' }}>
                   Thanh toán tiền mặt tại bàn hoặc quầy
                 </h4>
-                <p style={{ fontSize: '0.85rem', color: '#c2410c' }}>
+                <p style={{ fontSize: '0.85rem', color: '#DB9558' }}>
                   Nhân viên thu ngân sẽ mang hóa đơn và tiền thối tới tận bàn của bạn.
                 </p>
                 <div style={{ marginTop: '14px', fontSize: '1.25rem', fontWeight: 800, color: 'var(--primary)' }}>

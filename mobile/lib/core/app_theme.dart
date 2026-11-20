@@ -1,17 +1,17 @@
 import 'package:flutter/material.dart';
 
-const dineOrange = Color(0xffb05b3b); // rgb(176, 91, 59)
-const dineOrangeEnd = Color(0xff753422); // rgb(117, 52, 34)
-const dineOrangeLight = Color(0xffffebc9); // rgb(255, 235, 201)
-const dineInk = Color(0xff753422); // rgb(117, 52, 34)
-const dineMuted = Color(0xff7a5848);
-const dineBorder = Color(0xffd79771); // rgb(215, 151, 113)
-const dineCream = Color(0xfffdf8f0);
-const dineGreen = Color(0xff753422); // rgb(117, 52, 34)
+const dineOrange = Color(0xffD46743); // rgb(212, 103, 67)
+const dineOrangeEnd = Color(0xffE89B5B); // rgb(232, 155, 91)
+const dineOrangeLight = Color(0xffFFEAD3); // rgb(255, 234, 211)
+const dineInk = Color(0xff3d1e12);
+const dineMuted = Color(0xff7a4e3b);
+const dineBorder = Color(0xffBFE7EA); // rgb(191, 231, 234)
+const dineCream = Color(0xfffff9f2);
+const dineGreen = Color(0xff7a321b);
 const dineGradient = LinearGradient(
   begin: Alignment.topLeft,
   end: Alignment.bottomRight,
-  colors: [dineOrangeEnd, dineOrange],
+  colors: [dineOrange, dineOrangeEnd],
 );
 
 ThemeData dineFlowTheme(Brightness brightness) {

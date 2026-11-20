@@ -9,8 +9,13 @@ import {
   Merge,
   Eye,
   Receipt,
+  Utensils,
+  CheckCircle,
+  QrCode,
+  Printer,
   X,
 } from 'lucide-react';
+import { MaQRBanModal, printAllTablesQrSheet } from '../common/MaQRBanModal';
 
 interface SoDoBanAnProps {
   onSelectOrderToView?: (order: Order) => void;
@@ -22,17 +27,23 @@ export const SoDoBanAn: React.FC<SoDoBanAnProps> = ({
   onOpenPaymentForOrder,
 }) => {
   const {
+    branches,
     tables,
     orders,
+    setActiveTableId,
     updateTableStatus,
+    updateOrderStatus,
+    updateOrderItemStatus,
     transferTable,
     mergeTables,
   } = useRestaurant();
 
-  const { activeBranchId } = useAuth();
+  const { activeBranchId, switchRole } = useAuth();
+  const activeBranch = branches.find(b => b.id === activeBranchId) || branches[0];
 
   const [selectedZone, setSelectedZone] = useState<string>('all');
   const [selectedTableId, setSelectedTableId] = useState<string | null>(null);
+  const [qrModalTable, setQrModalTable] = useState<Table | null>(null);
   const [transferTargetId, setTransferTargetId] = useState<string>('');
   const [mergeTargetId, setMergeTargetId] = useState<string>('');
   const [isTransferModalOpen, setIsTransferModalOpen] = useState(false);
@@ -58,7 +69,7 @@ export const SoDoBanAn: React.FC<SoDoBanAnProps> = ({
       case 'available': return { bg: '#ecfdf5', border: '#a7f3d0', text: '#065f46', label: '🟢 Trống' };
       case 'occupied': return { bg: '#fef3c7', border: '#fde68a', text: '#92400e', label: '🟡 Có khách' };
       case 'ordering': return { bg: '#dbeafe', border: '#bfdbfe', text: '#1e40af', label: '🔵 Đang gọi món' };
-      case 'serving': return { bg: '#ffedd5', border: '#fed7aa', text: '#9a3412', label: '🟠 Đang phục vụ' };
+      case 'serving': return { bg: '#FCF9EA', border: '#A8BBA3', text: '#DB9558', label: '🟠 Đang phục vụ' };
       case 'pending_payment': return { bg: '#fee2e2', border: '#fecaca', text: '#991b1b', label: '🔴 Chờ thanh toán' };
       case 'maintenance': return { bg: '#f1f5f9', border: '#cbd5e1', text: '#475569', label: '⚫ Bảo trì' };
     }
@@ -104,9 +115,9 @@ export const SoDoBanAn: React.FC<SoDoBanAnProps> = ({
             style={{
               padding: '12px 18px',
               borderRadius: 'var(--radius-md)',
-              background: '#fff7ed',
-              border: '1.5px solid #fed7aa',
-              color: '#9a3412',
+              background: '#FCF9EA',
+              border: '1.5px solid #A8BBA3',
+              color: '#533416',
               fontWeight: 700,
               fontSize: '0.9rem',
               marginBottom: '16px',
@@ -142,38 +153,46 @@ export const SoDoBanAn: React.FC<SoDoBanAnProps> = ({
           </div>
         </div>
 
-        {/* Tabs chọn Khu vực (Tầng 1, Tầng 2, VIP) */}
-        <div style={{ display: 'flex', gap: '8px', marginBottom: '20px', borderBottom: '1px solid var(--border-light)', paddingBottom: '10px' }}>
-          {zones.map((z) => (
-            <button
-              key={z}
-              onClick={() => setSelectedZone(z)}
-              style={{
-                padding: '8px 16px',
-                borderRadius: 'var(--radius-full)',
-                fontSize: '0.85rem',
-                fontWeight: selectedZone === z ? 700 : 600,
-                background: selectedZone === z ? 'var(--primary-light)' : '#ffffff',
-                color: selectedZone === z ? 'var(--primary)' : 'var(--text-muted)',
-                border: selectedZone === z ? '1.5px solid var(--primary)' : '1px solid var(--border-light)',
-                transition: 'all 0.15s ease',
-              }}
-            >
-              {z === 'all' ? 'Tất cả khu vực' : z}
-            </button>
-          ))}
+        {/* Tabs chọn Khu vực (Tầng 1, Tầng 2, VIP) + Nút In tất cả mã QR */}
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px', marginBottom: '20px', borderBottom: '1px solid var(--border-light)', paddingBottom: '10px' }}>
+          <div style={{ display: 'flex', gap: '8px', overflowX: 'auto' }}>
+            {zones.map((z) => (
+              <button
+                key={z}
+                onClick={() => setSelectedZone(z)}
+                style={{
+                  padding: '8px 16px',
+                  borderRadius: 'var(--radius-full)',
+                  fontSize: '0.85rem',
+                  fontWeight: selectedZone === z ? 700 : 600,
+                  background: selectedZone === z ? 'var(--primary-light)' : '#ffffff',
+                  color: selectedZone === z ? 'var(--primary)' : 'var(--text-muted)',
+                  border: selectedZone === z ? '1.5px solid var(--primary)' : '1px solid var(--border-light)',
+                  transition: 'all 0.15s ease',
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                {z === 'all' ? 'Tất cả khu vực' : z}
+              </button>
+            ))}
+          </div>
+
+          <button
+            type="button"
+            onClick={() => printAllTablesQrSheet(filteredTables, activeBranch?.name || 'DineFlow')}
+            className="btn btn-primary btn-sm"
+            style={{ borderRadius: 'var(--radius-full)', whiteSpace: 'nowrap' }}
+            title="In hàng loạt thẻ mã QR đặt bàn cho khách quét trên điện thoại"
+          >
+            <Printer size={14} />
+            <span>In mã QR tất cả ({filteredTables.length} bàn)</span>
+          </button>
         </div>
 
         {/* Lưới Sơ đồ bàn & Bảng điều khiển chi tiết bên phải */}
-        <div style={{ display: 'grid', gridTemplateColumns: selectedTable ? '1fr 360px' : '1fr', gap: '20px' }}>
+        <div className={selectedTable ? 'df-floor-split' : 'df-floor-full'}>
           {/* Lưới bàn */}
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fill, minmax(180px, 1fr))',
-              gap: '16px',
-            }}
-          >
+          <div className="df-tables-grid">
             {filteredTables.map((table) => {
               const statusCfg = getStatusColor(table.status);
               const order = orders.find(o => o.tableId === table.id && o.status !== 'paid' && o.status !== 'cancelled');
@@ -187,7 +206,7 @@ export const SoDoBanAn: React.FC<SoDoBanAnProps> = ({
                   style={{
                     padding: '16px',
                     cursor: 'pointer',
-                    background: isSelected ? '#fffaf5' : '#ffffff',
+                    background: isSelected ? '#FCF9EA' : '#ffffff',
                     border: isSelected ? '2px solid var(--primary)' : `1.5px solid ${statusCfg.border}`,
                     boxShadow: isSelected ? '0 4px 14px var(--primary-glow)' : 'var(--shadow-sm)',
                     position: 'relative',
@@ -238,8 +257,33 @@ export const SoDoBanAn: React.FC<SoDoBanAnProps> = ({
                     </div>
                   )}
 
-                  <div style={{ fontSize: '0.7rem', color: 'var(--text-subtle)', marginTop: '8px' }}>
-                    {table.zone.split(' - ')[0]}
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '10px' }}>
+                    <span style={{ fontSize: '0.7rem', color: 'var(--text-subtle)' }}>
+                      {table.zone.split(' - ')[0]}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setQrModalTable(table);
+                      }}
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '4px',
+                        padding: '4px 9px',
+                        borderRadius: '999px',
+                        background: '#FCF9EA',
+                        border: '1px solid #A8BBA3',
+                        color: '#DB9558',
+                        fontSize: '0.7rem',
+                        fontWeight: 800,
+                      }}
+                      title={`Tạo & In mã QR gọi món cho ${table.name}`}
+                    >
+                      <QrCode size={12} />
+                      <span>Mã QR</span>
+                    </button>
                   </div>
                 </div>
               );
@@ -313,11 +357,33 @@ export const SoDoBanAn: React.FC<SoDoBanAnProps> = ({
                       </span>
                     </div>
 
-                    <div style={{ fontSize: '0.8rem', display: 'flex', flexDirection: 'column', gap: '4px', marginBottom: '8px' }}>
+                    <div style={{ fontSize: '0.8rem', display: 'flex', flexDirection: 'column', gap: '6px', marginBottom: '10px' }}>
                       {currentTableOrder.items.map((item, i) => (
-                        <div key={i} style={{ display: 'flex', justifyContent: 'space-between' }}>
-                          <span>{item.quantity} × {item.name}</span>
-                          <span style={{ fontWeight: 600 }}>{formatVND(item.price * item.quantity)}</span>
+                        <div key={item.id || i} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '6px' }}>
+                          <span>
+                            {item.status === 'served' ? '✓ ' : item.status === 'ready' ? '🟢 ' : item.status === 'preparing' ? '🔵 ' : '🟡 '}
+                            {item.quantity} × {item.name}
+                          </span>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                            {item.status === 'ready' && (
+                              <button
+                                type="button"
+                                onClick={() => updateOrderItemStatus(currentTableOrder.id, item.id, 'served')}
+                                style={{
+                                  fontSize: '0.7rem',
+                                  padding: '2px 7px',
+                                  borderRadius: '6px',
+                                  background: '#DB9558',
+                                  color: '#ffffff',
+                                  fontWeight: 700,
+                                }}
+                                title="Đánh dấu món này đã bưng ra bàn"
+                              >
+                                Bưng ra
+                              </button>
+                            )}
+                            <span style={{ fontWeight: 600 }}>{formatVND(item.price * item.quantity)}</span>
+                          </div>
                         </div>
                       ))}
                     </div>
@@ -327,7 +393,28 @@ export const SoDoBanAn: React.FC<SoDoBanAnProps> = ({
                       <span style={{ color: 'var(--primary)' }}>{formatVND(currentTableOrder.total)}</span>
                     </div>
 
-                    <div style={{ display: 'flex', gap: '8px', marginTop: '12px' }}>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginTop: '12px' }}>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setActiveTableId(selectedTable.id);
+                          switchRole('customer');
+                        }}
+                        className="btn btn-secondary btn-sm"
+                        style={{ flex: 1 }}
+                      >
+                        <Utensils size={14} /> + Gọi thêm món
+                      </button>
+                      {currentTableOrder.status !== 'served' && (
+                        <button
+                          type="button"
+                          onClick={() => updateOrderStatus(currentTableOrder.id, 'served')}
+                          className="btn btn-secondary btn-sm"
+                          style={{ flex: 1, color: '#059669', borderColor: '#6ee7b7' }}
+                        >
+                          <CheckCircle size={14} /> Đã phục vụ đủ
+                        </button>
+                      )}
                       {onSelectOrderToView && (
                         <button
                           onClick={() => onSelectOrderToView(currentTableOrder)}
@@ -356,25 +443,60 @@ export const SoDoBanAn: React.FC<SoDoBanAnProps> = ({
                           🟢 Bàn hiện đang TRỐNG (Available)
                         </div>
                         <p style={{ color: '#047857', fontSize: '0.78rem', margin: '0 0 10px 0' }}>
-                          Sẵn sàng xếp khách mới hoặc khách quét mã QR để gọi món.
+                          Sẵn sàng xếp khách mới hoặc đặt món trực tiếp cho bàn này.
                         </p>
-                        <button
-                          onClick={() => updateTableStatus(selectedTable.id, 'occupied')}
-                          className="btn btn-secondary btn-sm"
-                          style={{ width: '100%', borderColor: '#6ee7b7', color: '#065f46', background: '#ffffff', fontWeight: 700 }}
-                        >
-                          🟡 Xếp khách vào bàn này
-                        </button>
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                          <button
+                            onClick={() => {
+                              updateTableStatus(selectedTable.id, 'occupied');
+                              setActiveTableId(selectedTable.id);
+                              switchRole('customer');
+                            }}
+                            className="btn btn-primary btn-sm"
+                            style={{ width: '100%' }}
+                          >
+                            <Utensils size={14} /> 🍽️ Mở bàn & Đặt món ngay
+                          </button>
+                          <button
+                            onClick={() => updateTableStatus(selectedTable.id, 'occupied')}
+                            className="btn btn-secondary btn-sm"
+                            style={{ width: '100%', borderColor: '#6ee7b7', color: '#065f46', background: '#ffffff', fontWeight: 700 }}
+                          >
+                            🟡 Chỉ xếp khách vào bàn
+                          </button>
+                        </div>
                       </>
                     ) : (
-                      <span style={{ color: 'var(--text-muted)' }}>Bàn hiện chưa có order nào</span>
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', alignItems: 'center' }}>
+                        <span style={{ color: 'var(--text-muted)' }}>Bàn hiện chưa có order nào</span>
+                        <button
+                          onClick={() => {
+                            setActiveTableId(selectedTable.id);
+                            switchRole('customer');
+                          }}
+                          className="btn btn-primary btn-sm"
+                          style={{ width: '100%' }}
+                        >
+                          <Utensils size={14} /> 🍽️ Đặt món cho bàn này
+                        </button>
+                      </div>
                     )}
                   </div>
                 )}
               </div>
 
-              {/* Các thao tác bàn (Chuyển bàn, Gộp bàn) */}
+              {/* Các thao tác bàn (Tạo/In mã QR, Chuyển bàn, Gộp bàn) */}
               <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                <button
+                  type="button"
+                  onClick={() => setQrModalTable(selectedTable)}
+                  className="btn btn-secondary btn-sm"
+                  style={{ width: '100%', justifyContent: 'flex-start', background: '#FCF9EA', borderColor: '#A8BBA3', color: '#DB9558', fontWeight: 700 }}
+                >
+                  <QrCode size={15} color="#DB9558" />
+                  <span>Tạo / In mã QR cho {selectedTable.name}</span>
+                </button>
+
                 {selectedTable.status !== 'available' && (
                   <>
                     <button
@@ -470,6 +592,16 @@ export const SoDoBanAn: React.FC<SoDoBanAnProps> = ({
             </div>
           </div>
         )}
+        {/* Modal Tạo & In Mã QR Bàn cho khách quét trên điện thoại */}
+        <MaQRBanModal
+          table={qrModalTable}
+          branchName={activeBranch?.name || 'DineFlow'}
+          onClose={() => setQrModalTable(null)}
+          onTestScan={(t) => {
+            setActiveTableId(t.id);
+            switchRole('customer');
+          }}
+        />
       </div>
     </div>
   );

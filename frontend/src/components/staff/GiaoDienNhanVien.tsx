@@ -20,7 +20,7 @@ export const GiaoDienNhanVien: React.FC<GiaoDienNhanVienProps> = ({ onOpenCallIn
   const pendingCalls = staffCalls.filter(c => c.branchId === activeBranchId && c.status === 'pending');
 
   return (
-    <div style={{ minHeight: 'calc(100vh - var(--header-height))', background: '#faf7f2', paddingBottom: '40px' }}>
+    <div style={{ minHeight: 'calc(100vh - var(--header-height))', background: '#FCF9EA', paddingBottom: '40px' }}>
       {/* Sub-header Tabs for Staff */}
       <div
         style={{

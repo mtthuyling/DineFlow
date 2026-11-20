@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { useRestaurant } from '../../context/RestaurantContext';
 import { useAuth } from '../../context/AuthContext';
 import { Table } from '../../types';
@@ -6,36 +6,24 @@ import {
   Plus,
   QrCode,
   Printer,
-  Download,
   Trash2,
   ExternalLink,
   X,
 } from 'lucide-react';
-import QRCode from 'qrcode';
+import { MaQRBanModal, printAllTablesQrSheet } from '../common/MaQRBanModal';
 
 export const QuanLyBanVaMaQR: React.FC = () => {
-  const { tables, addTable, deleteTable, setActiveTableId } = useRestaurant();
+  const { branches, tables, addTable, deleteTable, setActiveTableId } = useRestaurant();
   const { activeBranchId, switchRole } = useAuth();
+  const activeBranch = branches.find(b => b.id === activeBranchId) || branches[0];
 
   const [selectedTableForQr, setSelectedTableForQr] = useState<Table | null>(null);
-  const [qrDataUrl, setQrDataUrl] = useState<string>('');
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [tableName, setTableName] = useState('');
   const [tableCapacity, setTableCapacity] = useState(4);
   const [tableZone, setTableZone] = useState<'Tầng 1 - Sảnh chính' | 'Tầng 2 - Ban công' | 'Phòng VIP'>('Tầng 1 - Sảnh chính');
 
   const branchTables = tables.filter(t => t.branchId === activeBranchId);
-
-  // Sinh mã QR khi chọn bàn
-  useEffect(() => {
-    if (selectedTableForQr) {
-      const origin = window.location.origin;
-      const targetUrl = `${origin}/?branch=${selectedTableForQr.branchId}&table=${selectedTableForQr.id}`;
-      QRCode.toDataURL(targetUrl, { width: 280, margin: 2, color: { dark: '#0f172a', light: '#ffffff' } })
-        .then(url => setQrDataUrl(url))
-        .catch(() => setQrDataUrl(''));
-    }
-  }, [selectedTableForQr]);
 
   const handleAddTable = (e: React.FormEvent) => {
     e.preventDefault();
@@ -57,43 +45,6 @@ export const QuanLyBanVaMaQR: React.FC = () => {
     switchRole('customer');
   };
 
-  const handleDownloadQr = () => {
-    if (!qrDataUrl || !selectedTableForQr) return;
-    const a = document.createElement('a');
-    a.href = qrDataUrl;
-    a.download = `QRCode-${selectedTableForQr.name.replace(/\s+/g, '_')}.png`;
-    a.click();
-  };
-
-  const handlePrintQr = () => {
-    const win = window.open('', '_blank');
-    if (!win || !selectedTableForQr) return;
-    win.document.write(`
-      <html>
-        <head>
-          <title>In mã QR ${selectedTableForQr.name}</title>
-          <style>
-            body { font-family: sans-serif; text-align: center; padding: 40px; }
-            .card { border: 2px dashed #000; padding: 30px; display: inline-block; border-radius: 16px; }
-            h1 { font-size: 28px; margin-bottom: 4px; }
-            p { font-size: 16px; color: #555; margin-top: 0; }
-            img { width: 260px; height: 260px; }
-          </style>
-        </head>
-        <body onload="window.print()">
-          <div class="card">
-            <h1>DineFlow Restaurant</h1>
-            <p>Quét mã QR để xem thực đơn & gọi món</p>
-            <img src="${qrDataUrl}" />
-            <h2>${selectedTableForQr.name}</h2>
-            <p>${selectedTableForQr.zone}</p>
-          </div>
-        </body>
-      </html>
-    `);
-    win.document.close();
-  };
-
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
       {/* Header */}
@@ -107,12 +58,21 @@ export const QuanLyBanVaMaQR: React.FC = () => {
           </p>
         </div>
 
-        <button
-          onClick={() => setIsAddModalOpen(true)}
-          className="btn btn-primary btn-sm"
-        >
-          <Plus size={16} /> Thêm bàn mới
-        </button>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+          <button
+            type="button"
+            onClick={() => printAllTablesQrSheet(branchTables, activeBranch?.name || 'DineFlow')}
+            className="btn btn-secondary btn-sm"
+          >
+            <Printer size={15} /> In tất cả QR ({branchTables.length} bàn)
+          </button>
+          <button
+            onClick={() => setIsAddModalOpen(true)}
+            className="btn btn-primary btn-sm"
+          >
+            <Plus size={16} /> Thêm bàn mới
+          </button>
+        </div>
       </div>
 
       {/* Bảng danh sách Bàn */}
@@ -183,67 +143,13 @@ export const QuanLyBanVaMaQR: React.FC = () => {
         </div>
       </div>
 
-      {/* Modal Xem & In mã QR (Section 5) */}
-      {selectedTableForQr && (
-        <div className="modal-overlay" onClick={() => setSelectedTableForQr(null)}>
-          <div className="modal-content" onClick={e => e.stopPropagation()} style={{ maxWidth: '420px', textAlign: 'center' }}>
-            <div className="modal-header">
-              <h3 style={{ margin: 0, fontWeight: 800 }}>Mã QR: {selectedTableForQr.name}</h3>
-              <button onClick={() => setSelectedTableForQr(null)}><X size={18} /></button>
-            </div>
-
-            <div className="modal-body" style={{ padding: '24px 20px' }}>
-              <div
-                style={{
-                  background: '#ffffff',
-                  padding: '16px',
-                  borderRadius: 'var(--radius-lg)',
-                  display: 'inline-block',
-                  border: '2px solid var(--border-light)',
-                  boxShadow: 'var(--shadow-md)',
-                  marginBottom: '16px',
-                }}
-              >
-                {qrDataUrl ? (
-                  <img src={qrDataUrl} alt="Table QR" style={{ width: '220px', height: '220px', display: 'block' }} />
-                ) : (
-                  <div style={{ width: '220px', height: '220px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                    Đang tạo QR...
-                  </div>
-                )}
-              </div>
-
-              <h4 style={{ fontSize: '1.2rem', fontWeight: 800, color: 'var(--primary)', marginBottom: '4px' }}>
-                {selectedTableForQr.name}
-              </h4>
-              <p style={{ fontSize: '0.82rem', color: 'var(--text-muted)', marginBottom: '14px' }}>
-                {selectedTableForQr.zone} • {selectedTableForQr.capacity} chỗ ngồi
-              </p>
-
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
-                <button onClick={handleDownloadQr} className="btn btn-secondary btn-sm">
-                  <Download size={15} /> Tải ảnh PNG
-                </button>
-                <button onClick={handlePrintQr} className="btn btn-primary btn-sm">
-                  <Printer size={15} /> In mã QR bàn
-                </button>
-              </div>
-
-              <div style={{ marginTop: '16px' }}>
-                <button
-                  onClick={() => {
-                    handleTestScan(selectedTableForQr);
-                    setSelectedTableForQr(null);
-                  }}
-                  className="btn btn-outline btn-sm w-full"
-                >
-                  <ExternalLink size={14} /> Vào giao diện Khách quét bàn này
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
+      {/* Modal Xem & In mã QR dùng chung */}
+      <MaQRBanModal
+        table={selectedTableForQr}
+        branchName={activeBranch?.name || 'DineFlow'}
+        onClose={() => setSelectedTableForQr(null)}
+        onTestScan={handleTestScan}
+      />
 
       {/* Modal Thêm Bàn mới */}
       {isAddModalOpen && (

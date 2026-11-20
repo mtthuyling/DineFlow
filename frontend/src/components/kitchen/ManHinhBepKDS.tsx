@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useRestaurant } from '../../context/RestaurantContext';
 import { useAuth } from '../../context/AuthContext';
 import { Order, OrderItemStatus } from '../../types';
@@ -8,25 +8,53 @@ import {
   Clock,
   CheckCircle,
   Volume2,
+  VolumeX,
   RotateCcw,
   Sparkles,
   Flame,
+  Inbox,
+  RefreshCw,
+  LogOut,
+  PackageMinus,
+  Ban,
   X,
 } from 'lucide-react';
 import { soundEffects } from '../../utils/hieuUngAmThanh';
 
 export const ManHinhBepKDS: React.FC = () => {
-  const { orders, updateOrderItemStatus, updateOrderStatus } = useRestaurant();
-  const { activeBranchId } = useAuth();
+  const {
+    branches,
+    orders,
+    menuItems,
+    updateOrderItemStatus,
+    updateOrderStatus,
+    toggleItemAvailability,
+    addAuditLog,
+    syncNow,
+    syncIntervalSeconds,
+  } = useRestaurant();
+  const { activeBranchId, currentUser, logout } = useAuth();
 
-  // Tab hiển thị: Đang chế biến (mặc định) hoặc Lịch sử vừa hoàn thành
-  const [activeTab, setActiveTab] = useState<'working' | 'history'>('working');
+  const activeBranch = branches.find(b => b.id === activeBranchId) || branches[0];
 
-  // Chế độ tự động biến mất món đã nấu xong (mặc định: BẬT)
-  const [hideCompletedItems, setHideCompletedItems] = useState(true);
-
-  // Toast thông báo ngắn khi món/phiếu hoàn thành
+  // Tab lọc đơn giống hình mẫu: Tất cả | Chờ chế biến | Đang chế biến | Đã xong
+  const [filterTab, setFilterTab] = useState<'all' | 'pending' | 'cooking' | 'history'>('all');
+  const [soundEnabled, setSoundEnabled] = useState(true);
+  const [nowClock, setNowClock] = useState(() => new Date());
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+
+  // Modal Báo Hết món (86'd) & Modal Xuất kho / Hao hụt
+  const [isOutOfStockOpen, setIsOutOfStockOpen] = useState(false);
+  const [isWasteModalOpen, setIsWasteModalOpen] = useState(false);
+  const [wasteItemName, setWasteItemName] = useState('');
+  const [wasteQty, setWasteQty] = useState('1');
+  const [wasteReason, setWasteReason] = useState('Xuất nguyên liệu chế biến trong ca');
+
+  // Đồng hồ chạy realtime từng giây (HH:mm:ss)
+  useEffect(() => {
+    const timer = window.setInterval(() => setNowClock(new Date()), 1000);
+    return () => window.clearInterval(timer);
+  }, []);
 
   const showToast = (msg: string) => {
     setToastMessage(msg);
@@ -35,46 +63,40 @@ export const ManHinhBepKDS: React.FC = () => {
     }, 3500);
   };
 
-  // 1. Danh sách các đơn còn CẦN BẾP CHẾ BIẾN (Chưa xong toàn bộ và còn món đang chờ/đang nấu)
-  // Khi hoàn thành hết món, đơn sẽ tự động BIẾN MẤT LUÔN khỏi danh sách này!
+  // 1. Các đơn đang cần bếp xử lý
   const activeWorkingOrders = orders.filter(o => {
     if (o.branchId !== activeBranchId) return false;
     if (o.status === 'pending_confirm' || o.status === 'paid' || o.status === 'cancelled') return false;
-
-    // Nếu đơn đã đánh dấu xong món toàn bộ / đang phục vụ / đã phục vụ -> biến mất khỏi bếp
     if (o.status === 'item_completed' || o.status === 'serving' || o.status === 'served') return false;
-
-    // Đơn chỉ hiển thị trên bếp nếu còn ít nhất 1 món ở trạng thái 'pending' hoặc 'preparing'
-    const hasRemainingItems = o.items.some(
-      item => item.status === 'pending' || item.status === 'preparing'
-    );
-    return hasRemainingItems;
+    return o.items.some(item => item.status === 'pending' || item.status === 'preparing');
   });
 
-  // 2. Danh sách các đơn BẾP ĐÃ HOÀN THÀNH (Dùng cho tab Lịch sử để kiểm tra lại nếu cần)
+  // 2. Các đơn bếp đã hoàn thành
   const completedKitchenOrders = orders.filter(o => {
     if (o.branchId !== activeBranchId) return false;
     if (o.status === 'cancelled') return false;
-
-    // Đơn đã xong món hoặc toàn bộ món đã ready/served
-    const isCompleted =
+    return (
       o.status === 'item_completed' ||
       o.status === 'serving' ||
       o.status === 'served' ||
-      o.items.every(i => i.status === 'ready' || i.status === 'served');
-
-    return isCompleted;
+      o.items.every(i => i.status === 'ready' || i.status === 'served')
+    );
   });
 
-  // Phân nhóm đơn đang làm việc:
-  // - Cột 1: Chờ chế biến (tất cả các món chưa xong đều đang là 'pending' hoặc đơn mới nhận)
-  // - Cột 2: Đang nấu trên bếp (có ít nhất 1 món đang 'preparing')
-  const pendingOrders = activeWorkingOrders.filter(
-    o => o.items.filter(i => i.status === 'pending' || i.status === 'preparing').every(i => i.status === 'pending')
+  // Phân nhóm Chờ chế biến vs Đang chế biến
+  const pendingOrders = activeWorkingOrders.filter(o =>
+    o.items.filter(i => i.status === 'pending' || i.status === 'preparing').every(i => i.status === 'pending')
   );
-  const cookingOrders = activeWorkingOrders.filter(
-    o => o.items.some(i => i.status === 'preparing')
-  );
+  const cookingOrders = activeWorkingOrders.filter(o => o.items.some(i => i.status === 'preparing'));
+
+  const displayedOrders =
+    filterTab === 'all'
+      ? activeWorkingOrders
+      : filterTab === 'pending'
+      ? pendingOrders
+      : filterTab === 'cooking'
+      ? cookingOrders
+      : completedKitchenOrders;
 
   // Bắt đầu nấu toàn bộ món trong phiếu
   const handleStartAll = (order: Order) => {
@@ -84,10 +106,10 @@ export const ManHinhBepKDS: React.FC = () => {
       }
     });
     updateOrderStatus(order.id, 'preparing');
-    showToast(`🍳 Đã bắt đầu nấu toàn bộ món của Đơn ${formatSTT(order.sequenceNumber)} (${order.tableName})`);
+    showToast(`🍳 Đã bắt đầu chế biến Đơn ${formatSTT(order.sequenceNumber)} (${order.tableName})`);
   };
 
-  // Hoàn thành toàn bộ phiếu này -> Phiếu biến mất luôn khỏi màn hình bếp!
+  // Hoàn thành toàn bộ phiếu
   const handleCompleteAll = (order: Order) => {
     order.items.forEach(item => {
       if (item.status !== 'ready' && item.status !== 'served') {
@@ -95,51 +117,61 @@ export const ManHinhBepKDS: React.FC = () => {
       }
     });
     updateOrderStatus(order.id, 'item_completed');
-    soundEffects.playKitchenAlert();
-    showToast(`✨ Đã hoàn thành toàn bộ Đơn ${formatSTT(order.sequenceNumber)} (${order.tableName})! Phiếu đã chuyển ra quầy phục vụ.`);
+    if (soundEnabled) soundEffects.playKitchenAlert();
+    showToast(`✨ Đã hoàn thành Đơn ${formatSTT(order.sequenceNumber)} (${order.tableName}) — Đã báo quầy phục vụ!`);
   };
 
-  // Đổi trạng thái từng món: pending -> preparing -> ready (Xong món thì biến mất luôn)
+  // Đổi trạng thái từng món lẻ
   const handleToggleItemStatus = (order: Order, itemId: string, currentStatus: OrderItemStatus, itemName: string) => {
     if (currentStatus === 'pending') {
       updateOrderItemStatus(order.id, itemId, 'preparing');
       showToast(`🍳 Bắt đầu nấu: ${itemName}`);
     } else if (currentStatus === 'preparing') {
       updateOrderItemStatus(order.id, itemId, 'ready');
-      soundEffects.playKitchenAlert();
-
-      // Kiểm tra xem đây có phải là món cuối cùng chưa hoàn thành không
-      const remainingUnfinished = order.items.filter(
-        i => i.id !== itemId && (i.status === 'pending' || i.status === 'preparing')
-      );
-
-      if (remainingUnfinished.length === 0) {
-        showToast(`🎉 Món cuối cùng [${itemName}] đã xong! Toàn bộ Đơn ${formatSTT(order.sequenceNumber)} đã hoàn tất và biến mất khỏi bếp.`);
-      } else {
-        showToast(`✓ Đã xong món: [${itemName}] (Món đã hoàn thành và biến mất khỏi phiếu)`);
-      }
+      if (soundEnabled) soundEffects.playKitchenAlert();
+      showToast(`✓ Đã xong món: ${itemName}`);
     }
   };
 
-  // Hoàn tác đưa đơn trở lại bếp nấu (từ tab Lịch sử)
+  // Khôi phục đơn từ tab Đã xong
   const handleReopenOrder = (order: Order) => {
     order.items.forEach(item => {
       updateOrderItemStatus(order.id, item.id, 'preparing');
     });
     updateOrderStatus(order.id, 'preparing');
-    showToast(`↩ Đã khôi phục Đơn ${formatSTT(order.sequenceNumber)} (${order.tableName}) về màn hình bếp!`);
+    showToast(`↩ Đã khôi phục Đơn ${formatSTT(order.sequenceNumber)} về bếp chế biến!`);
   };
 
-  // Render một Ticket trên màn hình Bếp
+  // Ghi nhận Xuất kho / Hao hụt nguyên liệu
+  const handleSubmitWaste = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!wasteItemName.trim()) return;
+    addAuditLog(
+      'Bếp Xuất kho / Hao hụt',
+      `Nguyên liệu: ${wasteItemName.trim()} (SL: ${wasteQty}) — Lý do: ${wasteReason}`,
+      activeBranchId
+    );
+    showToast(`📦 Đã ghi nhận xuất kho / hao hụt: ${wasteItemName.trim()} (${wasteQty})`);
+    setWasteItemName('');
+    setWasteQty('1');
+    setIsWasteModalOpen(false);
+  };
+
+  const formattedClock = nowClock.toLocaleTimeString('vi-VN', {
+    hour12: false,
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+  });
+
+  const outOfStockCount = menuItems.filter(m => !m.isAvailable).length;
+
   const renderTicket = (order: Order, isHistoryView = false) => {
     const elapsed = getElapsedTimeMinutes(order.createdAt);
-    const isOverdue = elapsed > 15;
-
-    // Nếu hideCompletedItems bật và đang ở màn hình làm việc: ẩn các món đã xong (ready/served)
-    const itemsToDisplay = isHistoryView || !hideCompletedItems
-      ? order.items
-      : order.items.filter(i => i.status === 'pending' || i.status === 'preparing');
-
+    const isOverdue = !isHistoryView && elapsed > 15;
+    const isPendingAll = order.items
+      .filter(i => i.status === 'pending' || i.status === 'preparing')
+      .every(i => i.status === 'pending');
     const doneCount = order.items.filter(i => i.status === 'ready' || i.status === 'served').length;
     const totalCount = order.items.length;
 
@@ -147,211 +179,224 @@ export const ManHinhBepKDS: React.FC = () => {
       <div
         key={order.id}
         style={{
-          background: isHistoryView ? '#1e293b' : '#1e293b',
-          borderRadius: 'var(--radius-lg)',
-          border: isHistoryView ? '1.5px solid #10b981' : isOverdue ? '2px solid #ef4444' : '1px solid #334155',
+          background: '#ffffff',
+          borderRadius: '20px',
+          border: isOverdue
+            ? '2px solid #ef4444'
+            : isHistoryView
+            ? '1.5px solid #a7f3d0'
+            : '1.5px solid #A8BBA3',
           overflow: 'hidden',
           display: 'flex',
           flexDirection: 'column',
-          boxShadow: '0 8px 16px rgba(0, 0, 0, 0.25)',
-          color: '#ffffff',
-          marginBottom: '16px',
-          transition: 'all 0.25s ease',
+          boxShadow: '0 6px 18px rgba(83, 52, 22, 0.06)',
         }}
       >
         {/* Ticket Header */}
         <div
           style={{
-            padding: '12px 16px',
-            background: isHistoryView ? '#064e3b' : isOverdue ? '#991b1b' : '#0f172a',
-            borderBottom: '1px solid #334155',
+            padding: '13px 16px',
+            background: isOverdue ? '#fef2f2' : isHistoryView ? '#ecfdf5' : '#FCF9EA',
+            borderBottom: '1px solid #FCF9EA',
             display: 'flex',
             justifyContent: 'space-between',
             alignItems: 'center',
+            gap: '8px',
           }}
         >
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <span style={{ fontSize: '1.25rem', fontWeight: 900, color: '#f59e0b' }}>
+              <span style={{ fontSize: '1.15rem', fontWeight: 900, color: '#DB9558' }}>
                 {formatSTT(order.sequenceNumber)}
               </span>
-              <span style={{ fontSize: '1.05rem', fontWeight: 800, color: '#ffffff' }}>
+              <span style={{ fontSize: '1rem', fontWeight: 800, color: '#533416' }}>
                 {order.tableName}
               </span>
             </div>
-            <div style={{ fontSize: '0.72rem', color: '#94a3b8' }}>
-              Phiếu lúc: {formatTime(order.createdAt)}
+            <div style={{ fontSize: '0.73rem', color: '#7b5b3c', marginTop: '2px' }}>
+              Đặt lúc: {formatTime(order.createdAt)} • {order.customerName || 'Khách tại bàn'}
             </div>
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            {/* Tiến độ món đã hoàn thành */}
-            <div
+          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+            <span
               style={{
-                fontSize: '0.75rem',
-                fontWeight: 700,
-                padding: '3px 8px',
-                borderRadius: 'var(--radius-full)',
-                background: doneCount === totalCount ? '#065f46' : '#334155',
-                color: doneCount === totalCount ? '#a7f3d0' : '#cbd5e1',
-                border: '1px solid rgba(255,255,255,0.1)',
+                fontSize: '0.72rem',
+                fontWeight: 800,
+                padding: '3px 9px',
+                borderRadius: '999px',
+                background: doneCount === totalCount ? '#d1fae5' : '#FCF9EA',
+                color: doneCount === totalCount ? '#065f46' : '#DB9558',
               }}
             >
-              {doneCount}/{totalCount} món xong
-            </div>
-
-            {/* Đồng hồ đếm thời gian */}
+              {doneCount}/{totalCount} xong
+            </span>
             {!isHistoryView && (
-              <div
+              <span
                 style={{
-                  display: 'flex',
+                  display: 'inline-flex',
                   alignItems: 'center',
-                  gap: '5px',
-                  padding: '4px 10px',
-                  borderRadius: 'var(--radius-full)',
-                  background: isOverdue ? '#ef4444' : '#1e293b',
-                  fontSize: '0.8rem',
+                  gap: '4px',
+                  fontSize: '0.74rem',
                   fontWeight: 800,
-                  color: '#ffffff',
+                  padding: '3px 9px',
+                  borderRadius: '999px',
+                  background: isOverdue ? '#ef4444' : '#97A87A',
+                  color: isOverdue ? '#ffffff' : '#164e63',
                 }}
               >
-                <Clock size={13} />
+                <Clock size={12} />
                 <span>{elapsed}p</span>
-              </div>
+              </span>
             )}
           </div>
         </div>
 
         {/* Danh sách món ăn trong Ticket */}
-        <div style={{ padding: '14px', flex: 1, display: 'flex', flexDirection: 'column', gap: '10px' }}>
-          {itemsToDisplay.length === 0 ? (
-            <div style={{ padding: '16px', textAlign: 'center', color: '#a7f3d0', background: '#064e3b', borderRadius: 'var(--radius-md)', fontSize: '0.85rem', fontWeight: 700 }}>
-              ✓ Tất cả món trong phiếu đã hoàn thành!
-            </div>
-          ) : (
-            itemsToDisplay.map((item, idx) => {
-              const isItemDone = item.status === 'ready' || item.status === 'served';
-              const isItemCooking = item.status === 'preparing';
+        <div style={{ padding: '14px', flex: 1, display: 'flex', flexDirection: 'column', gap: '9px' }}>
+          {order.items.map((item, idx) => {
+            const isItemDone = item.status === 'ready' || item.status === 'served';
+            const isItemCooking = item.status === 'preparing';
 
-              return (
-                <div
-                  key={item.id || idx}
-                  style={{
-                    background: isItemDone ? '#0f291e' : isItemCooking ? '#1e3a5f' : '#334155',
-                    borderRadius: 'var(--radius-md)',
-                    padding: '10px 12px',
-                    border: isItemDone ? '1px solid #10b981' : isItemCooking ? '1px solid #3b82f6' : '1px solid #475569',
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                    gap: '10px',
-                  }}
-                >
-                  <div style={{ flex: 1 }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                      <span
-                        style={{
-                          background: '#f59e0b',
-                          color: '#0f172a',
-                          fontWeight: 900,
-                          fontSize: '0.85rem',
-                          padding: '2px 8px',
-                          borderRadius: '4px',
-                        }}
-                      >
-                        ×{item.quantity}
-                      </span>
-                      <span style={{ fontWeight: 800, fontSize: '0.95rem' }}>
-                        {item.name}
-                      </span>
-                    </div>
-
-                    {/* Tùy chỉnh size & topping */}
-                    {(item.selectedSize || item.selectedToppings.length > 0) && (
-                      <div style={{ fontSize: '0.75rem', color: '#cbd5e1', marginTop: '3px' }}>
-                        {item.selectedSize && `Size: ${item.selectedSize.name}`}
-                        {item.selectedToppings.length > 0 && ` + ${item.selectedToppings.map(t => t.name).join(', ')}`}
-                      </div>
-                    )}
-
-                    {/* Ghi chú đặc biệt / Bỏ nguyên liệu (Dị ứng) */}
-                    {(item.note || item.removedIngredients.length > 0) && (
-                      <div style={{ fontSize: '0.78rem', color: '#f87171', fontWeight: 700, marginTop: '3px' }}>
-                        {item.removedIngredients.length > 0 && `⚠️ BỎ: ${item.removedIngredients.join(', ')} `}
-                        {item.note && `⚠️ GHI CHÚ: "${item.note}"`}
-                      </div>
-                    )}
+            return (
+              <div
+                key={item.id || idx}
+                style={{
+                  padding: '10px 12px',
+                  borderRadius: '12px',
+                  background: isItemDone ? '#ecfdf5' : isItemCooking ? '#eff6ff' : '#FCF9EA',
+                  border: isItemDone
+                    ? '1px solid #a7f3d0'
+                    : isItemCooking
+                    ? '1px solid #bfdbfe'
+                    : '1px solid #FCF9EA',
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  gap: '10px',
+                }}
+              >
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '7px' }}>
+                    <span
+                      style={{
+                        background: '#DB9558',
+                        color: '#ffffff',
+                        fontWeight: 800,
+                        fontSize: '0.76rem',
+                        padding: '1px 7px',
+                        borderRadius: '6px',
+                      }}
+                    >
+                      ×{item.quantity}
+                    </span>
+                    <span style={{ fontWeight: 800, fontSize: '0.9rem', color: '#533416' }}>
+                      {item.name}
+                    </span>
                   </div>
 
-                  {/* Nút bấm trạng thái từng món */}
-                  {!isHistoryView && (
-                    <div>
-                      {item.status === 'pending' && (
-                        <button
-                          onClick={() => handleToggleItemStatus(order, item.id, item.status, item.name)}
-                          style={{
-                            background: '#3b82f6',
-                            color: '#ffffff',
-                            padding: '6px 12px',
-                            borderRadius: 'var(--radius-md)',
-                            fontSize: '0.78rem',
-                            fontWeight: 700,
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: '4px',
-                          }}
-                          title="Bấm để bắt đầu nấu món này"
-                        >
-                          <Flame size={13} />
-                          <span>Bắt đầu</span>
-                        </button>
-                      )}
-                      {item.status === 'preparing' && (
-                        <button
-                          onClick={() => handleToggleItemStatus(order, item.id, item.status, item.name)}
-                          style={{
-                            background: '#10b981',
-                            color: '#ffffff',
-                            padding: '6px 14px',
-                            borderRadius: 'var(--radius-md)',
-                            fontSize: '0.8rem',
-                            fontWeight: 800,
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: '4px',
-                            boxShadow: '0 2px 8px rgba(16, 185, 129, 0.4)',
-                          }}
-                          title="Bấm để hoàn thành món (Món sẽ biến mất khỏi phiếu)"
-                        >
-                          <CheckCircle size={14} />
-                          <span>✓ Xong món</span>
-                        </button>
-                      )}
-                      {isItemDone && (
-                        <span style={{ color: '#10b981', fontWeight: 800, fontSize: '0.8rem', display: 'flex', alignItems: 'center', gap: '4px' }}>
-                          <CheckCircle size={15} /> Đã xong
-                        </span>
-                      )}
+                  {(item.selectedSize || item.selectedToppings.length > 0) && (
+                    <div style={{ fontSize: '0.74rem', color: '#7b5b3c', marginTop: '3px' }}>
+                      {item.selectedSize && `Size: ${item.selectedSize.name}`}
+                      {item.selectedToppings.length > 0 && ` + ${item.selectedToppings.map(t => t.name).join(', ')}`}
+                    </div>
+                  )}
+
+                  {(item.note || item.removedIngredients.length > 0) && (
+                    <div style={{ fontSize: '0.75rem', color: '#dc2626', fontWeight: 700, marginTop: '3px' }}>
+                      {item.removedIngredients.length > 0 && `⚠️ BỎ: ${item.removedIngredients.join(', ')} `}
+                      {item.note && `⚠️ GHI CHÚ: "${item.note}"`}
                     </div>
                   )}
                 </div>
-              );
-            })
-          )}
+
+                {!isHistoryView && (
+                  <div style={{ flexShrink: 0 }}>
+                    {item.status === 'pending' && (
+                      <button
+                        type="button"
+                        onClick={() => handleToggleItemStatus(order, item.id, item.status, item.name)}
+                        style={{
+                          background: '#DB9558',
+                          color: '#ffffff',
+                          padding: '6px 11px',
+                          borderRadius: '999px',
+                          fontSize: '0.75rem',
+                          fontWeight: 700,
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '4px',
+                        }}
+                      >
+                        <Flame size={13} />
+                        <span>Bắt đầu</span>
+                      </button>
+                    )}
+                    {item.status === 'preparing' && (
+                      <button
+                        type="button"
+                        onClick={() => handleToggleItemStatus(order, item.id, item.status, item.name)}
+                        style={{
+                          background: '#10b981',
+                          color: '#ffffff',
+                          padding: '6px 12px',
+                          borderRadius: '999px',
+                          fontSize: '0.75rem',
+                          fontWeight: 800,
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '4px',
+                        }}
+                      >
+                        <CheckCircle size={13} />
+                        <span>Xong món</span>
+                      </button>
+                    )}
+                    {isItemDone && (
+                      <span style={{ color: '#059669', fontWeight: 800, fontSize: '0.76rem', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                        <CheckCircle size={14} /> Xong
+                      </span>
+                    )}
+                  </div>
+                )}
+              </div>
+            );
+          })}
         </div>
 
-        {/* Ticket Footer Action */}
-        <div style={{ padding: '12px 14px', background: '#0f172a', borderTop: '1px solid #334155', display: 'flex', gap: '8px' }}>
+        {/* Ticket Footer */}
+        <div style={{ padding: '12px 14px', background: '#FCF9EA', borderTop: '1px solid #FCF9EA' }}>
           {isHistoryView ? (
             <button
+              type="button"
               onClick={() => handleReopenOrder(order)}
+              className="btn btn-secondary btn-sm w-full"
+              style={{ borderRadius: '999px' }}
+            >
+              <RotateCcw size={14} />
+              <span>Khôi phục về bếp</span>
+            </button>
+          ) : isPendingAll ? (
+            <button
+              type="button"
+              onClick={() => handleStartAll(order)}
+              className="btn btn-primary btn-sm w-full"
+              style={{ borderRadius: '999px' }}
+            >
+              <Flame size={14} />
+              <span>Bắt đầu chế biến tất cả</span>
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => handleCompleteAll(order)}
               style={{
-                flex: 1,
-                background: '#3b82f6',
-                color: '#ffffff',
+                width: '100%',
                 padding: '9px',
-                borderRadius: 'var(--radius-md)',
-                fontWeight: 700,
+                borderRadius: '999px',
+                background: '#10b981',
+                color: '#ffffff',
+                fontWeight: 800,
                 fontSize: '0.82rem',
                 display: 'flex',
                 alignItems: 'center',
@@ -359,50 +404,8 @@ export const ManHinhBepKDS: React.FC = () => {
                 gap: '6px',
               }}
             >
-              <RotateCcw size={14} />
-              <span>↩ Khôi phục về bếp</span>
-            </button>
-          ) : order.items.filter(i => i.status === 'pending' || i.status === 'preparing').every(i => i.status === 'pending') ? (
-            <button
-              onClick={() => handleStartAll(order)}
-              style={{
-                flex: 1,
-                background: '#3b82f6',
-                color: '#ffffff',
-                padding: '10px',
-                borderRadius: 'var(--radius-md)',
-                fontWeight: 800,
-                fontSize: '0.85rem',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: '6px',
-              }}
-            >
-              <Flame size={15} />
-              <span>Nấu tất cả các món</span>
-            </button>
-          ) : (
-            <button
-              onClick={() => handleCompleteAll(order)}
-              style={{
-                flex: 1,
-                background: '#10b981',
-                color: '#ffffff',
-                padding: '10px',
-                borderRadius: 'var(--radius-md)',
-                fontWeight: 800,
-                fontSize: '0.85rem',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: '6px',
-                boxShadow: '0 2px 10px rgba(16, 185, 129, 0.3)',
-              }}
-              title="Bấm để hoàn thành phiếu và phiếu biến mất khỏi màn hình bếp"
-            >
-              <Sparkles size={15} />
-              <span>✓ Hoàn thành toàn bộ phiếu này</span>
+              <Sparkles size={14} />
+              <span>Hoàn thành toàn bộ phiếu này</span>
             </button>
           )}
         </div>
@@ -411,300 +414,446 @@ export const ManHinhBepKDS: React.FC = () => {
   };
 
   return (
-    <div style={{ minHeight: 'calc(100vh - var(--header-height))', background: '#09130e', color: '#ffffff', padding: '20px 0' }}>
-      <div className="container">
-        {/* Banner Toast thông báo hoàn thành */}
-        {toastMessage && (
-          <div
-            style={{
-              position: 'fixed',
-              top: '75px',
-              right: '24px',
-              zIndex: 9999,
-              background: '#064e3b',
-              border: '1.5px solid #10b981',
-              color: '#ffffff',
-              padding: '12px 18px',
-              borderRadius: 'var(--radius-md)',
-              boxShadow: '0 8px 24px rgba(0, 0, 0, 0.4)',
-              fontSize: '0.88rem',
-              fontWeight: 700,
-              display: 'flex',
-              alignItems: 'center',
-              gap: '10px',
-              maxWidth: '420px',
-              animation: 'fadeIn 0.2s ease',
-            }}
-          >
-            <span>{toastMessage}</span>
-            <button
-              onClick={() => setToastMessage(null)}
-              style={{ background: 'transparent', border: 'none', color: '#ffffff', cursor: 'pointer', padding: 0 }}
-            >
-              <X size={16} />
-            </button>
-          </div>
-        )}
-
-        {/* KDS Header Bar */}
+    <div style={{ minHeight: 'calc(100vh - var(--header-height))', background: '#FCF9EA', display: 'flex', flexDirection: 'column' }}>
+      {/* Toast thông báo ngắn */}
+      {toastMessage && (
         <div
           style={{
+            position: 'fixed',
+            bottom: '24px',
+            right: '24px',
+            zIndex: 9999,
+            background: '#DB9558',
+            color: '#ffffff',
+            padding: '11px 16px',
+            borderRadius: '12px',
+            boxShadow: '0 8px 24px rgba(83, 52, 22, 0.25)',
+            fontSize: '0.84rem',
+            fontWeight: 700,
             display: 'flex',
-            justifyContent: 'space-between',
             alignItems: 'center',
-            marginBottom: '20px',
-            flexWrap: 'wrap',
-            gap: '14px',
-            background: '#13281d',
-            padding: '14px 20px',
-            borderRadius: 'var(--radius-lg)',
-            border: '1px solid #1f4231',
+            gap: '10px',
           }}
         >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+          <span>{toastMessage}</span>
+          <button type="button" onClick={() => setToastMessage(null)} style={{ color: '#ffffff' }}>
+            <X size={15} />
+          </button>
+        </div>
+      )}
+
+      {/* Thanh công cụ KDS trên cùng (1 hàng gọn gàng giống hình mẫu) */}
+      <div
+        style={{
+          background: '#ffffff',
+          borderBottom: '1px solid #A8BBA3',
+          padding: '10px 20px',
+        }}
+      >
+        <div
+          style={{
+            maxWidth: '1400px',
+            margin: '0 auto',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            flexWrap: 'wrap',
+            gap: '12px',
+          }}
+        >
+          {/* Trái: Icon tròn + KDS BẾP + số đơn chờ + Chi nhánh */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: '11px' }}>
             <div
               style={{
-                width: '42px',
-                height: '42px',
+                width: '40px',
+                height: '40px',
+                borderRadius: '50%',
+                background: 'linear-gradient(135deg, #DB9558 0%, #DB9558 100%)',
+                color: '#ffffff',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                boxShadow: '0 3px 10px rgba(219, 149, 88, 0.28)',
+                flexShrink: 0,
+              }}
+            >
+              <ChefHat size={20} />
+            </div>
+            <div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <span style={{ fontWeight: 900, fontSize: '0.96rem', color: '#533416', letterSpacing: '0.01em' }}>
+                  KDS BẾP CHẾ BIẾN
+                </span>
+                <span
+                  style={{
+                    background: '#FCF9EA',
+                    border: '1px solid #A8BBA3',
+                    color: '#7b5b3c',
+                    fontSize: '0.72rem',
+                    fontWeight: 700,
+                    padding: '2px 9px',
+                    borderRadius: '999px',
+                  }}
+                >
+                  {pendingOrders.length} đơn chờ
+                </span>
+              </div>
+              <div style={{ fontSize: '0.74rem', color: '#7b5b3c', marginTop: '1px' }}>
+                {activeBranch?.name.replace(' (Trụ sở)', '')} • <strong style={{ color: '#533416' }}>{currentUser?.name?.split(' (')[0] || 'Bếp trưởng'}</strong>
+              </div>
+            </div>
+          </div>
+
+          {/* Giữa: Cụm Tabs lọc (Tất cả / Chờ chế biến / Đang chế biến / Đã xong) + Đồng hồ realtime */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+            <div
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '3px',
+                background: '#FCF9EA',
+                border: '1px solid #A8BBA3',
+                borderRadius: '999px',
+                padding: '3px',
+              }}
+            >
+              {[
+                { key: 'all' as const, label: `Tất cả (${activeWorkingOrders.length})` },
+                { key: 'pending' as const, label: `Chờ chế biến (${pendingOrders.length})` },
+                { key: 'cooking' as const, label: `Đang chế biến (${cookingOrders.length})` },
+                { key: 'history' as const, label: `Đã xong (${completedKitchenOrders.length})` },
+              ].map(tab => {
+                const isActive = filterTab === tab.key;
+                return (
+                  <button
+                    key={tab.key}
+                    type="button"
+                    onClick={() => setFilterTab(tab.key)}
+                    style={{
+                      padding: '6px 14px',
+                      borderRadius: '999px',
+                      fontSize: '0.78rem',
+                      fontWeight: isActive ? 800 : 600,
+                      background: isActive ? 'linear-gradient(135deg, #DB9558 0%, #DB9558 100%)' : 'transparent',
+                      color: isActive ? '#ffffff' : '#533416',
+                      whiteSpace: 'nowrap',
+                      transition: 'all 0.15s ease',
+                    }}
+                  >
+                    {tab.label}
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Đồng hồ kỹ thuật số HH:mm:ss */}
+            <div
+              style={{
+                background: '#FCF9EA',
+                border: '1px solid #A8BBA3',
                 borderRadius: '10px',
-                background: '#f59e0b',
-                color: '#0f172a',
+                padding: '6px 13px',
+                fontSize: '0.84rem',
+                fontWeight: 800,
+                color: '#533416',
+                fontVariantNumeric: 'tabular-nums',
+                letterSpacing: '0.04em',
+              }}
+            >
+              {formattedClock}
+            </div>
+          </div>
+
+          {/* Phải: Nút Realtime (8s) + Chuông + Xuất kho / Hao hụt + Hết món + Làm mới + Đăng xuất */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+            <span
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '5px',
+                padding: '6px 12px',
+                borderRadius: '999px',
+                background: '#FCF9EA',
+                border: '1px solid #A8BBA3',
+                color: '#DB9558',
+                fontSize: '0.74rem',
+                fontWeight: 700,
+              }}
+            >
+              <span
+                className="pulse-animation"
+                style={{ width: '6px', height: '6px', borderRadius: '50%', background: '#DB9558' }}
+              />
+              <span>Đồng bộ ({syncIntervalSeconds}s)</span>
+            </span>
+
+            <button
+              type="button"
+              onClick={() => {
+                const next = !soundEnabled;
+                setSoundEnabled(next);
+                if (next) soundEffects.playKitchenAlert();
+              }}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '5px',
+                padding: '6px 12px',
+                borderRadius: '999px',
+                background: '#ffffff',
+                border: '1px solid #A8BBA3',
+                color: '#533416',
+                fontSize: '0.76rem',
+                fontWeight: 700,
+              }}
+            >
+              {soundEnabled ? <Volume2 size={14} color="#DB9558" /> : <VolumeX size={14} color="#7b5b3c" />}
+              <span>{soundEnabled ? 'Bật chuông' : 'Tắt chuông'}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setIsWasteModalOpen(true)}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '5px',
+                padding: '6px 14px',
+                borderRadius: '999px',
+                background: 'linear-gradient(135deg, #DB9558 0%, #DB9558 100%)',
+                color: '#ffffff',
+                fontSize: '0.76rem',
+                fontWeight: 700,
+                boxShadow: '0 3px 10px rgba(219, 149, 88, 0.22)',
+              }}
+            >
+              <PackageMinus size={14} />
+              <span>Xuất kho / Hao hụt</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setIsOutOfStockOpen(true)}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '5px',
+                padding: '6px 13px',
+                borderRadius: '999px',
+                background: outOfStockCount > 0 ? '#fef2f2' : '#ffffff',
+                border: outOfStockCount > 0 ? '1px solid #fecaca' : '1px solid #A8BBA3',
+                color: outOfStockCount > 0 ? '#dc2626' : '#533416',
+                fontSize: '0.76rem',
+                fontWeight: 700,
+              }}
+            >
+              <Ban size={13} />
+              <span>Hết món{outOfStockCount > 0 ? ` (${outOfStockCount})` : ''}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                syncNow();
+                showToast('↻ Đã làm mới danh sách phiếu bếp!');
+              }}
+              style={{
+                width: '34px',
+                height: '34px',
+                borderRadius: '50%',
+                background: '#ffffff',
+                border: '1px solid #A8BBA3',
+                color: '#533416',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
               }}
+              title="Làm mới ngay"
             >
-              <ChefHat size={24} />
-            </div>
-            <div>
-              <h2 style={{ fontSize: '1.3rem', fontWeight: 900, color: '#ffffff', margin: 0 }}>
-                Hệ Thống Màn Hình Bếp KDS (Kitchen Display System)
-              </h2>
-              <p style={{ fontSize: '0.78rem', color: '#94a3b8', margin: 0 }}>
-                Cập nhật tự động thời gian thực • Món & Phiếu hoàn thành sẽ biến mất ngay lập tức
-              </p>
-            </div>
-          </div>
+              <RefreshCw size={14} />
+            </button>
 
-          {/* Công cụ & Bộ lọc Header */}
-          <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
-            {/* Chuyển đổi Tab: Đang làm việc vs Lịch sử đã xong */}
-            <div style={{ display: 'flex', background: '#09130e', borderRadius: 'var(--radius-full)', padding: '3px', border: '1px solid #1f4231' }}>
-              <button
-                onClick={() => setActiveTab('working')}
-                style={{
-                  padding: '6px 14px',
-                  borderRadius: 'var(--radius-full)',
-                  fontSize: '0.8rem',
-                  fontWeight: 800,
-                  background: activeTab === 'working' ? 'var(--primary)' : 'transparent',
-                  color: '#ffffff',
-                  border: 'none',
-                  cursor: 'pointer',
-                  transition: 'all 0.15s ease',
-                }}
-              >
-                🍳 Đang làm ({activeWorkingOrders.length})
-              </button>
-              <button
-                onClick={() => setActiveTab('history')}
-                style={{
-                  padding: '6px 14px',
-                  borderRadius: 'var(--radius-full)',
-                  fontSize: '0.8rem',
-                  fontWeight: 800,
-                  background: activeTab === 'history' ? '#10b981' : 'transparent',
-                  color: '#ffffff',
-                  border: 'none',
-                  cursor: 'pointer',
-                  transition: 'all 0.15s ease',
-                }}
-              >
-                ✓ Đã hoàn thành ({completedKitchenOrders.length})
-              </button>
-            </div>
-
-            {/* Công tắc Bật/Tắt biến mất món đã xong */}
-            <label
+            <button
+              type="button"
+              onClick={logout}
               style={{
+                width: '34px',
+                height: '34px',
+                borderRadius: '10px',
+                background: '#fef2f2',
+                border: '1px solid #fecaca',
+                color: '#dc2626',
                 display: 'flex',
                 alignItems: 'center',
-                gap: '6px',
-                fontSize: '0.78rem',
-                fontWeight: 700,
-                color: '#cbd5e1',
-                cursor: 'pointer',
-                background: '#09130e',
-                padding: '6px 12px',
-                borderRadius: 'var(--radius-full)',
-                border: '1px solid #1f4231',
+                justifyContent: 'center',
               }}
+              title="Đăng xuất"
             >
-              <input
-                type="checkbox"
-                checked={hideCompletedItems}
-                onChange={e => setHideCompletedItems(e.target.checked)}
-                style={{ accentColor: '#10b981', cursor: 'pointer' }}
-              />
-              <span>Ẩn món đã xong</span>
-            </label>
-
-            {/* Nút thử chuông */}
-            <button
-              onClick={() => soundEffects.playKitchenAlert()}
-              className="btn btn-secondary btn-sm"
-              style={{ background: '#1e3a5f', color: '#ffffff', border: 'none', borderRadius: 'var(--radius-full)' }}
-              title="Thử âm thanh chuông báo bếp"
-            >
-              <Volume2 size={15} /> <span>Chuông báo</span>
+              <LogOut size={14} />
             </button>
           </div>
         </div>
+      </div>
 
-        {/* Nội dung theo Tab */}
-        {activeTab === 'working' ? (
-          <div>
-            {activeWorkingOrders.length === 0 ? (
-              <div
-                style={{
-                  textAlign: 'center',
-                  padding: '80px 20px',
-                  background: '#13281d',
-                  borderRadius: 'var(--radius-lg)',
-                  border: '1px solid #1f4231',
-                }}
-              >
-                <div
-                  style={{
-                    width: '64px',
-                    height: '64px',
-                    borderRadius: '50%',
-                    background: '#064e3b',
-                    color: '#10b981',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    margin: '0 auto 16px auto',
-                  }}
-                >
-                  <CheckCircle size={36} />
-                </div>
-                <h3 style={{ fontSize: '1.3rem', fontWeight: 900, color: '#ffffff', marginBottom: '8px' }}>
-                  Bếp Hiện Đang Trống - Toàn Bộ Món Đã Hoàn Thành!
-                </h3>
-                <p style={{ fontSize: '0.88rem', color: '#94a3b8', maxWidth: '480px', margin: '0 auto' }}>
-                  Không còn món nào đang chờ hoặc đang nấu. Tất cả các phiếu đã hoàn tất và biến mất khỏi bếp để phục vụ mang ra bàn.
-                </p>
-              </div>
-            ) : (
-              /* 2 Cột KDS Trực Quan: Cột 1 Chờ chế biến, Cột 2 Đang nấu */
-              <div
-                style={{
-                  display: 'grid',
-                  gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))',
-                  gap: '20px',
-                }}
-              >
-                {/* Cột 1: Chờ chế biến */}
-                <div>
-                  <div
-                    style={{
-                      background: '#854d0e',
-                      color: '#fef08a',
-                      padding: '12px 18px',
-                      borderRadius: 'var(--radius-md)',
-                      fontWeight: 900,
-                      fontSize: '0.95rem',
-                      marginBottom: '14px',
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      alignItems: 'center',
-                      boxShadow: '0 4px 12px rgba(0,0,0,0.2)',
-                    }}
-                  >
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                      <Clock size={16} />
-                      <span>🟡 CHỜ CHẾ BIẾN</span>
-                    </div>
-                    <span>{pendingOrders.length} phiếu</span>
-                  </div>
-
-                  {pendingOrders.length === 0 ? (
-                    <div style={{ padding: '36px', textAlign: 'center', color: '#64748b', background: '#0f172a', borderRadius: 'var(--radius-md)', border: '1px dashed #334155' }}>
-                      Không có phiếu chờ
-                    </div>
-                  ) : (
-                    pendingOrders.map(order => renderTicket(order))
-                  )}
-                </div>
-
-                {/* Cột 2: Đang nấu trên bếp */}
-                <div>
-                  <div
-                    style={{
-                      background: '#1e40af',
-                      color: '#bfdbfe',
-                      padding: '12px 18px',
-                      borderRadius: 'var(--radius-md)',
-                      fontWeight: 900,
-                      fontSize: '0.95rem',
-                      marginBottom: '14px',
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      alignItems: 'center',
-                      boxShadow: '0 4px 12px rgba(0,0,0,0.2)',
-                    }}
-                  >
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                      <Flame size={16} />
-                      <span>🔵 ĐANG NẤU TRÊN BẾP</span>
-                    </div>
-                    <span>{cookingOrders.length} phiếu</span>
-                  </div>
-
-                  {cookingOrders.length === 0 ? (
-                    <div style={{ padding: '36px', textAlign: 'center', color: '#64748b', background: '#0f172a', borderRadius: 'var(--radius-md)', border: '1px dashed #334155' }}>
-                      Không có món đang nấu
-                    </div>
-                  ) : (
-                    cookingOrders.map(order => renderTicket(order))
-                  )}
-                </div>
-              </div>
-            )}
+      {/* Khu vực nội dung chính (Trạng thái trống căn giữa y hệt hình mẫu, hoặc lưới thẻ đơn hàng) */}
+      <div style={{ flex: 1, padding: '24px 20px', maxWidth: '1400px', width: '100%', margin: '0 auto', display: 'flex', flexDirection: 'column' }}>
+        {displayedOrders.length === 0 ? (
+          <div
+            style={{
+              flex: 1,
+              minHeight: '55vh',
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              justifyContent: 'center',
+              textAlign: 'center',
+              padding: '40px 20px',
+            }}
+          >
+            <div
+              style={{
+                width: '64px',
+                height: '64px',
+                borderRadius: '18px',
+                background: '#ffffff',
+                border: '1px solid #FCF9EA',
+                boxShadow: '0 4px 16px rgba(83, 52, 22, 0.05)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                color: '#8c6d4e',
+                marginBottom: '16px',
+              }}
+            >
+              <Inbox size={28} />
+            </div>
+            <h3 style={{ fontSize: '1.15rem', fontWeight: 800, color: '#26140c', margin: '0 0 6px 0' }}>
+              Hiện Không Có Đơn Ở Mục Này
+            </h3>
+            <p style={{ fontSize: '0.84rem', color: '#7b5b3c', maxWidth: '380px', margin: 0, lineHeight: 1.55 }}>
+              Đơn hàng mới từ thu ngân hoặc khách đặt online sẽ tự động xuất hiện tại đây kèm âm báo chuông.
+            </p>
           </div>
         ) : (
-          /* Tab Lịch sử đã hoàn thành (Xem lại & Có thể khôi phục nếu lỡ bấm nhầm) */
-          <div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
-              <div>
-                <h3 style={{ fontSize: '1.15rem', fontWeight: 800, margin: 0 }}>
-                  Lịch Sử Các Phiếu Bếp Vừa Hoàn Thành
-                </h3>
-                <p style={{ fontSize: '0.8rem', color: '#94a3b8', margin: '2px 0 0 0' }}>
-                  Các phiếu đã nấu xong và chuyển ra quầy phục vụ. Bạn có thể bấm "Khôi phục" nếu lỡ tay bấm nhầm.
-                </p>
-              </div>
-            </div>
-
-            {completedKitchenOrders.length === 0 ? (
-              <div style={{ padding: '50px', textAlign: 'center', color: '#64748b', background: '#0f172a', borderRadius: 'var(--radius-md)' }}>
-                Chưa có phiếu hoàn thành nào trong ca làm hiện tại.
-              </div>
-            ) : (
-              <div
-                style={{
-                  display: 'grid',
-                  gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))',
-                  gap: '16px',
-                }}
-              >
-                {completedKitchenOrders.map(order => renderTicket(order, true))}
-              </div>
-            )}
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fill, minmax(330px, 1fr))',
+              gap: '18px',
+              alignItems: 'start',
+            }}
+          >
+            {displayedOrders.map(order => renderTicket(order, filterTab === 'history'))}
           </div>
         )}
       </div>
+
+      {/* Modal Báo Hết Món / Còn Món nhanh từ Bếp */}
+      {isOutOfStockOpen && (
+        <div className="modal-overlay" onClick={() => setIsOutOfStockOpen(false)}>
+          <div className="modal-content" onClick={e => e.stopPropagation()} style={{ maxWidth: '480px', borderRadius: '20px' }}>
+            <div className="modal-header">
+              <div>
+                <h3 style={{ margin: 0, fontWeight: 800, fontSize: '1.05rem', color: '#533416' }}>
+                  Báo Hết Món / Còn Món Nhanh
+                </h3>
+                <p style={{ margin: 0, fontSize: '0.76rem', color: '#7b5b3c' }}>
+                  Thay đổi sẽ cập nhật realtime ngay lập tức lên E-Menu của khách hàng
+                </p>
+              </div>
+              <button type="button" onClick={() => setIsOutOfStockOpen(false)}><X size={18} /></button>
+            </div>
+            <div className="modal-body" style={{ padding: '16px 20px', maxHeight: '60vh', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+              {menuItems.map(item => (
+                <div
+                  key={item.id}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    padding: '10px 12px',
+                    borderRadius: '12px',
+                    background: item.isAvailable ? '#FCF9EA' : '#fef2f2',
+                    border: item.isAvailable ? '1px solid #FCF9EA' : '1px solid #fecaca',
+                  }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
+                    <img src={item.image} alt={item.name} style={{ width: '40px', height: '40px', borderRadius: '8px', objectFit: 'cover' }} />
+                    <span style={{ fontWeight: 700, fontSize: '0.86rem', color: '#533416' }}>{item.name}</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => toggleItemAvailability(item.id)}
+                    style={{
+                      padding: '5px 12px',
+                      borderRadius: '999px',
+                      fontSize: '0.74rem',
+                      fontWeight: 800,
+                      background: item.isAvailable ? '#d1fae5' : '#ef4444',
+                      color: item.isAvailable ? '#065f46' : '#ffffff',
+                      whiteSpace: 'nowrap',
+                    }}
+                  >
+                    {item.isAvailable ? '🟢 Còn món' : '🔴 Đã hết'}
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal Xuất kho / Hao hụt nguyên liệu */}
+      {isWasteModalOpen && (
+        <div className="modal-overlay" onClick={() => setIsWasteModalOpen(false)}>
+          <div className="modal-content" onClick={e => e.stopPropagation()} style={{ maxWidth: '440px', borderRadius: '20px' }}>
+            <div className="modal-header">
+              <h3 style={{ margin: 0, fontWeight: 800, fontSize: '1.05rem', color: '#533416' }}>
+                Ghi Nhận Xuất Kho / Hao Hụt Bếp
+              </h3>
+              <button type="button" onClick={() => setIsWasteModalOpen(false)}><X size={18} /></button>
+            </div>
+            <form onSubmit={handleSubmitWaste}>
+              <div className="modal-body" style={{ padding: '20px' }}>
+                <div className="form-group">
+                  <label className="form-label">Tên nguyên liệu / Thành phẩm:</label>
+                  <input
+                    type="text"
+                    value={wasteItemName}
+                    onChange={e => setWasteItemName(e.target.value)}
+                    className="form-input"
+                    placeholder="VD: Thịt bò thăn (kg), Trứng gà, Rau thơm..."
+                    required
+                  />
+                </div>
+                <div className="form-group">
+                  <label className="form-label">Số lượng xuất / hao hụt:</label>
+                  <input
+                    type="text"
+                    value={wasteQty}
+                    onChange={e => setWasteQty(e.target.value)}
+                    className="form-input"
+                    placeholder="VD: 2 kg, 5 phần..."
+                    required
+                  />
+                </div>
+                <div className="form-group">
+                  <label className="form-label">Lý do:</label>
+                  <select value={wasteReason} onChange={e => setWasteReason(e.target.value)} className="form-select">
+                    <option value="Xuất nguyên liệu chế biến trong ca">Xuất nguyên liệu chế biến trong ca</option>
+                    <option value="Hao hụt sơ chế / Hư hỏng tự nhiên">Hao hụt sơ chế / Hư hỏng tự nhiên</option>
+                    <option value="Làm lại món đổi cho khách">Làm lại món đổi cho khách</option>
+                  </select>
+                </div>
+              </div>
+              <div className="modal-footer">
+                <button type="button" onClick={() => setIsWasteModalOpen(false)} className="btn btn-secondary">Hủy</button>
+                <button type="submit" className="btn btn-primary">Lưu phiếu xuất / hao hụt</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

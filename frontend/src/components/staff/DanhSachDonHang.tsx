@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useRestaurant } from '../../context/RestaurantContext';
 import { useAuth } from '../../context/AuthContext';
-import { Order, OrderStatus } from '../../types';
+import { Order, OrderStatus, OrderItemStatus } from '../../types';
 import { formatVND, formatSTT, formatTime, getElapsedTimeMinutes } from '../../utils/dinhDang';
 import {
   Search,
@@ -11,6 +11,8 @@ import {
   Receipt,
   XCircle,
   Eye,
+  ChefHat,
+  Flame,
 } from 'lucide-react';
 
 interface DanhSachDonHangProps {
@@ -18,12 +20,14 @@ interface DanhSachDonHangProps {
 }
 
 export const DanhSachDonHang: React.FC<DanhSachDonHangProps> = ({ onOpenPayment }) => {
-  const { orders, updateOrderStatus, cancelOrder } = useRestaurant();
+  const { orders, updateOrderStatus, updateOrderItemStatus, cancelOrder } = useRestaurant();
   const { activeBranchId } = useAuth();
 
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState('');
-  const [selectedOrderForDetail, setSelectedOrderForDetail] = useState<Order | null>(null);
+  const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
+
+  const selectedOrderForDetail = selectedOrderId ? orders.find(o => o.id === selectedOrderId) || null : null;
 
   // Lọc theo chi nhánh
   const branchOrders = orders.filter(o => o.branchId === activeBranchId);
@@ -166,12 +170,36 @@ export const DanhSachDonHang: React.FC<DanhSachDonHangProps> = ({ onOpenPayment 
                     </div>
                   </div>
 
-                  {/* Danh sách món ăn rút gọn */}
+                  {/* Danh sách món ăn kèm trạng thái real-time từng món */}
                   <div style={{ flex: 1, minWidth: '240px' }}>
-                    <div style={{ fontSize: '0.85rem', color: '#0f172a', fontWeight: 600 }}>
-                      {order.items.map(i => `${i.quantity}× ${i.name}`).join(' • ')}
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
+                      {order.items.map((item, idx) => {
+                        const itemColor =
+                          item.status === 'served'
+                            ? { bg: '#ecfdf5', text: '#065f46', dot: '✓' }
+                            : item.status === 'ready'
+                            ? { bg: '#dcfce7', text: '#15803d', dot: '🟢' }
+                            : item.status === 'preparing'
+                            ? { bg: '#dbeafe', text: '#1e40af', dot: '🔵' }
+                            : { bg: '#fef3c7', text: '#92400e', dot: '🟡' };
+                        return (
+                          <span
+                            key={item.id || idx}
+                            style={{
+                              fontSize: '0.78rem',
+                              fontWeight: 700,
+                              padding: '3px 8px',
+                              borderRadius: '6px',
+                              background: itemColor.bg,
+                              color: itemColor.text,
+                            }}
+                          >
+                            {itemColor.dot} {item.quantity}× {item.name}
+                          </span>
+                        );
+                      })}
                     </div>
-                    <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)', marginTop: '3px' }}>
+                    <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)', marginTop: '5px' }}>
                       Tổng {order.items.length} món • <strong style={{ color: 'var(--primary)' }}>{formatVND(order.total)}</strong>
                       {order.customerName && ` • Khách: ${order.customerName}`}
                     </div>
@@ -182,12 +210,12 @@ export const DanhSachDonHang: React.FC<DanhSachDonHangProps> = ({ onOpenPayment 
                     {getStatusBadge(order.status)}
                   </div>
 
-                  {/* Các nút cập nhật tiến độ cho nhân viên */}
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  {/* Các nút cập nhật tiến độ real-time cho nhân viên */}
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
                     <button
-                      onClick={() => setSelectedOrderForDetail(order)}
+                      onClick={() => setSelectedOrderId(order.id)}
                       className="btn btn-secondary btn-sm"
-                      title="Xem chi tiết đơn"
+                      title="Xem & làm đơn chi tiết"
                     >
                       <Eye size={14} /> Chi tiết
                     </button>
@@ -201,7 +229,27 @@ export const DanhSachDonHang: React.FC<DanhSachDonHangProps> = ({ onOpenPayment 
                       </button>
                     )}
 
-                    {order.status === 'item_completed' && (
+                    {order.status === 'received' && (
+                      <button
+                        onClick={() => updateOrderStatus(order.id, 'preparing')}
+                        className="btn btn-secondary btn-sm"
+                        style={{ color: '#1e40af', borderColor: '#93c5fd' }}
+                      >
+                        <ChefHat size={14} /> Báo bếp nấu
+                      </button>
+                    )}
+
+                    {order.status === 'preparing' && (
+                      <button
+                        onClick={() => updateOrderStatus(order.id, 'item_completed')}
+                        className="btn btn-secondary btn-sm"
+                        style={{ color: '#059669', borderColor: '#6ee7b7' }}
+                      >
+                        <Flame size={14} /> Xong món
+                      </button>
+                    )}
+
+                    {(order.status === 'item_completed' || order.items.some(i => i.status === 'ready')) && order.status !== 'serving' && order.status !== 'served' && (
                       <button
                         onClick={() => updateOrderStatus(order.id, 'serving')}
                         className="btn btn-primary btn-sm"
@@ -235,39 +283,75 @@ export const DanhSachDonHang: React.FC<DanhSachDonHangProps> = ({ onOpenPayment 
           )}
         </div>
 
-        {/* Modal Xem chi tiết Đơn hàng */}
+        {/* Modal Xem chi tiết & Điều phối từng món Real-time */}
         {selectedOrderForDetail && (
-          <div className="modal-overlay" onClick={() => setSelectedOrderForDetail(null)}>
-            <div className="modal-content" onClick={e => e.stopPropagation()} style={{ maxWidth: '520px' }}>
+          <div className="modal-overlay" onClick={() => setSelectedOrderId(null)}>
+            <div className="modal-content" onClick={e => e.stopPropagation()} style={{ maxWidth: '560px' }}>
               <div className="modal-header">
                 <div>
                   <h3 style={{ margin: 0, fontWeight: 800 }}>
-                    Chi Tiết Đơn {formatSTT(selectedOrderForDetail.sequenceNumber)}
+                    Chi Tiết & Xử Lý Đơn {formatSTT(selectedOrderForDetail.sequenceNumber)}
                   </h3>
                   <p style={{ margin: 0, fontSize: '0.8rem', color: 'var(--text-muted)' }}>
                     {selectedOrderForDetail.tableName} • Đặt lúc {formatTime(selectedOrderForDetail.createdAt)}
                   </p>
                 </div>
-                <button onClick={() => setSelectedOrderForDetail(null)}><XCircle size={18} /></button>
+                <button onClick={() => setSelectedOrderId(null)}><XCircle size={18} /></button>
               </div>
 
               <div className="modal-body" style={{ padding: '20px' }}>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                  {selectedOrderForDetail.items.map((item, idx) => (
-                    <div key={idx} style={{ padding: '10px', background: '#f8fafc', borderRadius: 'var(--radius-sm)', border: '1px solid #f1f5f9' }}>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 700 }}>
-                        <span>{item.quantity} × {item.name}</span>
-                        <span>{formatVND(item.price * item.quantity)}</span>
-                      </div>
-                      {(item.selectedSize || item.selectedToppings.length > 0 || item.note) && (
-                        <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)', marginTop: '4px' }}>
-                          {item.selectedSize && `Size: ${item.selectedSize.name}`}
-                          {item.selectedToppings.length > 0 && ` • Topping: ${item.selectedToppings.map(t => t.name).join(', ')}`}
-                          {item.note && ` • Ghi chú: ${item.note}`}
+                  {selectedOrderForDetail.items.map((item, idx) => {
+                    const nextAction: { label: string; nextStatus: OrderItemStatus; color: string } | null =
+                      item.status === 'pending'
+                        ? { label: '🍳 Bắt đầu nấu', nextStatus: 'preparing', color: '#2563eb' }
+                        : item.status === 'preparing'
+                        ? { label: '✓ Báo xong món', nextStatus: 'ready', color: '#059669' }
+                        : item.status === 'ready'
+                        ? { label: '🍽️ Bưng ra bàn', nextStatus: 'served', color: '#DB9558' }
+                        : null;
+
+                    return (
+                      <div key={item.id || idx} style={{ padding: '12px', background: '#f8fafc', borderRadius: 'var(--radius-sm)', border: '1px solid #f1f5f9', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+                        <div style={{ flex: 1 }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontWeight: 700 }}>
+                            <span>{item.quantity} × {item.name}</span>
+                            <span style={{ fontSize: '0.78rem', color: 'var(--primary)' }}>{formatVND(item.price * item.quantity)}</span>
+                          </div>
+                          {(item.selectedSize || item.selectedToppings.length > 0 || item.note) && (
+                            <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)', marginTop: '3px' }}>
+                              {item.selectedSize && `Size: ${item.selectedSize.name}`}
+                              {item.selectedToppings.length > 0 && ` • Topping: ${item.selectedToppings.map(t => t.name).join(', ')}`}
+                              {item.note && ` • Ghi chú: ${item.note}`}
+                            </div>
+                          )}
                         </div>
-                      )}
-                    </div>
-                  ))}
+
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                          {nextAction ? (
+                            <button
+                              type="button"
+                              onClick={() => updateOrderItemStatus(selectedOrderForDetail.id, item.id, nextAction.nextStatus)}
+                              className="btn btn-sm"
+                              style={{
+                                background: nextAction.color,
+                                color: '#ffffff',
+                                fontSize: '0.75rem',
+                                fontWeight: 700,
+                                padding: '5px 10px',
+                              }}
+                            >
+                              {nextAction.label}
+                            </button>
+                          ) : (
+                            <span className="badge badge-available" style={{ fontSize: '0.74rem' }}>
+                              ✓ Đã phục vụ
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
                 </div>
 
                 <div style={{ marginTop: '16px', paddingTop: '10px', borderTop: '1px dashed #cbd5e1', display: 'flex', justifyContent: 'space-between', fontWeight: 800, fontSize: '1.1rem' }}>
@@ -280,7 +364,7 @@ export const DanhSachDonHang: React.FC<DanhSachDonHangProps> = ({ onOpenPayment 
                 <button
                   onClick={() => {
                     cancelOrder(selectedOrderForDetail.id, 'Nhân viên hủy đơn');
-                    setSelectedOrderForDetail(null);
+                    setSelectedOrderId(null);
                   }}
                   className="btn btn-secondary btn-sm"
                   style={{ color: '#ef4444' }}
@@ -290,7 +374,7 @@ export const DanhSachDonHang: React.FC<DanhSachDonHangProps> = ({ onOpenPayment 
                 <button
                   onClick={() => {
                     onOpenPayment(selectedOrderForDetail);
-                    setSelectedOrderForDetail(null);
+                    setSelectedOrderId(null);
                   }}
                   className="btn btn-primary btn-sm"
                 >

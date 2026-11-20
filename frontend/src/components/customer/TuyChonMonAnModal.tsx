@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { MenuItem, SizeOption, ToppingOption, OrderItem } from '../../types';
 import { formatVND } from '../../utils/dinhDang';
-import { X, Plus, Minus, Check } from 'lucide-react';
+import { X, Plus, Minus, Check, AlertTriangle, Package } from 'lucide-react';
 
 interface TuyChonMonAnModalProps {
   item: MenuItem | null;
@@ -100,6 +100,110 @@ const MonAnForm: React.FC<Omit<TuyChonMonAnModalProps, 'item'> & { item: MenuIte
             </div>
           </div>
 
+          {/* Thành phần Combo món ăn */}
+          {item.comboItems && item.comboItems.length > 0 && (
+            <div
+              style={{
+                marginBottom: '18px',
+                padding: '12px 14px',
+                borderRadius: 'var(--radius-md)',
+                background: '#f5f8f1',
+                border: '1px solid #97A87A',
+              }}
+            >
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                  fontSize: '0.82rem',
+                  fontWeight: 800,
+                  color: '#4d603d',
+                  marginBottom: '8px',
+                }}
+              >
+                <Package size={15} color="#687d56" />
+                <span>Combo bao gồm ({item.comboItems.length} món)</span>
+              </div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '5px' }}>
+                {item.comboItems.map(cb => (
+                  <div
+                    key={cb.id}
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      fontSize: '0.82rem',
+                      color: '#533416',
+                      padding: '4px 8px',
+                      borderRadius: '8px',
+                      background: '#ffffff',
+                      border: '1px solid #dce5d2',
+                    }}
+                  >
+                    <span style={{ fontWeight: 600 }}>{cb.name}</span>
+                    <span style={{ fontWeight: 800, color: '#4d603d' }}>x{cb.quantity}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Cảnh báo thành phần có thể gây dị ứng */}
+          {((item.allergens && item.allergens.length > 0) || item.allergyNote) && (
+            <div
+              style={{
+                marginBottom: '18px',
+                padding: '12px 14px',
+                borderRadius: 'var(--radius-md)',
+                background: '#fef2f2',
+                border: '1px solid #fecaca',
+              }}
+            >
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                  fontSize: '0.82rem',
+                  fontWeight: 800,
+                  color: '#b91c1c',
+                  marginBottom: '6px',
+                }}
+              >
+                <AlertTriangle size={15} color="#dc2626" />
+                <span>Cảnh báo thành phần có thể gây dị ứng</span>
+              </div>
+
+              {item.allergens && item.allergens.length > 0 && (
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginBottom: item.allergyNote ? '8px' : '0' }}>
+                  {item.allergens.map(allergen => (
+                    <span
+                      key={allergen}
+                      style={{
+                        padding: '3px 9px',
+                        borderRadius: '999px',
+                        background: '#ffffff',
+                        border: '1px solid #fca5a5',
+                        color: '#991b1b',
+                        fontSize: '0.74rem',
+                        fontWeight: 700,
+                      }}
+                    >
+                      {allergen}
+                    </span>
+                  ))}
+                </div>
+              )}
+
+              {item.allergyNote && (
+                <p style={{ margin: 0, fontSize: '0.8rem', color: '#7f1d1d', lineHeight: 1.45 }}>
+                  {item.allergyNote}
+                </p>
+              )}
+            </div>
+          )}
+
           {/* Chọn Size */}
           {item.sizes.length > 0 && (
             <div style={{ marginBottom: '20px' }}>
@@ -120,7 +224,7 @@ const MonAnForm: React.FC<Omit<TuyChonMonAnModalProps, 'item'> & { item: MenuIte
                         padding: '10px 14px',
                         borderRadius: 'var(--radius-md)',
                         border: isChecked ? '1.5px solid var(--primary)' : '1px solid var(--border-light)',
-                        background: isChecked ? '#fff7ed' : '#ffffff',
+                        background: isChecked ? '#FCF9EA' : '#ffffff',
                         cursor: 'pointer',
                         transition: 'all 0.15s ease',
                       }}
@@ -158,7 +262,7 @@ const MonAnForm: React.FC<Omit<TuyChonMonAnModalProps, 'item'> & { item: MenuIte
                         padding: '10px 14px',
                         borderRadius: 'var(--radius-md)',
                         border: isChecked ? '1.5px solid var(--primary)' : '1px solid var(--border-light)',
-                        background: isChecked ? '#fff7ed' : '#ffffff',
+                        background: isChecked ? '#FCF9EA' : '#ffffff',
                         cursor: 'pointer',
                         transition: 'all 0.15s ease',
                       }}

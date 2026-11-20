@@ -93,10 +93,10 @@ export const TheoDoiDonHang: React.FC<TheoDoiDonHangProps> = ({
         };
       case 'preparing':
         return {
-          bg: '#fff7ed',
-          border: '#fed7aa',
-          color: '#9a3412',
-          icon: <ChefHat size={18} color="#ea580c" className="pulse-animation" />,
+          bg: '#FCF9EA',
+          border: '#A8BBA3',
+          color: '#533416',
+          icon: <ChefHat size={18} color="#DB9558" className="pulse-animation" />,
           title: `🍳 Bếp đang chuẩn bị đơn ${formatSTT(order.sequenceNumber)}`,
           message: 'Các đầu bếp đang tích cực nấu để đảm bảo món ăn nóng hổi.',
         };
@@ -167,7 +167,7 @@ export const TheoDoiDonHang: React.FC<TheoDoiDonHangProps> = ({
         style={{
           padding: '20px',
           marginBottom: '16px',
-          background: 'linear-gradient(135deg, #ffffff, #fffaf5)',
+          background: 'linear-gradient(135deg, #ffffff, #FCF9EA)',
           border: '1.5px solid var(--primary-border)',
         }}
       >
@@ -186,8 +186,9 @@ export const TheoDoiDonHang: React.FC<TheoDoiDonHangProps> = ({
               </span>
               <span
                 style={{
-                  background: '#ffedd5',
-                  color: '#9a3412',
+                  background: '#97A87A',
+                  color: '#164e63',
+                  border: '1px solid #8fd4d9',
                   padding: '3px 10px',
                   borderRadius: 'var(--radius-full)',
                   fontSize: '0.82rem',
@@ -298,8 +299,8 @@ export const TheoDoiDonHang: React.FC<TheoDoiDonHangProps> = ({
                     background: isCurrent
                       ? 'var(--primary)'
                       : isCompleted
-                      ? '#10b981'
-                      : '#f1f5f9',
+                        ? '#10b981'
+                        : '#f1f5f9',
                     color: isCompleted || isCurrent ? '#ffffff' : '#94a3b8',
                     boxShadow: isCurrent ? '0 0 12px var(--primary-glow)' : 'none',
                     zIndex: 2,

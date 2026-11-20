@@ -10,6 +10,8 @@ import { GoiPhucVuModal } from './GoiPhucVuModal';
 import { ThanhToanDonHangModal } from './ThanhToanDonHangModal';
 import { DanhGiaDichVuModal } from './DanhGiaDichVuModal';
 import { HoiVienModal } from './HoiVienModal';
+import { TroLyAmThucAI } from './TroLyAmThucAI';
+import { ChinhSuaAnhMonModal } from '../common/ChinhSuaAnhMonModal';
 import { MenuItem, OrderItem } from '../../types';
 import { formatVND, formatSTT } from '../../utils/dinhDang';
 import {
@@ -31,15 +33,18 @@ export const GiaoDienKhachHang: React.FC = () => {
     orders,
     activeTableId,
     placeOrder,
+    updateMenuItem,
   } = useRestaurant();
 
-  const { activeBranchId, currentMember } = useAuth();
+  const { activeBranchId, currentMember, currentUser } = useAuth();
+  const canEditDishImage = currentUser?.role === 'admin' || currentUser?.role === 'manager';
 
   // State cục bộ
   const [selectedCategoryId, setSelectedCategoryId] = useState('cat-all');
   const [searchQuery, setSearchQuery] = useState('');
   const [priceFilter, setPriceFilter] = useState<'all' | 'under50' | '50to100' | 'above100'>('all');
   const [selectedItemForDetail, setSelectedItemForDetail] = useState<MenuItem | null>(null);
+  const [editingImageItem, setEditingImageItem] = useState<MenuItem | null>(null);
   const [cartItems, setCartItems] = useState<OrderItem[]>([]);
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [isCallStaffOpen, setIsCallStaffOpen] = useState(false);
@@ -130,7 +135,7 @@ export const GiaoDienKhachHang: React.FC = () => {
       {/* Hero Header Thông tin Bàn & QR */}
       <div
         style={{
-          background: 'linear-gradient(135deg, #ffffff, #fff7ed)',
+          background: 'linear-gradient(135deg, #ffffff 0%, #FCF9EA 65%, rgba(151, 168, 122, 0.4) 100%)',
           borderBottom: '1px solid var(--border-light)',
           padding: '16px 0',
         }}
@@ -157,8 +162,8 @@ export const GiaoDienKhachHang: React.FC = () => {
                   {currentTable.zone}
                 </span>
               </div>
-              <h2 style={{ fontSize: '1.4rem', fontWeight: 800, marginTop: '6px', color: '#0f172a' }}>
-                E-Menu Gọi Món Trực Tiếp Tại Bàn
+              <h2 style={{ fontSize: '1.4rem', fontWeight: 800, marginTop: '6px', color: '#533416' }}>
+                DineFlow hân hạnh phục vụ quý thực khách !
               </h2>
               <div style={{ display: 'flex', alignItems: 'center', gap: '12px', fontSize: '0.78rem', color: 'var(--text-muted)', marginTop: '2px' }}>
                 <span style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
@@ -176,7 +181,7 @@ export const GiaoDienKhachHang: React.FC = () => {
               <button
                 onClick={() => setIsCallStaffOpen(true)}
                 className="btn btn-secondary btn-sm"
-                style={{ borderRadius: 'var(--radius-full)', color: '#ea580c' }}
+                style={{ borderRadius: 'var(--radius-full)', color: '#DB9558' }}
                 title="Gọi nhân viên phục vụ tới bàn"
               >
                 <Bell size={15} />
@@ -192,7 +197,7 @@ export const GiaoDienKhachHang: React.FC = () => {
                 <span>{currentMember ? `${currentMember.name} (${currentMember.points}đ)` : 'Thành viên'}</span>
               </button>
 
-              {activeOrder && (
+              {currentMember && activeOrder && (
                 <button
                   onClick={() => setViewMode(viewMode === 'menu' ? 'tracking' : 'menu')}
                   className="btn btn-primary btn-sm"
@@ -229,15 +234,38 @@ export const GiaoDienKhachHang: React.FC = () => {
             onPriceFilterChange={setPriceFilter}
           />
 
+          {/* Trợ lý Ẩm thực AI gợi ý món ăn (Chỉ xuất hiện ở giao diện Khách hàng) */}
+          <TroLyAmThucAI
+            menuItems={menuItems}
+            cartItems={cartItems}
+            tableName={currentTable.name}
+            customerName={currentMember?.name}
+            onSelectItem={setSelectedItemForDetail}
+            onQuickAddToCart={(item, quantity, note) =>
+              handleAddToCart({
+                menuItemId: item.id,
+                name: item.name,
+                price: item.price,
+                quantity,
+                selectedSize: item.sizes[0],
+                selectedToppings: [],
+                removedIngredients: [],
+                note: note || '',
+              })
+            }
+            onOpenCart={() => setIsCartOpen(true)}
+            onCallStaff={() => setIsCallStaffOpen(true)}
+          />
+
           {/* Lưới món ăn */}
           <div className="container" style={{ marginTop: '20px' }}>
-            {/* Banner nếu bàn đã có order đang chuẩn bị */}
-            {activeOrder && (
+            {/* Banner nếu bàn đã có order đang chuẩn bị (Chỉ hiển thị khi khách đã đăng nhập thành viên) */}
+            {currentMember && activeOrder && (
               <div
                 onClick={() => setViewMode('tracking')}
                 style={{
-                  background: 'linear-gradient(135deg, #fff7ed, #ffedd5)',
-                  border: '1.5px solid #fed7aa',
+                  background: 'linear-gradient(135deg, #FCF9EA, rgba(151, 168, 122, 0.5))',
+                  border: '1.5px solid #A8BBA3',
                   borderRadius: 'var(--radius-md)',
                   padding: '12px 18px',
                   marginBottom: '20px',
@@ -245,7 +273,7 @@ export const GiaoDienKhachHang: React.FC = () => {
                   alignItems: 'center',
                   justifyContent: 'space-between',
                   cursor: 'pointer',
-                  boxShadow: '0 2px 8px rgba(249, 115, 22, 0.1)',
+                  boxShadow: '0 2px 8px rgba(219, 149, 88, 0.14)',
                 }}
               >
                 <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
@@ -265,10 +293,10 @@ export const GiaoDienKhachHang: React.FC = () => {
                     <Clock size={18} />
                   </div>
                   <div>
-                    <div style={{ fontWeight: 800, fontSize: '0.92rem', color: '#9a3412' }}>
+                    <div style={{ fontWeight: 800, fontSize: '0.92rem', color: '#533416' }}>
                       Đơn {formatSTT(activeOrder.sequenceNumber)} đang được xử lý ({activeOrder.items.length} món)
                     </div>
-                    <div style={{ fontSize: '0.78rem', color: '#c2410c' }}>
+                    <div style={{ fontSize: '0.78rem', color: '#DB9558' }}>
                       Bấm vào đây để theo dõi tiến độ từng món và thanh toán
                     </div>
                   </div>
@@ -294,8 +322,8 @@ export const GiaoDienKhachHang: React.FC = () => {
               <div
                 style={{
                   display: 'grid',
-                  gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))',
-                  gap: '16px',
+                  gridTemplateColumns: 'repeat(auto-fill, minmax(242px, 1fr))',
+                  gap: '18px',
                 }}
               >
                 {filteredMenuItems.map(item => (
@@ -303,6 +331,7 @@ export const GiaoDienKhachHang: React.FC = () => {
                     key={item.id}
                     item={item}
                     onSelectItem={setSelectedItemForDetail}
+                    onEditImage={canEditDishImage ? setEditingImageItem : undefined}
                   />
                 ))}
               </div>
@@ -416,6 +445,14 @@ export const GiaoDienKhachHang: React.FC = () => {
         isOpen={isMemberAuthOpen}
         onClose={() => setIsMemberAuthOpen(false)}
       />
+
+      {canEditDishImage && (
+        <ChinhSuaAnhMonModal
+          item={editingImageItem}
+          onClose={() => setEditingImageItem(null)}
+          onSaveImage={(itemId, newImageUrl) => updateMenuItem(itemId, { image: newImageUrl })}
+        />
+      )}
     </div>
   );
 };

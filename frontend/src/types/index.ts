@@ -69,6 +69,13 @@ export interface ToppingOption {
   price: number;
 }
 
+export interface ComboItem {
+  id: string;
+  menuItemId?: string;
+  name: string;
+  quantity: number;
+}
+
 export interface MenuItem {
   id: string;
   categoryId: string;
@@ -83,6 +90,10 @@ export interface MenuItem {
   isBestSeller?: boolean;
   isNew?: boolean;
   discountPercent?: number;
+  allergens?: string[];
+  allergyNote?: string;
+  isCombo?: boolean;
+  comboItems?: ComboItem[];
 }
 
 export type OrderItemStatus = 'pending' | 'preparing' | 'ready' | 'served' | 'cancelled';

@@ -9,148 +9,469 @@ import { QuanLyVoucher } from './QuanLyVoucher';
 import { QuanLyNhanSu } from './QuanLyNhanSu';
 import { QuanLyKhachHang } from './QuanLyKhachHang';
 import { NhatKyHoatDong } from './NhatKyHoatDong';
+import { DanhSachDonHang } from '../staff/DanhSachDonHang';
+import { ThanhToanDonHangModal } from '../customer/ThanhToanDonHangModal';
+import { Order } from '../../types';
 import {
-  BarChart3,
+  LayoutDashboard,
+  ShoppingBag,
   Store,
   LayoutGrid,
   UtensilsCrossed,
-  Tag,
+  TicketPercent,
   Users,
-  Award,
+  UserCheck,
   FileText,
   LogOut,
-  MapPin,
   ChevronRight,
-  Shield,
+  ShieldCheck,
+  PanelLeftClose,
+  PanelLeftOpen,
 } from 'lucide-react';
+
+export type AdminTabKey =
+  | 'dashboard'
+  | 'orders'
+  | 'tables'
+  | 'menu'
+  | 'branches'
+  | 'vouchers'
+  | 'customers'
+  | 'staff'
+  | 'logs';
+
+interface NavGroup {
+  section: string;
+  items: {
+    key: AdminTabKey;
+    label: string;
+    subtitle: string;
+    icon: React.ReactNode;
+  }[];
+}
 
 export const GiaoDienQuanTri: React.FC = () => {
   const { currentUser, logout, activeBranchId } = useAuth();
   const { branches } = useRestaurant();
-  const [activeTab, setActiveTab] = useState<
-    'dashboard' | 'branches' | 'tables' | 'menu' | 'vouchers' | 'staff' | 'customers' | 'logs'
-  >('dashboard');
+  const [activeTab, setActiveTab] = useState<AdminTabKey>('dashboard');
+  const [collapsed, setCollapsed] = useState(false);
+  const [orderForPayment, setOrderForPayment] = useState<Order | null>(null);
 
   const currentBranch = branches.find(b => b.id === activeBranchId) || branches[0];
 
-  const menuItems = [
-    { key: 'dashboard', label: 'Tổng quan & Doanh thu', icon: <BarChart3 size={18} /> },
-    { key: 'branches', label: 'Quản lý Chi nhánh', icon: <Store size={18} /> },
-    { key: 'tables', label: 'Quản lý Bàn & Mã QR', icon: <LayoutGrid size={18} /> },
-    { key: 'menu', label: 'Thực đơn & Món ăn', icon: <UtensilsCrossed size={18} /> },
-    { key: 'vouchers', label: 'Mã ưu đãi & Voucher', icon: <Tag size={18} /> },
-    { key: 'staff', label: 'Nhân sự & Phân quyền', icon: <Users size={18} /> },
-    { key: 'customers', label: 'Khách hàng CRM & Đánh giá', icon: <Award size={18} /> },
-    { key: 'logs', label: 'Nhật ký hoạt động', icon: <FileText size={18} /> },
+  const navGroups: NavGroup[] = [
+    {
+      section: 'VẬN HÀNH & BÁN HÀNG',
+      items: [
+        {
+          key: 'dashboard',
+          label: 'Tổng quan hệ thống',
+          subtitle: 'Chỉ số, biểu đồ & cảnh báo',
+          icon: <LayoutDashboard size={17} />,
+        },
+        {
+          key: 'orders',
+          label: 'Quản lý đơn hàng',
+          subtitle: 'Tại bàn, phục vụ & thanh toán',
+          icon: <ShoppingBag size={17} />,
+        },
+        {
+          key: 'tables',
+          label: 'Quản lý bàn & Mã QR',
+          subtitle: 'Sơ đồ bàn, khu vực & in QR',
+          icon: <LayoutGrid size={17} />,
+        },
+      ],
+    },
+    {
+      section: 'SẢN PHẨM & CHI NHÁNH',
+      items: [
+        {
+          key: 'menu',
+          label: 'Thực đơn & Topping',
+          subtitle: 'Danh mục, giá & trạng thái món',
+          icon: <UtensilsCrossed size={17} />,
+        },
+        {
+          key: 'branches',
+          label: 'Chuỗi chi nhánh',
+          subtitle: 'Cơ sở, giờ mở cửa & hotline',
+          icon: <Store size={17} />,
+        },
+        {
+          key: 'vouchers',
+          label: 'Chương trình khuyến mãi',
+          subtitle: 'Giảm giá món, toàn menu & mã voucher',
+          icon: <TicketPercent size={17} />,
+        },
+      ],
+    },
+    {
+      section: 'BÁO CÁO & KHÁCH HÀNG',
+      items: [
+        {
+          key: 'customers',
+          label: 'Quản lý khách hàng',
+          subtitle: 'Hạng thẻ, điểm thưởng & đánh giá',
+          icon: <UserCheck size={17} />,
+        },
+        {
+          key: 'staff',
+          label: 'Nhân sự & Phân quyền',
+          subtitle: 'Tài khoản RBAC & phân công',
+          icon: <Users size={17} />,
+        },
+        {
+          key: 'logs',
+          label: 'Nhật ký hệ thống',
+          subtitle: 'Lịch sử hoạt động & kiểm toán',
+          icon: <FileText size={17} />,
+        },
+      ],
+    },
   ];
 
+  const userInitial = (currentUser?.name || 'T').trim().charAt(0).toUpperCase();
+
   return (
-    <div style={{ display: 'flex', minHeight: 'calc(100vh - var(--header-height))', background: '#faf7f2' }}>
-      {/* Sidebar màu xanh lá sẫm sang trọng như trong ảnh mẫu thiết kế */}
+    <div className="df-admin-layout">
+      {/* Sidebar phong cách HQ hiện đại với bộ màu ấm hiện tại (#FCF9EA, #97A87A, #A8BBA3, #DB9558) */}
       <aside
+        className="df-admin-sidebar"
         style={{
-          width: '260px',
-          background: '#133e2c',
-          color: '#ffffff',
-          display: 'flex',
-          flexDirection: 'column',
-          justifyContent: 'space-between',
-          flexShrink: 0,
-          boxShadow: '4px 0 16px rgba(0,0,0,0.06)',
-          zIndex: 30,
+          width: collapsed ? '82px' : '278px',
+          transition: 'width 0.2s ease',
         }}
       >
-        <div>
-          {/* Header Sidebar */}
-          <div style={{ padding: '20px', borderBottom: '1px solid rgba(255,255,255,0.1)' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0 }}>
+          {/* Header Sidebar: DINEFLOW HQ + Badge ADMIN */}
+          <div
+            className="df-admin-sidebar-header"
+            style={{
+              padding: collapsed ? '16px 12px' : '18px 18px 14px',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: collapsed ? 'center' : 'space-between',
+              gap: '10px',
+              borderBottom: '1px solid #FCF9EA',
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: '11px', minWidth: 0 }}>
               <div
                 style={{
-                  width: '32px',
-                  height: '32px',
-                  borderRadius: '8px',
-                  background: 'var(--primary)',
+                  width: '40px',
+                  height: '40px',
+                  borderRadius: '50%',
+                  background: 'linear-gradient(135deg, #DB9558 0%, #DB9558 100%)',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
                   color: '#ffffff',
+                  boxShadow: '0 4px 10px rgba(219, 149, 88, 0.28)',
+                  flexShrink: 0,
                 }}
               >
-                <Shield size={18} />
+                <UtensilsCrossed size={18} />
               </div>
-              <div>
-                <div style={{ fontWeight: 800, fontSize: '1rem', letterSpacing: '-0.02em' }}>
-                  DineFlow <span style={{ color: '#f59e0b', fontSize: '0.75rem' }}>Admin</span>
+
+              {!collapsed && (
+                <div style={{ minWidth: 0 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                    <span
+                      style={{
+                        fontWeight: 900,
+                        fontSize: '0.96rem',
+                        letterSpacing: '-0.01em',
+                        color: '#533416',
+                        whiteSpace: 'nowrap',
+                      }}
+                    >
+                      DINEFLOW HQ
+                    </span>
+                    <span
+                      style={{
+                        background: '#FCF9EA',
+                        color: '#DB9558',
+                        border: '1px solid #A8BBA3',
+                        fontSize: '0.62rem',
+                        fontWeight: 800,
+                        padding: '1px 7px',
+                        borderRadius: '999px',
+                        letterSpacing: '0.03em',
+                      }}
+                    >
+                      {currentUser?.role === 'manager' ? 'MANAGER' : 'ADMIN'}
+                    </span>
+                  </div>
+                  <div
+                    style={{
+                      fontSize: '0.67rem',
+                      fontWeight: 700,
+                      color: '#7b5b3c',
+                      letterSpacing: '0.05em',
+                      textTransform: 'uppercase',
+                      marginTop: '1px',
+                    }}
+                  >
+                    TỔNG QUẢN TRỊ CHUỖI
+                  </div>
                 </div>
-                <div style={{ fontSize: '0.72rem', opacity: 0.7 }}>Quản trị hệ thống F&B</div>
-              </div>
+              )}
             </div>
 
-            <div style={{ marginTop: '12px', background: 'rgba(255,255,255,0.08)', padding: '6px 10px', borderRadius: '6px', fontSize: '0.75rem', display: 'flex', alignItems: 'center', gap: '6px' }}>
-              <MapPin size={13} color="#f59e0b" />
-              <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                {currentBranch?.name.split(' (')[0]}
-              </span>
-            </div>
+            {!collapsed && (
+              <button
+                type="button"
+                onClick={() => setCollapsed(true)}
+                className="df-hide-sm"
+                style={{
+                  width: '28px',
+                  height: '28px',
+                  borderRadius: '7px',
+                  border: '1px solid #A8BBA3',
+                  background: '#FCF9EA',
+                  color: '#7b5b3c',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  flexShrink: 0,
+                }}
+                title="Thu gọn thanh bên"
+              >
+                <PanelLeftClose size={15} />
+              </button>
+            )}
           </div>
 
-          {/* Danh sách Menu Items */}
-          <nav style={{ padding: '12px 10px', display: 'flex', flexDirection: 'column', gap: '4px' }}>
-            {menuItems.map(item => {
-              const isActive = activeTab === item.key;
-              return (
-                <button
-                  key={item.key}
-                  onClick={() => setActiveTab(item.key as any)}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    width: '100%',
-                    padding: '10px 14px',
-                    borderRadius: '8px',
-                    fontSize: '0.86rem',
-                    fontWeight: isActive ? 800 : 500,
-                    color: isActive ? '#ffffff' : 'rgba(255,255,255,0.75)',
-                    background: isActive ? 'linear-gradient(135deg, #f97316, #ea580c)' : 'transparent',
-                    boxShadow: isActive ? '0 2px 8px rgba(249, 115, 22, 0.35)' : 'none',
-                    textAlign: 'left',
-                    transition: 'all 0.15s ease',
-                  }}
-                >
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                    {item.icon}
-                    <span>{item.label}</span>
+          {collapsed && (
+            <div style={{ display: 'flex', justifyContent: 'center', padding: '8px 0' }} className="df-hide-sm">
+              <button
+                type="button"
+                onClick={() => setCollapsed(false)}
+                style={{
+                  width: '30px',
+                  height: '30px',
+                  borderRadius: '7px',
+                  border: '1px solid #A8BBA3',
+                  background: '#FCF9EA',
+                  color: '#DB9558',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
+                title="Mở rộng thanh bên"
+              >
+                <PanelLeftOpen size={15} />
+              </button>
+            </div>
+          )}
+
+          {/* Danh sách điều hướng chia theo nhóm giống hình mẫu */}
+          <nav className="df-admin-nav" style={{ flex: 1, overflowY: 'auto' }}>
+            {navGroups.map(group => (
+              <div key={group.section} className="df-admin-nav-group">
+                {!collapsed && (
+                  <div className="df-admin-nav-section-title">
+                    {group.section}
                   </div>
-                  {isActive && <ChevronRight size={14} />}
-                </button>
-              );
-            })}
+                )}
+                <div className="df-admin-nav-group-items">
+                  {group.items.map(item => {
+                    const isActive = activeTab === item.key;
+                    return (
+                      <button
+                        key={item.key}
+                        type="button"
+                        onClick={() => setActiveTab(item.key)}
+                        className={`df-admin-nav-btn ${isActive ? 'active' : ''}`}
+                        title={`${item.label} — ${item.subtitle}`}
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: collapsed ? 'center' : 'space-between',
+                          gap: '10px',
+                          padding: collapsed ? '10px' : '10px 12px',
+                          borderRadius: '14px',
+                          textAlign: 'left',
+                          transition: 'all 0.18s ease',
+                          background: isActive
+                            ? 'linear-gradient(135deg, #DB9558 0%, #DB9558 100%)'
+                            : 'transparent',
+                          color: isActive ? '#ffffff' : '#533416',
+                          boxShadow: isActive ? '0 6px 16px rgba(219, 149, 88, 0.25)' : 'none',
+                        }}
+                      >
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '11px', minWidth: 0, flex: 1 }}>
+                          <div
+                            style={{
+                              width: '34px',
+                              height: '34px',
+                              borderRadius: '10px',
+                              background: isActive ? 'rgba(255, 246, 218, 0.22)' : '#FCF9EA',
+                              border: isActive ? '1px solid rgba(255, 246, 218, 0.35)' : '1px solid #FCF9EA',
+                              color: isActive ? '#ffffff' : '#DB9558',
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              flexShrink: 0,
+                            }}
+                          >
+                            {item.icon}
+                          </div>
+
+                          {!collapsed && (
+                            <div style={{ minWidth: 0, flex: 1 }}>
+                              <div
+                                style={{
+                                  fontWeight: isActive ? 800 : 700,
+                                  fontSize: '0.84rem',
+                                  color: isActive ? '#ffffff' : '#533416',
+                                  lineHeight: 1.25,
+                                  whiteSpace: 'nowrap',
+                                  overflow: 'hidden',
+                                  textOverflow: 'ellipsis',
+                                }}
+                              >
+                                {item.label}
+                              </div>
+                              <div
+                                className="df-admin-nav-subtitle"
+                                style={{
+                                  fontSize: '0.7rem',
+                                  color: isActive ? 'rgba(255, 246, 218, 0.92)' : '#7b5b3c',
+                                  marginTop: '2px',
+                                  whiteSpace: 'nowrap',
+                                  overflow: 'hidden',
+                                  textOverflow: 'ellipsis',
+                                }}
+                              >
+                                {item.subtitle}
+                              </div>
+                            </div>
+                          )}
+                        </div>
+
+                        {!collapsed && isActive && (
+                          <ChevronRight size={15} className="df-admin-chevron" style={{ flexShrink: 0, opacity: 0.9 }} />
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            ))}
           </nav>
         </div>
 
-        {/* User Info Footer */}
-        <div style={{ padding: '16px 20px', borderTop: '1px solid rgba(255,255,255,0.1)', background: 'rgba(0,0,0,0.15)' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <div>
-              <div style={{ fontWeight: 800, fontSize: '0.85rem' }}>{currentUser?.name || 'Quản trị viên'}</div>
-              <div style={{ fontSize: '0.72rem', color: '#f59e0b' }}>Toàn quyền hệ thống</div>
+        {/* User Info Card dưới đáy Sidebar giống hình mẫu */}
+        <div
+          className="df-admin-sidebar-footer"
+          style={{
+            padding: '12px',
+            borderTop: '1px solid #FCF9EA',
+            background: '#ffffff',
+          }}
+        >
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: collapsed ? 'center' : 'space-between',
+              gap: '10px',
+              padding: collapsed ? '8px' : '10px 12px',
+              borderRadius: '14px',
+              background: '#FCF9EA',
+              border: '1px solid #A8BBA3',
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
+              <div
+                style={{
+                  width: '34px',
+                  height: '34px',
+                  borderRadius: '50%',
+                  background: '#FCF9EA',
+                  border: '1px solid #A8BBA3',
+                  color: '#DB9558',
+                  fontWeight: 800,
+                  fontSize: '0.85rem',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  flexShrink: 0,
+                }}
+              >
+                {userInitial}
+              </div>
+
+              {!collapsed && (
+                <div style={{ minWidth: 0 }}>
+                  <div
+                    style={{
+                      fontWeight: 800,
+                      fontSize: '0.8rem',
+                      color: '#533416',
+                      whiteSpace: 'nowrap',
+                      overflow: 'hidden',
+                      textOverflow: 'ellipsis',
+                    }}
+                  >
+                    {currentUser?.name?.split(' (')[0] || 'Tổng Quản Trị Hệ Thống'}
+                  </div>
+                  <div
+                    style={{
+                      fontSize: '0.68rem',
+                      fontWeight: 700,
+                      color: '#164e63',
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '4px',
+                      marginTop: '1px',
+                    }}
+                  >
+                    <ShieldCheck size={12} color="#DB9558" />
+                    <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                      {currentUser?.role === 'manager'
+                        ? currentBranch?.name.split(' (')[0]
+                        : 'Toàn Hệ Thống'}
+                    </span>
+                  </div>
+                </div>
+              )}
             </div>
-            <button
-              onClick={logout}
-              style={{ color: 'rgba(255,255,255,0.7)', padding: '6px' }}
-              title="Đăng xuất"
-            >
-              <LogOut size={16} />
-            </button>
+
+            {!collapsed && (
+              <button
+                type="button"
+                onClick={logout}
+                style={{
+                  color: '#7b5b3c',
+                  padding: '6px',
+                  borderRadius: '8px',
+                  flexShrink: 0,
+                }}
+                title="Đăng xuất"
+              >
+                <LogOut size={15} />
+              </button>
+            )}
           </div>
         </div>
       </aside>
 
       {/* Main Content Body */}
-      <main style={{ flex: 1, padding: '28px', overflowY: 'auto' }}>
-        <div className="container" style={{ maxWidth: '1100px', margin: 0, padding: 0 }}>
-          {activeTab === 'dashboard' && <BaoCaoDoanhThu />}
+      <main className="df-admin-main">
+        <div className="container" style={{ maxWidth: '1220px', margin: '0 auto', padding: 0 }}>
+          {activeTab === 'dashboard' && (
+            <BaoCaoDoanhThu
+              onNavigateTab={(tab) => setActiveTab(tab)}
+            />
+          )}
+          {activeTab === 'orders' && (
+            <DanhSachDonHang
+              onOpenPayment={(ord) => setOrderForPayment(ord)}
+            />
+          )}
           {activeTab === 'branches' && <QuanLyChiNhanh />}
           {activeTab === 'tables' && <QuanLyBanVaMaQR />}
           {activeTab === 'menu' && <QuanLyMonAn />}
@@ -159,6 +480,14 @@ export const GiaoDienQuanTri: React.FC = () => {
           {activeTab === 'customers' && <QuanLyKhachHang />}
           {activeTab === 'logs' && <NhatKyHoatDong />}
         </div>
+
+        {orderForPayment && (
+          <ThanhToanDonHangModal
+            isOpen={!!orderForPayment}
+            onClose={() => setOrderForPayment(null)}
+            order={orderForPayment}
+          />
+        )}
       </main>
     </div>
   );

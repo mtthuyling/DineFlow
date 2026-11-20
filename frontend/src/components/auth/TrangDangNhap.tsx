@@ -2,7 +2,7 @@ import { useState } from 'react';
 import {
   ArrowLeft, ArrowRight, Check, ChefHat, Eye, EyeOff, Heart,
   LayoutGrid, LoaderCircle, LockKeyhole, Mail, ShieldCheck,
-  Sparkles, Store, Utensils, Users, UserPlus,
+  Store, Utensils, Users, UserPlus,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { isFirebaseConfigured } from '../../lib/firebase';
@@ -160,13 +160,6 @@ export function TrangDangNhap() {
           <span className="auth-eyebrow"><span /> MỖI BỮA ĂN, MỘT KẾT NỐI</span>
           <h1>Trọn vị ngon.<br /><em>Mượt từng trải nghiệm.</em></h1>
           <p>Từ lựa chọn món yêu thích đến căn bếp rộn ràng.<br className="auth-desktop-break" /> DineFlow kết nối mọi khoảnh khắc tại nhà hàng.</p>
-          <div className="auth-illustration" aria-hidden="true">
-            <div className="auth-orbit auth-orbit-one" /><div className="auth-orbit auth-orbit-two" />
-            <div className="auth-plate"><div className="auth-plate-inner"><Utensils size={54} strokeWidth={1.3} /><span>made with love</span><Heart size={14} fill="currentColor" /></div></div>
-            <div className="auth-ticket"><span className="auth-ticket-icon"><ChefHat size={22} /></span><div><strong>Bàn ăn · Đơn mới</strong><small>Sẵn sàng cho một bữa ngon</small></div><span className="auth-ticket-dot" /></div>
-            <div className="auth-mini-note"><span><Check size={15} /></span> Chạm nhẹ, gọi món ngay</div>
-            <Sparkles className="auth-sparkle" size={28} />
-          </div>
           <div className="auth-story-tags"><span><Utensils size={14} /> Gọi món dễ dàng</span><span><ChefHat size={14} /> Phối hợp nhịp nhàng</span></div>
         </div>
         <p className="auth-story-footer">Đặt trải nghiệm của bạn vào trung tâm.</p>
@@ -208,7 +201,7 @@ export function TrangDangNhap() {
                   </button>
                 ))}
               </div>
-              {!role && <p className="auth-role-hint"><LockKeyhole size={15} /> Chọn vai trò để đăng nhập vào không gian làm việc.</p>}
+              {!role && <p className="auth-role-hint"><LockKeyhole size={15} /> Chọn vai trò để mở phần đăng nhập.</p>}
             </div>
           )}
 
@@ -249,8 +242,7 @@ export function TrangDangNhap() {
 
               {(error || (!isRegister && authError)) && <p className="auth-error" role="alert">{error || authError}</p>}
               {notice && <p className="auth-notice" role="status">{notice}</p>}
-              {!isFirebaseConfigured && <p className="auth-notice" role="status">Firebase chưa được cấu hình. Bạn vẫn có thể xem thực đơn ở mục Khách hàng.</p>}
-              <button type="submit" className="auth-primary" disabled={busy || !isFirebaseConfigured}>
+              <button type="submit" className="auth-primary" disabled={busy || (isRegister && !isFirebaseConfigured)}>
                 {busy ? <><LoaderCircle className="auth-spinner" size={18} /> Đang xử lý…</> : isRegister ? <><UserPlus size={18} /> Tạo tài khoản</> : <>Đăng nhập {selectedLabel} <ArrowRight size={18} /></>}
               </button>
 
@@ -264,9 +256,9 @@ export function TrangDangNhap() {
               )}
 
               {audience === 'customer' && (
-                <div style={{ textAlign: 'center', marginTop: 18, fontSize: 13, color: '#65705f' }}>
+                <div style={{ textAlign: 'center', marginTop: 18, fontSize: 13, color: '#7b5b3c' }}>
                   {isRegister ? 'Đã có tài khoản?' : 'Chưa có tài khoản?'}{' '}
-                  <button type="button" disabled={busy} onClick={() => openMemberForm(!isRegister)} style={{ color: '#255840', fontWeight: 750, textDecoration: 'underline', textUnderlineOffset: 3 }}>
+                  <button type="button" disabled={busy} onClick={() => openMemberForm(!isRegister)} style={{ color: '#DB9558', fontWeight: 750, textDecoration: 'underline', textUnderlineOffset: 3 }}>
                     {isRegister ? 'Đăng nhập' : 'Đăng ký ngay'}
                   </button>
                 </div>
