@@ -10,6 +10,7 @@ import { GoiPhucVuModal } from './GoiPhucVuModal';
 import { ThanhToanDonHangModal } from './ThanhToanDonHangModal';
 import { DanhGiaDichVuModal } from './DanhGiaDichVuModal';
 import { HoiVienModal } from './HoiVienModal';
+import { TroLyAmThucAI } from './TroLyAmThucAI';
 import { ChinhSuaAnhMonModal } from '../common/ChinhSuaAnhMonModal';
 import { MenuItem, OrderItem } from '../../types';
 import { formatVND, formatSTT } from '../../utils/dinhDang';
@@ -231,6 +232,29 @@ export const GiaoDienKhachHang: React.FC = () => {
             onSearchChange={setSearchQuery}
             priceFilter={priceFilter}
             onPriceFilterChange={setPriceFilter}
+          />
+
+          {/* Trợ lý Ẩm thực AI gợi ý món ăn (Chỉ xuất hiện ở giao diện Khách hàng) */}
+          <TroLyAmThucAI
+            menuItems={menuItems}
+            cartItems={cartItems}
+            tableName={currentTable.name}
+            customerName={currentMember?.name}
+            onSelectItem={setSelectedItemForDetail}
+            onQuickAddToCart={(item, quantity, note) =>
+              handleAddToCart({
+                menuItemId: item.id,
+                name: item.name,
+                price: item.price,
+                quantity,
+                selectedSize: item.sizes[0],
+                selectedToppings: [],
+                removedIngredients: [],
+                note: note || '',
+              })
+            }
+            onOpenCart={() => setIsCartOpen(true)}
+            onCallStaff={() => setIsCallStaffOpen(true)}
           />
 
           {/* Lưới món ăn */}
