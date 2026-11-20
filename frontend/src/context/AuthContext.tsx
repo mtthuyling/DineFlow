@@ -113,14 +113,32 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
     return 'customer';
   });
-  const [activeBranchId, updateBranchId] = useState(() => localStorage.getItem('dineflow_active_branch') || 'b-q1');
-  const [loading, setLoading] = useState(isFirebaseConfigured && !sessionStorage.getItem('dineflow_demo_user'));
+  const [activeBranchId, updateBranchId] = useState(() => {
+    const params = new URLSearchParams(window.location.search);
+    const qrBranch = params.get('branch');
+    if (qrBranch && qrBranch.trim()) {
+      localStorage.setItem('dineflow_active_branch', qrBranch.trim());
+      return qrBranch.trim();
+    }
+    return localStorage.getItem('dineflow_active_branch') || 'b-q1';
+  });
+  const [loading, setLoading] = useState(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('table')) return false;
+    return isFirebaseConfigured && !sessionStorage.getItem('dineflow_demo_user');
+  });
   const [authError, setAuthError] = useState('');
-  const [isLoginPage, setIsLoginPage] = useState(
-    () =>
+  const [isLoginPage, setIsLoginPage] = useState(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('table')) {
+      sessionStorage.setItem('dineflow_guest', 'true');
+      return false;
+    }
+    return (
       window.location.pathname === '/login' ||
-      (sessionStorage.getItem('dineflow_guest') !== 'true' && !sessionStorage.getItem('dineflow_demo_user')),
-  );
+      (sessionStorage.getItem('dineflow_guest') !== 'true' && !sessionStorage.getItem('dineflow_demo_user'))
+    );
+  });
   const [loginAudience, setLoginAudience] = useState<'customer' | 'restaurant'>('customer');
   const signingIn = useRef(false);
   const generation = useRef(0);

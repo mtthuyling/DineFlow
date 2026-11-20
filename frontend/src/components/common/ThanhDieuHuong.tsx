@@ -30,7 +30,7 @@ export const ThanhDieuHuong: React.FC<ThanhDieuHuongProps> = ({ onOpenCallInbox 
     logout,
     openLogin,
   } = useAuth();
-  const { branches, staffCalls, tables, activeTableId, setActiveTableId } = useRestaurant();
+  const { branches, staffCalls, tables, activeTableId, setActiveTableId, lastSyncedAt, syncIntervalSeconds, syncNow } = useRestaurant();
   const [showBranchMenu, setShowBranchMenu] = useState(false);
   const [showTableMenu, setShowTableMenu] = useState(false);
 
@@ -261,8 +261,41 @@ export const ThanhDieuHuong: React.FC<ThanhDieuHuongProps> = ({ onOpenCallInbox 
           </div>
         )}
 
-        {/* Hành động bên phải: Chuông + Hồ sơ */}
+        {/* Hành động bên phải: Trạng thái Realtime 8s + Chuông + Hồ sơ */}
         <div className="df-header-right">
+          {/* Badge đồng bộ Realtime 8s cho toàn bộ các role */}
+          <button
+            type="button"
+            onClick={syncNow}
+            className="df-hide-sm"
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '6px',
+              padding: '5px 10px',
+              borderRadius: '999px',
+              background: '#BFE7EA',
+              border: '1px solid #9ad7dc',
+              color: '#164e63',
+              fontSize: '0.72rem',
+              fontWeight: 700,
+              whiteSpace: 'nowrap',
+            }}
+            title={`Tự động đồng bộ Realtime mỗi ${syncIntervalSeconds} giây (Cập nhật gần nhất: ${new Date(lastSyncedAt).toLocaleTimeString('vi-VN')}). Bấm để đồng bộ ngay!`}
+          >
+            <span
+              className="pulse-animation"
+              style={{
+                width: '7px',
+                height: '7px',
+                borderRadius: '50%',
+                background: '#0d9488',
+                display: 'inline-block',
+              }}
+            />
+            <span>Realtime {syncIntervalSeconds}s</span>
+          </button>
+
           {/* Chuông gọi phục vụ */}
           {currentRole !== 'customer' && (
             <button

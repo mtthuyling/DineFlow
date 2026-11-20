@@ -197,7 +197,7 @@ export const GiaoDienKhachHang: React.FC = () => {
                 <span>{currentMember ? `${currentMember.name} (${currentMember.points}đ)` : 'Thành viên'}</span>
               </button>
 
-              {activeOrder && (
+              {currentMember && activeOrder && (
                 <button
                   onClick={() => setViewMode(viewMode === 'menu' ? 'tracking' : 'menu')}
                   className="btn btn-primary btn-sm"
@@ -259,8 +259,8 @@ export const GiaoDienKhachHang: React.FC = () => {
 
           {/* Lưới món ăn */}
           <div className="container" style={{ marginTop: '20px' }}>
-            {/* Banner nếu bàn đã có order đang chuẩn bị */}
-            {activeOrder && (
+            {/* Banner nếu bàn đã có order đang chuẩn bị (Chỉ hiển thị khi khách đã đăng nhập thành viên) */}
+            {currentMember && activeOrder && (
               <div
                 onClick={() => setViewMode('tracking')}
                 style={{
@@ -322,8 +322,8 @@ export const GiaoDienKhachHang: React.FC = () => {
               <div
                 style={{
                   display: 'grid',
-                  gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))',
-                  gap: '16px',
+                  gridTemplateColumns: 'repeat(auto-fill, minmax(242px, 1fr))',
+                  gap: '18px',
                 }}
               >
                 {filteredMenuItems.map(item => (

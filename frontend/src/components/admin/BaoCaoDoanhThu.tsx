@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { useRestaurant } from '../../context/RestaurantContext';
 import { formatVND } from '../../utils/dinhDang';
 import type { AdminTabKey } from './GiaoDienQuanTri';
@@ -12,6 +12,7 @@ import {
   Coffee,
   ArrowRight,
   Store,
+  RotateCcw,
 } from 'lucide-react';
 
 interface BaoCaoDoanhThuProps {
@@ -19,61 +20,113 @@ interface BaoCaoDoanhThuProps {
 }
 
 export const BaoCaoDoanhThu: React.FC<BaoCaoDoanhThuProps> = ({ onNavigateTab }) => {
-  const { orders, branches, tables } = useRestaurant();
+  const { orders, branches, tables, syncNow, syncIntervalSeconds, resetRealtimeData } = useRestaurant();
   const [refreshTick, setRefreshTick] = useState(0);
 
-  // Tính toán chỉ số thực tế kết hợp dữ liệu vận hành
-  const paidOrders = orders.filter(o => o.paymentStatus === 'paid' || o.status === 'paid');
-  const activeOrders = orders.filter(o => o.status !== 'paid' && o.status !== 'cancelled');
-  const cancelledOrders = orders.filter(o => o.status === 'cancelled');
+  // Tính toán 100% chỉ số REALTIME thực tế từ các đơn hàng hiện có (không cộng số liệu giả lập cũ)
+  const paidOrders = useMemo(
+    () => orders.filter(o => o.paymentStatus === 'paid' || o.status === 'paid'),
+    [orders]
+  );
+  const activeOrders = useMemo(
+    () => orders.filter(o => o.status !== 'paid' && o.status !== 'cancelled'),
+    [orders]
+  );
+  const cancelledOrders = useMemo(
+    () => orders.filter(o => o.status === 'cancelled'),
+    [orders]
+  );
 
-  const actualRevenue = paidOrders.reduce((sum, o) => sum + o.total, 924600);
-  const totalDiscount = orders.reduce((sum, o) => sum + (o.discountAmount || 0), 99400);
-  const completedCount = paidOrders.length + 13;
+  const actualRevenue = paidOrders.reduce((sum, o) => sum + o.total, 0);
+  const totalDiscount = orders
+    .filter(o => o.status !== 'cancelled')
+    .reduce((sum, o) => sum + (o.discountAmount || 0), 0);
+  const completedCount = paidOrders.length;
   const activeServingCount = activeOrders.length;
-  const aov = Math.round(actualRevenue / Math.max(1, completedCount));
-  const cancelledCount = cancelledOrders.length + 4;
+  const aov = completedCount > 0 ? Math.round(actualRevenue / completedCount) : 0;
+  const cancelledCount = cancelledOrders.length;
   const cancelledDamage = cancelledOrders.reduce((sum, o) => sum + o.total, 0);
 
-  // Dữ liệu Xu hướng doanh thu theo ngày (Biểu đồ đường & cột mượt)
-  const dailyTrend = [
-    { date: '11-16', value: 620000, label: '620k' },
-    { date: '11-17', value: 780000, label: '780k' },
-    { date: '11-18', value: 710000, label: '710k' },
-    { date: '11-19', value: 890000, label: '890k' },
-    { date: '11-20', value: 845000, label: '845k' },
-    { date: '11-21', value: actualRevenue, label: `${Math.round(actualRevenue / 1000)}k` },
-  ];
-  const maxTrendValue = Math.max(...dailyTrend.map(d => d.value), 1000000);
+  // Xu hướng doanh thu thực tế 6 ngày gần nhất (tính từ paidOrders)
+  const dailyTrend = useMemo(() => {
+    const days: { key: string; date: string; value: number; label: string }[] = [];
+    const today = new Date();
+    for (let i = 5; i >= 0; i--) {
+      const d = new Date(today);
+      d.setDate(today.getDate() - i);
+      const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      const labelDate = `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`;
+      const rev = paidOrders
+        .filter(o => {
+          const od = new Date(o.completedAt || o.updatedAt || o.createdAt);
+          const ok = `${od.getFullYear()}-${String(od.getMonth() + 1).padStart(2, '0')}-${String(od.getDate()).padStart(2, '0')}`;
+          return ok === key;
+        })
+        .reduce((sum, o) => sum + o.total, 0);
+      days.push({
+        key,
+        date: labelDate,
+        value: rev,
+        label: rev >= 1000 ? `${Math.round(rev / 1000)}k` : `${rev}đ`,
+      });
+    }
+    return days;
+  }, [paidOrders]);
 
-  // Top 5 Món bán chạy
-  const topSelling = [
-    { name: 'Phở Bò Wagyu Thượng Hạng', count: 5, unit: 'tô', revenue: 475000 },
-    { name: 'Bít Tết Thăn Ngoại Bò Úc', count: 3, unit: 'phần', revenue: 567000 },
-    { name: 'Trà Đào Cam Sả Tươi Mát', count: 4, unit: 'ly', revenue: 180000 },
-    { name: 'Gỏi Cuốn Tôm Thịt Sốt Bơ Đậu', count: 2, unit: 'phần', revenue: 110000 },
-    { name: 'Bánh Tiramisu Cà Phê Ý', count: 2, unit: 'phần', revenue: 130000 },
-  ];
+  const maxTrendValue = Math.max(...dailyTrend.map(d => d.value), 100000);
 
-  // So sánh doanh thu giữa các chi nhánh
-  const branchComparison = branches.map((b, idx) => {
-    const branchOrders = orders.filter(o => o.branchId === b.id && o.status !== 'cancelled');
-    const branchTables = tables.filter(t => t.branchId === b.id);
-    const activeTablesCount = branchTables.filter(t => t.status !== 'available' && t.status !== 'maintenance').length;
-    const baseRev = idx === 0 ? 524600 : idx === 1 ? 260000 : 140000;
-    const liveRev = branchOrders.reduce((s, o) => s + o.total, baseRev);
-    return {
-      id: b.id,
-      name: b.name,
-      ordersCount: branchOrders.length + (idx === 0 ? 7 : idx === 1 ? 4 : 2),
-      revenue: liveRev,
-      tablesActive: `${activeTablesCount}/${branchTables.length || 10}`,
-    };
-  });
+  // Top 5 Món bán chạy tính trực tiếp từ tất cả đơn hàng hợp lệ (không bị hủy)
+  const topSelling = useMemo(() => {
+    const map = new Map<string, { name: string; count: number; revenue: number }>();
+    orders
+      .filter(o => o.status !== 'cancelled')
+      .forEach(order => {
+        order.items.forEach(item => {
+          const existing = map.get(item.name);
+          if (existing) {
+            existing.count += item.quantity;
+            existing.revenue += item.price * item.quantity;
+          } else {
+            map.set(item.name, {
+              name: item.name,
+              count: item.quantity,
+              revenue: item.price * item.quantity,
+            });
+          }
+        });
+      });
+    return Array.from(map.values())
+      .sort((a, b) => b.count - a.count || b.revenue - a.revenue)
+      .slice(0, 5);
+  }, [orders]);
+
+  // So sánh doanh thu thực tế giữa các chi nhánh
+  const branchComparison = useMemo(() => {
+    return branches.map(b => {
+      const branchPaid = paidOrders.filter(o => o.branchId === b.id);
+      const branchTables = tables.filter(t => t.branchId === b.id);
+      const activeTablesCount = branchTables.filter(t => t.status !== 'available' && t.status !== 'maintenance').length;
+      const liveRev = branchPaid.reduce((s, o) => s + o.total, 0);
+      return {
+        id: b.id,
+        name: b.name,
+        ordersCount: branchPaid.length,
+        revenue: liveRev,
+        tablesActive: `${activeTablesCount}/${branchTables.length}`,
+      };
+    });
+  }, [branches, paidOrders, tables]);
+
+  const handleResetAll = () => {
+    if (window.confirm('Bạn có chắc muốn reset toàn bộ đơn hàng, doanh thu và trạng thái bàn về 0 để bắt đầu dữ liệu mới từ bây giờ không?')) {
+      resetRealtimeData();
+      setRefreshTick(t => t + 1);
+    }
+  };
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }} data-tick={refreshTick}>
-      {/* Header: TỔNG QUAN HỆ THỐNG MVP + Dashboard Chỉ Số Kinh Doanh + 3 Nút Pill bên phải */}
+      {/* Header: TỔNG QUAN HỆ THỐNG MVP + Dashboard Chỉ Số Kinh Doanh + Nút hành động */}
       <div
         style={{
           display: 'flex',
@@ -106,7 +159,7 @@ export const BaoCaoDoanhThu: React.FC<BaoCaoDoanhThuProps> = ({ onNavigateTab })
                 display: 'inline-block',
               }}
             />
-            <span>TỔNG QUAN HỆ THỐNG MVP</span>
+            <span>TỔNG QUAN HỆ THỐNG REALTIME</span>
           </div>
           <h1
             style={{
@@ -120,12 +173,12 @@ export const BaoCaoDoanhThu: React.FC<BaoCaoDoanhThuProps> = ({ onNavigateTab })
             Dashboard Chỉ Số Kinh Doanh
           </h1>
           <p style={{ fontSize: '0.84rem', color: '#8c624c', margin: '4px 0 0 0' }}>
-            Doanh thu thực tế, hiệu quả chi nhánh và top sản phẩm được yêu thích nhất
+            Dữ liệu doanh thu thực tế, hiệu quả chi nhánh và top sản phẩm cập nhật trực tiếp từ các đơn hàng mới
           </p>
         </div>
 
-        {/* 3 Nút hành động góc phải giống hình mẫu */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+        {/* Các nút hành động góc phải */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
           <span
             style={{
               display: 'inline-flex',
@@ -150,12 +203,15 @@ export const BaoCaoDoanhThu: React.FC<BaoCaoDoanhThuProps> = ({ onNavigateTab })
                 display: 'inline-block',
               }}
             />
-            <span>Realtime tự động (10s)</span>
+            <span>Realtime tự động ({syncIntervalSeconds}s)</span>
           </span>
 
           <button
             type="button"
-            onClick={() => setRefreshTick(t => t + 1)}
+            onClick={() => {
+              syncNow();
+              setRefreshTick(t => t + 1);
+            }}
             style={{
               display: 'inline-flex',
               alignItems: 'center',
@@ -172,6 +228,27 @@ export const BaoCaoDoanhThu: React.FC<BaoCaoDoanhThuProps> = ({ onNavigateTab })
           >
             <RefreshCw size={13} />
             <span>Làm mới</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={handleResetAll}
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '6px',
+              padding: '7px 14px',
+              borderRadius: '999px',
+              background: '#fff5eb',
+              border: '1px solid #f2c79e',
+              color: '#D46743',
+              fontSize: '0.78rem',
+              fontWeight: 700,
+            }}
+            title="Xóa sạch đơn hàng & doanh thu cũ để bắt đầu mới từ 0"
+          >
+            <RotateCcw size={13} />
+            <span>Reset dữ liệu</span>
           </button>
 
           <button
@@ -196,7 +273,7 @@ export const BaoCaoDoanhThu: React.FC<BaoCaoDoanhThuProps> = ({ onNavigateTab })
         </div>
       </div>
 
-      {/* 4 Thẻ KPI bo tròn giống hình mẫu */}
+      {/* 4 Thẻ KPI bo tròn — 100% số liệu thực tế */}
       <div
         style={{
           display: 'grid',
@@ -204,7 +281,7 @@ export const BaoCaoDoanhThu: React.FC<BaoCaoDoanhThuProps> = ({ onNavigateTab })
           gap: '16px',
         }}
       >
-        {/* KPI 1: DOANH THU THỰC (30 NGÀY) */}
+        {/* KPI 1: DOANH THU THỰC */}
         <div
           style={{
             background: '#ffffff',
@@ -216,7 +293,7 @@ export const BaoCaoDoanhThu: React.FC<BaoCaoDoanhThuProps> = ({ onNavigateTab })
         >
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <span style={{ fontSize: '0.74rem', fontWeight: 800, color: '#8c624c', letterSpacing: '0.03em' }}>
-              DOANH THU THỰC (30 NGÀY)
+              DOANH THU THỰC
             </span>
             <div
               style={{
@@ -233,11 +310,11 @@ export const BaoCaoDoanhThu: React.FC<BaoCaoDoanhThuProps> = ({ onNavigateTab })
               <DollarSign size={17} />
             </div>
           </div>
-          <div style={{ fontFamily: 'var(--font-mono)', fontSize: '1.65rem', fontWeight: 800, color: '#3d1e12', margin: '10px 0 8px 0', letterSpacing: '-0.03em' }}>
+          <div style={{ fontFamily: 'var(--font-sans)', fontSize: '1.65rem', fontWeight: 900, color: '#3d1e12', margin: '10px 0 8px 0' }}>
             {formatVND(actualRevenue)}
           </div>
           <div style={{ fontSize: '0.76rem', color: '#8c624c' }}>
-            Chiết khấu ưu đãi: <strong style={{ fontFamily: 'var(--font-mono)', color: '#D46743' }}>-{formatVND(totalDiscount)}</strong>
+            Chiết khấu ưu đãi: <strong style={{ color: '#D46743' }}>-{formatVND(totalDiscount)}</strong>
           </div>
         </div>
 
@@ -270,11 +347,11 @@ export const BaoCaoDoanhThu: React.FC<BaoCaoDoanhThuProps> = ({ onNavigateTab })
               <ShoppingBag size={17} />
             </div>
           </div>
-          <div style={{ fontFamily: 'var(--font-mono)', fontSize: '1.65rem', fontWeight: 800, color: '#3d1e12', margin: '10px 0 8px 0', letterSpacing: '-0.03em' }}>
-            {completedCount} <span style={{ fontFamily: 'var(--font-sans)', fontSize: '0.92rem', fontWeight: 700, color: '#8c624c' }}>đơn</span>
+          <div style={{ fontFamily: 'var(--font-sans)', fontSize: '1.65rem', fontWeight: 900, color: '#3d1e12', margin: '10px 0 8px 0' }}>
+            {completedCount} <span style={{ fontSize: '0.92rem', fontWeight: 700, color: '#8c624c' }}>đơn</span>
           </div>
           <div style={{ fontSize: '0.76rem', color: '#8c624c' }}>
-            Đang phục vụ: <strong style={{ fontFamily: 'var(--font-mono)', color: '#D46743' }}>{activeServingCount} đơn</strong>
+            Đang phục vụ: <strong style={{ color: '#D46743' }}>{activeServingCount} đơn</strong>
           </div>
         </div>
 
@@ -308,11 +385,11 @@ export const BaoCaoDoanhThu: React.FC<BaoCaoDoanhThuProps> = ({ onNavigateTab })
               <TrendingUp size={17} />
             </div>
           </div>
-          <div style={{ fontFamily: 'var(--font-mono)', fontSize: '1.65rem', fontWeight: 800, color: '#3d1e12', margin: '10px 0 8px 0', letterSpacing: '-0.03em' }}>
+          <div style={{ fontFamily: 'var(--font-sans)', fontSize: '1.65rem', fontWeight: 900, color: '#3d1e12', margin: '10px 0 8px 0' }}>
             {formatVND(aov)}
           </div>
           <div style={{ fontSize: '0.76rem', color: '#8c624c' }}>
-            Tính trên toàn bộ đơn thành công
+            Tính trên toàn bộ đơn đã thanh toán
           </div>
         </div>
 
@@ -345,11 +422,11 @@ export const BaoCaoDoanhThu: React.FC<BaoCaoDoanhThuProps> = ({ onNavigateTab })
               <AlertTriangle size={17} />
             </div>
           </div>
-          <div style={{ fontFamily: 'var(--font-mono)', fontSize: '1.65rem', fontWeight: 800, color: '#3d1e12', margin: '10px 0 8px 0', letterSpacing: '-0.03em' }}>
-            {cancelledCount} <span style={{ fontFamily: 'var(--font-sans)', fontSize: '0.92rem', fontWeight: 700, color: '#8c624c' }}>đơn</span>
+          <div style={{ fontFamily: 'var(--font-sans)', fontSize: '1.65rem', fontWeight: 900, color: '#3d1e12', margin: '10px 0 8px 0' }}>
+            {cancelledCount} <span style={{ fontSize: '0.92rem', fontWeight: 700, color: '#8c624c' }}>đơn</span>
           </div>
           <div style={{ fontSize: '0.76rem', color: '#dc2626', fontWeight: 700 }}>
-            Thiệt hại: <span style={{ fontFamily: 'var(--font-mono)' }}>{formatVND(cancelledDamage)}</span>
+            Thiệt hại: {formatVND(cancelledDamage)}
           </div>
         </div>
       </div>
@@ -375,7 +452,7 @@ export const BaoCaoDoanhThu: React.FC<BaoCaoDoanhThuProps> = ({ onNavigateTab })
                 Xu Hướng Doanh Thu Theo Ngày
               </h3>
               <p style={{ fontSize: '0.78rem', color: '#8c624c', margin: '3px 0 0 0' }}>
-                Doanh thu thực nhận sau khi trừ khuyến mãi
+                Doanh thu thực nhận sau khi trừ khuyến mãi (tự động cập nhật khi thanh toán đơn mới)
               </p>
             </div>
             <span
@@ -393,7 +470,6 @@ export const BaoCaoDoanhThu: React.FC<BaoCaoDoanhThuProps> = ({ onNavigateTab })
             </span>
           </div>
 
-          {/* Biểu đồ cột & điểm xu hướng theo ngày */}
           <div
             style={{
               height: '240px',
@@ -407,11 +483,11 @@ export const BaoCaoDoanhThu: React.FC<BaoCaoDoanhThuProps> = ({ onNavigateTab })
             }}
           >
             {dailyTrend.map((d, idx) => {
-              const heightPct = Math.max(18, Math.round((d.value / maxTrendValue) * 100));
+              const heightPct = d.value > 0 ? Math.max(16, Math.round((d.value / maxTrendValue) * 100)) : 4;
               const isToday = idx === dailyTrend.length - 1;
               return (
                 <div
-                  key={d.date}
+                  key={d.key}
                   style={{
                     flex: 1,
                     height: '100%',
@@ -426,9 +502,9 @@ export const BaoCaoDoanhThu: React.FC<BaoCaoDoanhThuProps> = ({ onNavigateTab })
                     style={{
                       fontSize: '0.72rem',
                       fontWeight: 800,
-                      color: isToday ? '#D46743' : '#8c624c',
-                      background: isToday ? '#FFEAD3' : 'transparent',
-                      padding: isToday ? '2px 7px' : '0',
+                      color: isToday && d.value > 0 ? '#D46743' : '#9c7a65',
+                      background: isToday && d.value > 0 ? '#FFEAD3' : 'transparent',
+                      padding: isToday && d.value > 0 ? '2px 7px' : '0',
                       borderRadius: '999px',
                     }}
                   >
@@ -440,11 +516,13 @@ export const BaoCaoDoanhThu: React.FC<BaoCaoDoanhThuProps> = ({ onNavigateTab })
                       maxWidth: '42px',
                       height: `${heightPct}%`,
                       borderRadius: '10px 10px 4px 4px',
-                      background: isToday
-                        ? 'linear-gradient(180deg, #D46743 0%, #E89B5B 100%)'
-                        : 'linear-gradient(180deg, #FFEAD3 0%, rgba(232, 155, 91, 0.35) 100%)',
-                      border: isToday ? '1px solid #D46743' : '1px solid #f2c79e',
-                      boxShadow: isToday ? '0 6px 14px rgba(212, 103, 67, 0.25)' : 'none',
+                      background:
+                        d.value === 0
+                          ? '#f8ebd9'
+                          : isToday
+                          ? 'linear-gradient(180deg, #D46743 0%, #E89B5B 100%)'
+                          : 'linear-gradient(180deg, #FFEAD3 0%, rgba(232, 155, 91, 0.35) 100%)',
+                      border: d.value === 0 ? '1px solid #f2d2b3' : isToday ? '1px solid #D46743' : '1px solid #f2c79e',
                       transition: 'height 0.35s ease',
                     }}
                   />
@@ -458,7 +536,6 @@ export const BaoCaoDoanhThu: React.FC<BaoCaoDoanhThuProps> = ({ onNavigateTab })
               display: 'flex',
               justifyContent: 'space-around',
               paddingTop: '10px',
-              fontFamily: 'var(--font-mono)',
               fontSize: '0.74rem',
               fontWeight: 700,
               color: '#8c624c',
@@ -466,7 +543,7 @@ export const BaoCaoDoanhThu: React.FC<BaoCaoDoanhThuProps> = ({ onNavigateTab })
           >
             {dailyTrend.map((d, idx) => (
               <span
-                key={d.date}
+                key={d.key}
                 style={{
                   color: idx === dailyTrend.length - 1 ? '#D46743' : '#8c624c',
                   fontWeight: idx === dailyTrend.length - 1 ? 800 : 600,
@@ -478,7 +555,7 @@ export const BaoCaoDoanhThu: React.FC<BaoCaoDoanhThuProps> = ({ onNavigateTab })
           </div>
         </div>
 
-        {/* Card Phải: Top Món Bán Chạy */}
+        {/* Card Phải: Top Món Bán Chạy (tính từ đơn hàng thực tế) */}
         <div
           style={{
             background: '#ffffff',
@@ -500,62 +577,79 @@ export const BaoCaoDoanhThu: React.FC<BaoCaoDoanhThuProps> = ({ onNavigateTab })
               <Coffee size={18} color="#8c624c" />
             </div>
 
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-              {topSelling.map((item, idx) => (
-                <div
-                  key={idx}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    gap: '10px',
-                  }}
-                >
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
-                    <span
-                      style={{
-                        width: '24px',
-                        height: '24px',
-                        borderRadius: '50%',
-                        background: idx === 0 ? '#FFEAD3' : '#fff9f2',
-                        border: '1px solid #f2d2b3',
-                        color: '#D46743',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        fontFamily: 'var(--font-mono)',
-                        fontWeight: 800,
-                        fontSize: '0.73rem',
-                        flexShrink: 0,
-                      }}
-                    >
-                      {idx + 1}
-                    </span>
-                    <span
-                      style={{
-                        fontWeight: 700,
-                        fontSize: '0.86rem',
-                        color: '#3d1e12',
-                        whiteSpace: 'nowrap',
-                        overflow: 'hidden',
-                        textOverflow: 'ellipsis',
-                      }}
-                    >
-                      {item.name}
-                    </span>
-                  </div>
+            {topSelling.length === 0 ? (
+              <div
+                style={{
+                  padding: '36px 16px',
+                  textAlign: 'center',
+                  borderRadius: '16px',
+                  background: '#fffaf4',
+                  border: '1px dashed #f2d2b3',
+                  color: '#8c624c',
+                  fontSize: '0.82rem',
+                  lineHeight: 1.5,
+                }}
+              >
+                Chưa có món nào được đặt kể từ lúc reset.<br />
+                Khi khách đặt đơn mới, bảng xếp hạng sẽ tự động cập nhật realtime!
+              </div>
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+                {topSelling.map((item, idx) => (
+                  <div
+                    key={item.name}
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: '10px',
+                    }}
+                  >
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
+                      <span
+                        style={{
+                          width: '24px',
+                          height: '24px',
+                          borderRadius: '50%',
+                          background: idx === 0 ? '#FFEAD3' : '#fff9f2',
+                          border: '1px solid #f2d2b3',
+                          color: '#D46743',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          fontWeight: 800,
+                          fontSize: '0.73rem',
+                          flexShrink: 0,
+                        }}
+                      >
+                        {idx + 1}
+                      </span>
+                      <span
+                        style={{
+                          fontWeight: 700,
+                          fontSize: '0.86rem',
+                          color: '#3d1e12',
+                          whiteSpace: 'nowrap',
+                          overflow: 'hidden',
+                          textOverflow: 'ellipsis',
+                        }}
+                      >
+                        {item.name}
+                      </span>
+                    </div>
 
-                  <div style={{ textAlign: 'right', flexShrink: 0 }}>
-                    <div style={{ fontFamily: 'var(--font-mono)', fontWeight: 800, fontSize: '0.84rem', color: '#3d1e12' }}>
-                      {item.count} <span style={{ fontFamily: 'var(--font-sans)', fontWeight: 600, fontSize: '0.75rem', color: '#8c624c' }}>{item.unit}</span>
-                    </div>
-                    <div style={{ fontFamily: 'var(--font-mono)', fontSize: '0.72rem', color: '#8c624c' }}>
-                      {formatVND(item.revenue)}
+                    <div style={{ textAlign: 'right', flexShrink: 0 }}>
+                      <div style={{ fontWeight: 800, fontSize: '0.84rem', color: '#3d1e12' }}>
+                        {item.count} <span style={{ fontWeight: 600, fontSize: '0.75rem', color: '#8c624c' }}>phần</span>
+                      </div>
+                      <div style={{ fontSize: '0.72rem', color: '#8c624c' }}>
+                        {formatVND(item.revenue)}
+                      </div>
                     </div>
                   </div>
-                </div>
-              ))}
-            </div>
+                ))}
+              </div>
+            )}
           </div>
 
           <button
@@ -583,7 +677,7 @@ export const BaoCaoDoanhThu: React.FC<BaoCaoDoanhThuProps> = ({ onNavigateTab })
         </div>
       </div>
 
-      {/* Khu vực dưới: So Sánh Doanh Thu Giữa Các Chi Nhánh */}
+      {/* Khu vực dưới: So Sánh Doanh Thu Giữa Các Chi Nhánh (100% thực tế) */}
       <div
         style={{
           background: '#ffffff',
@@ -599,7 +693,7 @@ export const BaoCaoDoanhThu: React.FC<BaoCaoDoanhThuProps> = ({ onNavigateTab })
               So Sánh Doanh Thu Giữa Các Chi Nhánh
             </h3>
             <p style={{ fontSize: '0.78rem', color: '#8c624c', margin: '3px 0 0 0' }}>
-              Theo dõi hiệu quả kinh doanh đa cơ sở trên một nền tảng hợp nhất
+              Theo dõi hiệu quả kinh doanh thực tế đa cơ sở theo thời gian thực
             </p>
           </div>
           <Store size={18} color="#D46743" />

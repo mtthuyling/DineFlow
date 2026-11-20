@@ -90,11 +90,34 @@ interface RestaurantContextType {
 
   // Nhật ký
   addAuditLog: (action: string, details: string, branchId?: string) => void;
+
+  // Đồng bộ Realtime tự động 8 giây/lần cho toàn bộ các role & Reset dữ liệu sạch
+  lastSyncedAt: number;
+  syncIntervalSeconds: number;
+  syncNow: () => void;
+  resetRealtimeData: () => void;
+}
+
+const REALTIME_DATA_EPOCH = '2026-11-21-fresh-v1';
+
+// Tự động xóa sạch dữ liệu vận hành mẫu cũ trong LocalStorage 1 lần duy nhất để lấy dữ liệu realtime mới từ bây giờ
+function ensureFreshRealtimeEpoch() {
+  try {
+    if (localStorage.getItem('df_realtime_epoch') !== REALTIME_DATA_EPOCH) {
+      ['df_orders', 'df_tables', 'df_staff_calls', 'df_reviews', 'df_audit_logs', 'df_vouchers'].forEach(k =>
+        localStorage.removeItem(k)
+      );
+      localStorage.setItem('df_realtime_epoch', REALTIME_DATA_EPOCH);
+    }
+  } catch {
+    // ignore
+  }
 }
 
 const RestaurantContext = createContext<RestaurantContextType | undefined>(undefined);
 
 export const RestaurantProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  ensureFreshRealtimeEpoch();
   const { currentUser, currentRole, activeBranchId } = useAuth();
   // 1. Quản lý State với LocalStorage
   const [branches, setBranches] = useState<Branch[]>(() => {
@@ -142,8 +165,13 @@ export const RestaurantProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     return s ? JSON.parse(s) : initialAuditLogs;
   });
 
-  // Bàn đang tương tác (cho view khách quét QR)
-  const [activeTableId, setActiveTableId] = useState<string>('t-08');
+  // Bàn đang tương tác (tự động nhận diện từ mã QR ?table=... khi khách quét trên điện thoại)
+  const [activeTableId, setActiveTableId] = useState<string>(() => {
+    const params = new URLSearchParams(window.location.search);
+    const qrTable = params.get('table');
+    if (qrTable && qrTable.trim()) return qrTable.trim();
+    return 't-08';
+  });
 
   // Lưu trữ LocalStorage
   useEffect(() => {
@@ -178,6 +206,8 @@ export const RestaurantProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   const tabClientId = useRef(Math.random().toString(36).substring(2, 9)).current;
   const isRemoteSyncRef = useRef(false);
   const [realtimeBanner, setRealtimeBanner] = useState<string | null>(null);
+  const [lastSyncedAt, setLastSyncedAt] = useState<number>(() => Date.now());
+  const syncIntervalSeconds = 8;
 
   const showRealtimeBanner = useCallback((msg: string) => {
     setRealtimeBanner(msg);
@@ -188,6 +218,60 @@ export const RestaurantProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     const timer = setTimeout(() => setRealtimeBanner(null), 4000);
     return () => clearTimeout(timer);
   }, [realtimeBanner]);
+
+  // Hàm kéo dữ liệu mới nhất từ bộ nhớ chia sẻ (chỉ cập nhật state khi JSON thực sự thay đổi để tránh giật lag UI)
+  const syncNow = useCallback(() => {
+    try {
+      const readAndApply = <T,>(
+        key: string,
+        setter: React.Dispatch<React.SetStateAction<T>>
+      ) => {
+        const raw = localStorage.getItem(key);
+        if (!raw) return;
+        setter(prev => {
+          if (JSON.stringify(prev) === raw) return prev;
+          isRemoteSyncRef.current = true;
+          try {
+            return JSON.parse(raw) as T;
+          } catch {
+            return prev;
+          }
+        });
+      };
+
+      readAndApply('df_branches', setBranches);
+      readAndApply('df_categories', setCategories);
+      readAndApply('df_menu_items', setMenuItems);
+      readAndApply('df_tables', setTables);
+      readAndApply('df_orders', setOrders);
+      readAndApply('df_staff_calls', setStaffCalls);
+      readAndApply('df_vouchers', setVouchers);
+      readAndApply('df_reviews', setReviews);
+      readAndApply('df_audit_logs', setAuditLogs);
+      setLastSyncedAt(Date.now());
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  // Tự động đồng bộ Realtime định kỳ mỗi 8 giây cho toàn bộ các role (Khách hàng, Phục vụ, Bếp KDS, Quản lý, Admin)
+  useEffect(() => {
+    const intervalId = window.setInterval(() => {
+      syncNow();
+    }, syncIntervalSeconds * 1000);
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        syncNow();
+      }
+    };
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+
+    return () => {
+      window.clearInterval(intervalId);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+    };
+  }, [syncNow, syncIntervalSeconds]);
 
   // Phát sóng đồng bộ ngay khi dữ liệu thay đổi (sau khi đã ghi vào LocalStorage)
   const emitRealtimeSync = useCallback((notice?: string) => {
@@ -329,6 +413,30 @@ export const RestaurantProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     if (notice) showRealtimeBanner(notice);
     setTimeout(() => emitRealtimeSync(notice), 0);
   };
+
+  // Reset toàn bộ dữ liệu vận hành realtime (đơn hàng, trạng thái bàn, cuộc gọi phục vụ, đánh giá, nhật ký) về sạch 0
+  const resetRealtimeData = useCallback(() => {
+    const cleanTables = initialTables.map(t => ({ ...t, status: 'available' as TableStatus, currentOrderId: undefined }));
+    const cleanVouchers = initialVouchers.map(v => ({ ...v, usedCount: 0 }));
+
+    setOrders([]);
+    setTables(cleanTables);
+    setStaffCalls([]);
+    setReviews([]);
+    setAuditLogs([]);
+    setVouchers(cleanVouchers);
+
+    localStorage.setItem('df_orders', JSON.stringify([]));
+    localStorage.setItem('df_tables', JSON.stringify(cleanTables));
+    localStorage.setItem('df_staff_calls', JSON.stringify([]));
+    localStorage.setItem('df_reviews', JSON.stringify([]));
+    localStorage.setItem('df_audit_logs', JSON.stringify([]));
+    localStorage.setItem('df_vouchers', JSON.stringify(cleanVouchers));
+    setLastSyncedAt(Date.now());
+
+    showRealtimeBanner('🔄 Đã reset toàn bộ dữ liệu vận hành realtime về 0 — Bắt đầu ghi nhận mới từ bây giờ!');
+    setTimeout(() => emitRealtimeSync('🔄 Hệ thống vừa reset dữ liệu realtime về trạng thái mới!'), 0);
+  }, [emitRealtimeSync, showRealtimeBanner]);
 
   const addAuditLog = useCallback((action: string, details: string, branchId: string = 'b-q1') => {
     const u = currentUser;
@@ -949,6 +1057,10 @@ export const RestaurantProvider: React.FC<{ children: React.ReactNode }> = ({ ch
         toggleVoucherStatus,
         addReview,
         addAuditLog,
+        lastSyncedAt,
+        syncIntervalSeconds,
+        syncNow,
+        resetRealtimeData,
       }}
     >
       {realtimeBanner && (

@@ -11,8 +11,11 @@ import {
   Receipt,
   Utensils,
   CheckCircle,
+  QrCode,
+  Printer,
   X,
 } from 'lucide-react';
+import { MaQRBanModal, printAllTablesQrSheet } from '../common/MaQRBanModal';
 
 interface SoDoBanAnProps {
   onSelectOrderToView?: (order: Order) => void;
@@ -24,6 +27,7 @@ export const SoDoBanAn: React.FC<SoDoBanAnProps> = ({
   onOpenPaymentForOrder,
 }) => {
   const {
+    branches,
     tables,
     orders,
     setActiveTableId,
@@ -35,9 +39,11 @@ export const SoDoBanAn: React.FC<SoDoBanAnProps> = ({
   } = useRestaurant();
 
   const { activeBranchId, switchRole } = useAuth();
+  const activeBranch = branches.find(b => b.id === activeBranchId) || branches[0];
 
   const [selectedZone, setSelectedZone] = useState<string>('all');
   const [selectedTableId, setSelectedTableId] = useState<string | null>(null);
+  const [qrModalTable, setQrModalTable] = useState<Table | null>(null);
   const [transferTargetId, setTransferTargetId] = useState<string>('');
   const [mergeTargetId, setMergeTargetId] = useState<string>('');
   const [isTransferModalOpen, setIsTransferModalOpen] = useState(false);
@@ -147,27 +153,40 @@ export const SoDoBanAn: React.FC<SoDoBanAnProps> = ({
           </div>
         </div>
 
-        {/* Tabs chọn Khu vực (Tầng 1, Tầng 2, VIP) */}
-        <div style={{ display: 'flex', gap: '8px', overflowX: 'auto', marginBottom: '20px', borderBottom: '1px solid var(--border-light)', paddingBottom: '10px' }}>
-          {zones.map((z) => (
-            <button
-              key={z}
-              onClick={() => setSelectedZone(z)}
-              style={{
-                padding: '8px 16px',
-                borderRadius: 'var(--radius-full)',
-                fontSize: '0.85rem',
-                fontWeight: selectedZone === z ? 700 : 600,
-                background: selectedZone === z ? 'var(--primary-light)' : '#ffffff',
-                color: selectedZone === z ? 'var(--primary)' : 'var(--text-muted)',
-                border: selectedZone === z ? '1.5px solid var(--primary)' : '1px solid var(--border-light)',
-                transition: 'all 0.15s ease',
-                whiteSpace: 'nowrap',
-              }}
-            >
-              {z === 'all' ? 'Tất cả khu vực' : z}
-            </button>
-          ))}
+        {/* Tabs chọn Khu vực (Tầng 1, Tầng 2, VIP) + Nút In tất cả mã QR */}
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px', marginBottom: '20px', borderBottom: '1px solid var(--border-light)', paddingBottom: '10px' }}>
+          <div style={{ display: 'flex', gap: '8px', overflowX: 'auto' }}>
+            {zones.map((z) => (
+              <button
+                key={z}
+                onClick={() => setSelectedZone(z)}
+                style={{
+                  padding: '8px 16px',
+                  borderRadius: 'var(--radius-full)',
+                  fontSize: '0.85rem',
+                  fontWeight: selectedZone === z ? 700 : 600,
+                  background: selectedZone === z ? 'var(--primary-light)' : '#ffffff',
+                  color: selectedZone === z ? 'var(--primary)' : 'var(--text-muted)',
+                  border: selectedZone === z ? '1.5px solid var(--primary)' : '1px solid var(--border-light)',
+                  transition: 'all 0.15s ease',
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                {z === 'all' ? 'Tất cả khu vực' : z}
+              </button>
+            ))}
+          </div>
+
+          <button
+            type="button"
+            onClick={() => printAllTablesQrSheet(filteredTables, activeBranch?.name || 'DineFlow')}
+            className="btn btn-primary btn-sm"
+            style={{ borderRadius: 'var(--radius-full)', whiteSpace: 'nowrap' }}
+            title="In hàng loạt thẻ mã QR đặt bàn cho khách quét trên điện thoại"
+          >
+            <Printer size={14} />
+            <span>In mã QR tất cả ({filteredTables.length} bàn)</span>
+          </button>
         </div>
 
         {/* Lưới Sơ đồ bàn & Bảng điều khiển chi tiết bên phải */}
@@ -238,8 +257,33 @@ export const SoDoBanAn: React.FC<SoDoBanAnProps> = ({
                     </div>
                   )}
 
-                  <div style={{ fontSize: '0.7rem', color: 'var(--text-subtle)', marginTop: '8px' }}>
-                    {table.zone.split(' - ')[0]}
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '10px' }}>
+                    <span style={{ fontSize: '0.7rem', color: 'var(--text-subtle)' }}>
+                      {table.zone.split(' - ')[0]}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setQrModalTable(table);
+                      }}
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '4px',
+                        padding: '4px 9px',
+                        borderRadius: '999px',
+                        background: '#fff5eb',
+                        border: '1px solid #f2c79e',
+                        color: '#D46743',
+                        fontSize: '0.7rem',
+                        fontWeight: 800,
+                      }}
+                      title={`Tạo & In mã QR gọi món cho ${table.name}`}
+                    >
+                      <QrCode size={12} />
+                      <span>Mã QR</span>
+                    </button>
                   </div>
                 </div>
               );
@@ -441,8 +485,18 @@ export const SoDoBanAn: React.FC<SoDoBanAnProps> = ({
                 )}
               </div>
 
-              {/* Các thao tác bàn (Chuyển bàn, Gộp bàn) */}
+              {/* Các thao tác bàn (Tạo/In mã QR, Chuyển bàn, Gộp bàn) */}
               <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                <button
+                  type="button"
+                  onClick={() => setQrModalTable(selectedTable)}
+                  className="btn btn-secondary btn-sm"
+                  style={{ width: '100%', justifyContent: 'flex-start', background: '#fff5eb', borderColor: '#f2c79e', color: '#D46743', fontWeight: 700 }}
+                >
+                  <QrCode size={15} color="#D46743" />
+                  <span>Tạo / In mã QR cho {selectedTable.name}</span>
+                </button>
+
                 {selectedTable.status !== 'available' && (
                   <>
                     <button
@@ -538,6 +592,16 @@ export const SoDoBanAn: React.FC<SoDoBanAnProps> = ({
             </div>
           </div>
         )}
+        {/* Modal Tạo & In Mã QR Bàn cho khách quét trên điện thoại */}
+        <MaQRBanModal
+          table={qrModalTable}
+          branchName={activeBranch?.name || 'DineFlow'}
+          onClose={() => setQrModalTable(null)}
+          onTestScan={(t) => {
+            setActiveTableId(t.id);
+            switchRole('customer');
+          }}
+        />
       </div>
     </div>
   );

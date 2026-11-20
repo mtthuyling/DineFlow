@@ -1,8 +1,8 @@
 :root {
-  /* Design Tokens - Chuẩn bộ font Be Vietnam Pro + JetBrains Mono như hình mẫu */
+  /* Design Tokens - Chuẩn bộ font Be Vietnam Pro & Plus Jakarta Sans (số 0 tròn đẹp, không có chấm giữa) */
   --font-sans: 'Be Vietnam Pro', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
   --font-heading: 'Be Vietnam Pro', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --font-mono: 'Be Vietnam Pro', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
 
   /* Primary Brand - #FFEAD3 / #BFE7EA / #E89B5B / #D46743 */
   --primary: #D46743;
@@ -97,9 +97,9 @@ h6 {
 .font-mono,
 code,
 .df-mono-num {
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-variant-numeric: tabular-nums;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.01em;
 }
 
 a {

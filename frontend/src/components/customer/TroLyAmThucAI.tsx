@@ -6,12 +6,6 @@ import {
   Send,
   Plus,
   X,
-  Flame,
-  Heart,
-  Wallet,
-  Leaf,
-  Coffee,
-  Utensils,
   RotateCcw,
   KeyRound,
   HelpCircle,
@@ -69,52 +63,6 @@ export const AiPlateIcon: React.FC<{ size?: number; inverted?: boolean }> = ({
     }}
   />
 );
-
-type QuickMoodKey = 'bestseller' | 'warm' | 'healthy' | 'couple' | 'budget' | 'drink_dessert';
-
-const QUICK_MOODS: {
-  key: QuickMoodKey;
-  label: string;
-  prompt: string;
-  icon: React.ReactNode;
-}[] = [
-  {
-    key: 'bestseller',
-    label: 'Món Best-Seller phải thử',
-    prompt: 'Món nào bán chạy nhất (best-seller) ở quán vậy?',
-    icon: <Flame size={14} />,
-  },
-  {
-    key: 'warm',
-    label: 'Ấm bụng & Đậm đà',
-    prompt: 'Mình đang đói, muốn ăn món chính nào nóng hổi, đậm đà, no lâu.',
-    icon: <Utensils size={14} />,
-  },
-  {
-    key: 'healthy',
-    label: 'Chay / Thanh đạm / Không cay',
-    prompt: 'Quán có món chay, ít cay hoặc không chứa hải sản/đậu phộng không?',
-    icon: <Leaf size={14} />,
-  },
-  {
-    key: 'couple',
-    label: 'Combo 2 - 4 người tiết kiệm',
-    prompt: 'Mình đi 2 người / nhóm 4 người thì nên gọi combo nào cho tiết kiệm?',
-    icon: <Heart size={14} />,
-  },
-  {
-    key: 'budget',
-    label: 'Ngon & Tiết kiệm (< 75k)',
-    prompt: 'Gợi ý giúp mình các món ăn và thức uống ngon có giá dưới 75.000đ.',
-    icon: <Wallet size={14} />,
-  },
-  {
-    key: 'drink_dessert',
-    label: 'Đồ ngọt & Giải nhiệt',
-    prompt: 'Hôm nay mình mệt nên muốn tìm cái gì đó ngọt một chút và mát lạnh.',
-    icon: <Coffee size={14} />,
-  },
-];
 
 // 5 Nhóm câu hỏi mẫu chuẩn theo 20 kịch bản thực tế của khách hàng
 const FAQ_CATEGORIES: {
@@ -1257,7 +1205,6 @@ export const TroLyAmThucAI: React.FC<TroLyAmThucAIProps> = ({
 }) => {
   const { vouchers, branches, orders, activeTableId } = useRestaurant();
   const availableItems = useMemo(() => menuItems.filter(m => m.isAvailable), [menuItems]);
-  const [selectedMood, setSelectedMood] = useState<QuickMoodKey | null>(null);
   const [selectedFaqCat, setSelectedFaqCat] = useState<string>('menu');
   const [isChatOpen, setIsChatOpen] = useState(false);
   const [inputQuery, setInputQuery] = useState('');
@@ -1289,14 +1236,6 @@ export const TroLyAmThucAI: React.FC<TroLyAmThucAIProps> = ({
     if (!activeOrder) return `Bàn ${tableName} hiện chưa gửi đơn hàng nào xuống bếp.`;
     return `Đơn ${formatSTT(activeOrder.sequenceNumber)} tại ${tableName} đang ở trạng thái "${activeOrder.status}" với ${activeOrder.items.length} món (Tổng: ${formatVND(activeOrder.total)}).`;
   }, [activeOrder, tableName]);
-
-  // Gợi ý nhanh trên thanh Banner chỉ hiển thị khi khách chủ động bấm vào 1 chip khẩu vị
-  const inlinePicks = useMemo(() => {
-    if (!selectedMood) return [];
-    const moodObj = QUICK_MOODS.find(m => m.key === selectedMood);
-    if (!moodObj) return [];
-    return matchDishesForQuery(moodObj.prompt, '', availableItems, cartItems, undefined, true);
-  }, [selectedMood, availableItems, cartItems]);
 
   const createInitialMessages = (): ChatMessage[] => [
     {
@@ -1361,237 +1300,7 @@ export const TroLyAmThucAI: React.FC<TroLyAmThucAIProps> = ({
 
   return (
     <>
-      {/* 1. Khu vực Gợi ý AI thông minh hiển thị trực tiếp trên giao diện Khách hàng */}
-      <div className="container" style={{ marginTop: '18px' }}>
-        <div
-          style={{
-            background: 'linear-gradient(135deg, #ffffff 0%, #fff5eb 60%, rgba(191, 231, 234, 0.35) 100%)',
-            borderRadius: '22px',
-            border: '1.5px solid #f2c79e',
-            padding: '18px 20px',
-            boxShadow: '0 6px 20px rgba(212, 103, 67, 0.08)',
-          }}
-        >
-          {/* Header khu vực AI với đúng Icon Đĩa + Dao Nĩa đính kèm */}
-          <div
-            style={{
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-              flexWrap: 'wrap',
-              gap: '12px',
-              marginBottom: '12px',
-            }}
-          >
-            <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-              <div
-                style={{
-                  width: '44px',
-                  height: '44px',
-                  borderRadius: '50%',
-                  background: '#FFEAD3',
-                  border: '1.5px solid #E89B5B',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  boxShadow: '0 4px 10px rgba(212, 103, 67, 0.18)',
-                  flexShrink: 0,
-                }}
-              >
-                <AiPlateIcon size={30} />
-              </div>
-              <div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '7px', flexWrap: 'wrap' }}>
-                  <h3 style={{ fontSize: '1.05rem', fontWeight: 900, color: '#3d1e12', margin: 0 }}>
-                    Trợ Lý Ảo AI DineFlow — Hỏi Gì Cũng Biết
-                  </h3>
-                  <span
-                    style={{
-                      background: '#BFE7EA',
-                      color: '#164e63',
-                      fontSize: '0.64rem',
-                      fontWeight: 800,
-                      padding: '2px 8px',
-                      borderRadius: '999px',
-                    }}
-                  >
-                    AI TRỰC TUYẾN 24/7
-                  </span>
-                </div>
-                <p style={{ fontSize: '0.78rem', color: '#8c624c', margin: '2px 0 0 0' }}>
-                  Tư vấn thực đơn theo vị giác, đặt món qua chat, tra mã giảm giá, theo dõi đơn & hỗ trợ khách hàng
-                </p>
-              </div>
-            </div>
-
-            <button
-              type="button"
-              onClick={() => setIsChatOpen(true)}
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '8px',
-                padding: '9px 18px',
-                borderRadius: '999px',
-                background: 'linear-gradient(135deg, #D46743, #E89B5B)',
-                color: '#ffffff',
-                fontSize: '0.82rem',
-                fontWeight: 800,
-                boxShadow: '0 4px 12px rgba(212, 103, 67, 0.25)',
-              }}
-            >
-              <AiPlateIcon size={18} inverted />
-              <span>Trò chuyện với Trợ lý AI</span>
-            </button>
-          </div>
-
-          {/* Dải Chips chọn khẩu vị / tâm trạng 1-click (Bấm vào mới hiện món gợi ý, bấm lại để thu gọn) */}
-          <div
-            style={{
-              display: 'flex',
-              gap: '8px',
-              overflowX: 'auto',
-              paddingBottom: selectedMood ? '10px' : '2px',
-              marginBottom: selectedMood ? '12px' : '0',
-            }}
-          >
-            {QUICK_MOODS.map(mood => {
-              const active = selectedMood === mood.key;
-              return (
-                <button
-                  key={mood.key}
-                  type="button"
-                  onClick={() => setSelectedMood(prev => (prev === mood.key ? null : mood.key))}
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '6px',
-                    padding: '7px 14px',
-                    borderRadius: '999px',
-                    fontSize: '0.78rem',
-                    fontWeight: active ? 800 : 600,
-                    background: active ? '#D46743' : '#ffffff',
-                    color: active ? '#ffffff' : '#3d1e12',
-                    border: active ? '1px solid #D46743' : '1px solid #f2d2b3',
-                    whiteSpace: 'nowrap',
-                    boxShadow: active ? '0 3px 10px rgba(212, 103, 67, 0.22)' : 'none',
-                  }}
-                >
-                  {mood.icon}
-                  <span>{mood.label}</span>
-                </button>
-              );
-            })}
-          </div>
-
-          {/* 3 Thẻ món ăn do AI đề xuất (chỉ hiện khi khách bấm chọn 1 chip khẩu vị) */}
-          {inlinePicks.length > 0 && (
-            <div
-              style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))',
-                gap: '12px',
-              }}
-            >
-              {inlinePicks.map(({ item, reason }) => (
-                <div
-                  key={item.id}
-                  onClick={() => onSelectItem(item)}
-                  style={{
-                    background: '#ffffff',
-                    borderRadius: '16px',
-                    border: '1px solid #f2d2b3',
-                    padding: '10px 12px',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '12px',
-                    cursor: 'pointer',
-                    transition: 'transform 0.15s ease, box-shadow 0.15s ease',
-                    boxShadow: '0 2px 8px rgba(61, 30, 18, 0.04)',
-                  }}
-                >
-                  <img
-                    src={item.image}
-                    alt={item.name}
-                    style={{
-                      width: '64px',
-                      height: '64px',
-                      borderRadius: '12px',
-                      objectFit: 'cover',
-                      flexShrink: 0,
-                    }}
-                  />
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <div
-                      style={{
-                        fontSize: '0.68rem',
-                        fontWeight: 800,
-                        color: '#D46743',
-                        background: '#FFEAD3',
-                        display: 'inline-block',
-                        padding: '1px 7px',
-                        borderRadius: '999px',
-                        marginBottom: '4px',
-                        whiteSpace: 'nowrap',
-                        overflow: 'hidden',
-                        textOverflow: 'ellipsis',
-                        maxWidth: '100%',
-                      }}
-                    >
-                      {reason}
-                    </div>
-                    <div
-                      style={{
-                        fontWeight: 800,
-                        fontSize: '0.88rem',
-                        color: '#3d1e12',
-                        whiteSpace: 'nowrap',
-                        overflow: 'hidden',
-                        textOverflow: 'ellipsis',
-                      }}
-                    >
-                      {item.name}
-                    </div>
-                    <div
-                      style={{
-                        display: 'flex',
-                        justifyContent: 'space-between',
-                        alignItems: 'center',
-                        marginTop: '4px',
-                      }}
-                    >
-                      <span
-                        style={{
-                          fontFamily: 'var(--font-mono)',
-                          fontWeight: 800,
-                          fontSize: '0.85rem',
-                          color: 'var(--primary)',
-                        }}
-                      >
-                        {formatVND(item.price)}
-                      </span>
-                      <span
-                        style={{
-                          fontSize: '0.72rem',
-                          fontWeight: 800,
-                          color: '#D46743',
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: '2px',
-                        }}
-                      >
-                        <Plus size={13} /> Chọn
-                      </span>
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-      </div>
-
-      {/* 2. Nút Floating mở Trợ lý ảo AI ở góc phải dưới màn hình Khách hàng */}
+      {/* Nút Floating mở Trợ lý ảo AI ở góc phải dưới màn hình Khách hàng */}
       <button
         type="button"
         onClick={() => setIsChatOpen(true)}

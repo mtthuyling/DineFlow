@@ -1,7 +1,7 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { MenuItem } from '../../types';
 import { formatVND } from '../../utils/dinhDang';
-import { Plus, Flame, Sparkles, Camera } from 'lucide-react';
+import { Plus, Sparkles, Camera } from 'lucide-react';
 
 interface TheMonAnProps {
   item: MenuItem;
@@ -10,188 +10,285 @@ interface TheMonAnProps {
 }
 
 export const TheMonAn: React.FC<TheMonAnProps> = ({ item, onSelectItem, onEditImage }) => {
+  const [isHovered, setIsHovered] = useState(false);
+  const [isPressed, setIsPressed] = useState(false);
+
+  const isActive = isHovered || isPressed;
+  const hasDiscount = typeof item.discountPercent === 'number' && item.discountPercent > 0;
+  const discountedPrice = hasDiscount
+    ? Math.round((item.price * (100 - (item.discountPercent || 0))) / 1000) * 10
+    : item.price;
+
   return (
     <div
-      className="card"
-      style={{
-        display: 'flex',
-        flexDirection: 'column',
-        overflow: 'hidden',
-        position: 'relative',
-        opacity: item.isAvailable ? 1 : 0.65,
-        cursor: item.isAvailable ? 'pointer' : 'not-allowed',
+      onMouseEnter={() => setIsHovered(true)}
+      onMouseLeave={() => {
+        setIsHovered(false);
+        setIsPressed(false);
       }}
+      onMouseDown={() => setIsPressed(true)}
+      onMouseUp={() => setIsPressed(false)}
       onClick={() => {
         if (item.isAvailable) onSelectItem(item);
       }}
+      style={{
+        background: '#ffffff',
+        borderRadius: '22px',
+        padding: '14px',
+        display: 'flex',
+        flexDirection: 'column',
+        justifyContent: 'space-between',
+        position: 'relative',
+        opacity: item.isAvailable ? 1 : 0.65,
+        cursor: item.isAvailable ? 'pointer' : 'not-allowed',
+        border: isActive && item.isAvailable ? '1.5px solid #b86b43' : '1.5px solid #f2e3d5',
+        boxShadow:
+          isActive && item.isAvailable
+            ? '0 10px 24px rgba(184, 107, 67, 0.14)'
+            : '0 4px 14px rgba(61, 30, 18, 0.04)',
+        transform: isActive && item.isAvailable ? 'translateY(-2px)' : 'none',
+        transition: 'all 0.2s ease',
+      }}
     >
-      {/* Ảnh món ăn */}
-      <div style={{ position: 'relative', width: '100%', height: '170px', overflow: 'hidden' }}>
-        <img
-          src={item.image}
-          alt={item.name}
+      <div>
+        {/* Khung ảnh món ăn bo tròn bên trong thẻ giống hình mẫu */}
+        <div
           style={{
+            position: 'relative',
             width: '100%',
-            height: '100%',
-            objectFit: 'cover',
-            transition: 'transform 0.3s ease',
+            height: '205px',
+            borderRadius: '16px',
+            overflow: 'hidden',
+            marginBottom: '14px',
+            background: '#fdf5ec',
           }}
-          loading="lazy"
-        />
-
-        {/* Nhãn đặc điểm */}
-        <div style={{ position: 'absolute', top: '10px', left: '10px', display: 'flex', flexDirection: 'column', gap: '5px' }}>
-          {item.isBestSeller && (
-            <span className="badge badge-tag-bestseller">
-              <Flame size={12} /> Bán chạy
-            </span>
-          )}
-          {item.isNew && (
-            <span className="badge badge-tag-new">
-              <Sparkles size={12} /> Món mới
-            </span>
-          )}
-          {item.discountPercent && (
-            <span
-              style={{
-                background: '#ef4444',
-                color: '#ffffff',
-                padding: '3px 8px',
-                borderRadius: 'var(--radius-full)',
-                fontSize: '0.72rem',
-                fontWeight: 800,
-              }}
-            >
-              -{item.discountPercent}%
-            </span>
-          )}
-        </div>
-
-        {/* Nút chỉnh sửa ảnh trực tiếp trên thẻ món ăn */}
-        {onEditImage && (
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              onEditImage(item);
-            }}
+        >
+          <img
+            src={item.image}
+            alt={item.name}
             style={{
-              position: 'absolute',
-              top: '10px',
-              right: '10px',
-              zIndex: 5,
-              background: 'rgba(61, 30, 18, 0.78)',
-              color: '#FFEAD3',
-              border: '1px solid rgba(255, 234, 211, 0.5)',
-              borderRadius: 'var(--radius-full)',
-              padding: '5px 10px',
-              fontSize: '0.72rem',
-              fontWeight: 700,
-              display: 'flex',
-              alignItems: 'center',
-              gap: '4px',
-              backdropFilter: 'blur(4px)',
-              cursor: 'pointer',
-              boxShadow: '0 2px 8px rgba(0,0,0,0.2)',
+              width: '100%',
+              height: '100%',
+              objectFit: 'cover',
+              transform: isActive && item.isAvailable ? 'scale(1.03)' : 'scale(1)',
+              transition: 'transform 0.35s ease',
             }}
-            title="Đổi ảnh món ăn trực tiếp trên web"
-          >
-            <Camera size={13} />
-            <span>Đổi ảnh</span>
-          </button>
-        )}
+            loading="lazy"
+          />
 
-        {/* Trạng thái hết món */}
-        {!item.isAvailable && (
+          {/* Nhãn Nổi bật & Phần trăm giảm giá góc trái trên */}
           <div
             style={{
               position: 'absolute',
-              inset: 0,
-              background: 'rgba(15, 23, 42, 0.65)',
+              top: '10px',
+              left: '10px',
               display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              color: '#ffffff',
-              fontWeight: 700,
-              fontSize: '0.9rem',
-              letterSpacing: '0.05em',
+              flexDirection: 'column',
+              alignItems: 'flex-start',
+              gap: '5px',
             }}
           >
-            TẠM HẾT MÓN
-          </div>
-        )}
-      </div>
+            {(item.isBestSeller || item.isNew) && (
+              <span
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '4px',
+                  background: 'linear-gradient(135deg, #e07b28, #D46743)',
+                  color: '#ffffff',
+                  padding: '3px 10px',
+                  borderRadius: '999px',
+                  fontSize: '0.7rem',
+                  fontWeight: 800,
+                  boxShadow: '0 2px 8px rgba(212, 103, 67, 0.35)',
+                }}
+              >
+                <Sparkles size={11} />
+                <span>{item.isBestSeller ? 'Nổi bật' : 'Món mới'}</span>
+              </span>
+            )}
 
-      {/* Thông tin món */}
-      <div style={{ padding: '14px', display: 'flex', flexDirection: 'column', flex: 1, justifyContent: 'space-between' }}>
+            {hasDiscount && (
+              <span
+                style={{
+                  background: '#e11d48',
+                  color: '#ffffff',
+                  padding: '2px 10px',
+                  borderRadius: '999px',
+                  fontSize: '0.7rem',
+                  fontWeight: 800,
+                  boxShadow: '0 2px 6px rgba(225, 29, 72, 0.3)',
+                }}
+              >
+                -{item.discountPercent}%
+              </span>
+            )}
+          </div>
+
+          {/* Nút chỉnh sửa ảnh trực tiếp trên thẻ món ăn (Chỉ hiển thị cho Admin & Quản lý) */}
+          {onEditImage && (
+            <button
+              type="button"
+              onClick={e => {
+                e.stopPropagation();
+                onEditImage(item);
+              }}
+              style={{
+                position: 'absolute',
+                top: '10px',
+                right: '10px',
+                zIndex: 5,
+                background: 'rgba(61, 30, 18, 0.78)',
+                color: '#FFEAD3',
+                border: '1px solid rgba(255, 234, 211, 0.5)',
+                borderRadius: '999px',
+                padding: '5px 10px',
+                fontSize: '0.7rem',
+                fontWeight: 700,
+                display: 'flex',
+                alignItems: 'center',
+                gap: '4px',
+                backdropFilter: 'blur(4px)',
+                cursor: 'pointer',
+              }}
+              title="Đổi ảnh món ăn trực tiếp trên web"
+            >
+              <Camera size={12} />
+              <span>Đổi ảnh</span>
+            </button>
+          )}
+
+          {/* Trạng thái hết món */}
+          {!item.isAvailable && (
+            <div
+              style={{
+                position: 'absolute',
+                inset: 0,
+                background: 'rgba(38, 20, 12, 0.65)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                color: '#ffffff',
+                fontWeight: 800,
+                fontSize: '0.88rem',
+                letterSpacing: '0.05em',
+              }}
+            >
+              TẠM HẾT MÓN
+            </div>
+          )}
+        </div>
+
+        {/* Tên món & Mô tả */}
         <div>
           <h4
             style={{
-              fontSize: '1rem',
-              fontWeight: 700,
-              color: '#0f172a',
+              fontSize: '1.02rem',
+              fontWeight: 800,
+              color: isActive && item.isAvailable ? '#8c4f2b' : '#26140c',
               marginBottom: '6px',
               display: '-webkit-box',
               WebkitLineClamp: 1,
               WebkitBoxOrient: 'vertical',
               overflow: 'hidden',
+              transition: 'color 0.2s ease',
             }}
           >
             {item.name}
           </h4>
           <p
             style={{
-              fontSize: '0.8rem',
-              color: 'var(--text-muted)',
-              marginBottom: '10px',
+              fontSize: '0.78rem',
+              color: '#8c624c',
+              marginBottom: '14px',
               display: '-webkit-box',
               WebkitLineClamp: 2,
               WebkitBoxOrient: 'vertical',
               overflow: 'hidden',
-              lineHeight: 1.4,
+              lineHeight: 1.48,
+              minHeight: '2.3em',
             }}
           >
             {item.description}
           </p>
         </div>
+      </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: '8px' }}>
-          <div>
+      {/* Chân thẻ: GIÁ TIÊU CHUẨN / GIÁ KHUYẾN MÃI + Nút "+ Chọn món" đổi màu khi click/hover */}
+      <div
+        style={{
+          display: 'flex',
+          alignItems: 'flex-end',
+          justifyContent: 'space-between',
+          gap: '8px',
+          marginTop: '4px',
+        }}
+      >
+        <div>
+          <div
+            style={{
+              fontSize: '0.64rem',
+              fontWeight: 800,
+              color: '#a3897a',
+              letterSpacing: '0.03em',
+              textTransform: 'uppercase',
+              marginBottom: '2px',
+            }}
+          >
+            {hasDiscount ? 'GIÁ KHUYẾN MÃI' : 'GIÁ TIÊU CHUẨN'}
+          </div>
+          <div style={{ display: 'flex', alignItems: 'baseline', gap: '6px', flexWrap: 'wrap' }}>
             <span
               style={{
-                fontSize: '1.05rem',
-                fontWeight: 800,
-                color: 'var(--primary)',
-                fontFamily: 'var(--font-mono)',
-                letterSpacing: '-0.03em',
+                fontSize: '1.04rem',
+                fontWeight: 900,
+                color: hasDiscount ? '#dc2626' : '#26140c',
+                fontFamily: 'var(--font-sans)',
               }}
             >
-              {formatVND(item.price)}
+              {formatVND(discountedPrice)}
             </span>
-            {item.sizes.length > 1 && (
-              <span style={{ fontSize: '0.7rem', color: 'var(--text-subtle)', marginLeft: '4px' }}>
-                (có chọn size)
+            {hasDiscount && (
+              <span
+                style={{
+                  fontSize: '0.76rem',
+                  fontWeight: 600,
+                  color: '#a3897a',
+                  textDecoration: 'line-through',
+                }}
+              >
+                {formatVND(item.price)}
               </span>
             )}
           </div>
-
-          <button
-            disabled={!item.isAvailable}
-            onClick={(e) => {
-              e.stopPropagation();
-              if (item.isAvailable) onSelectItem(item);
-            }}
-            className="btn btn-primary btn-sm"
-            style={{
-              padding: '6px 12px',
-              borderRadius: 'var(--radius-full)',
-              fontSize: '0.8rem',
-            }}
-          >
-            <Plus size={15} />
-            <span>Thêm</span>
-          </button>
         </div>
+
+        <button
+          type="button"
+          disabled={!item.isAvailable}
+          onClick={e => {
+            e.stopPropagation();
+            if (item.isAvailable) onSelectItem(item);
+          }}
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '4px',
+            padding: '7px 14px',
+            borderRadius: '999px',
+            fontSize: '0.78rem',
+            fontWeight: 700,
+            background: isActive && item.isAvailable ? '#D46743' : '#ffffff',
+            color: isActive && item.isAvailable ? '#ffffff' : '#3d1e12',
+            border: isActive && item.isAvailable ? '1px solid #D46743' : '1px solid #e6d3c1',
+            boxShadow: isActive && item.isAvailable ? '0 4px 10px rgba(212, 103, 67, 0.25)' : 'none',
+            transition: 'all 0.2s ease',
+            whiteSpace: 'nowrap',
+          }}
+        >
+          <Plus size={14} />
+          <span>Chọn món</span>
+        </button>
       </div>
     </div>
   );
