@@ -1,4 +1,5 @@
 import { useAuth } from './AuthContext';
+import { canUpdateOrderStatus } from '../lib/authProfile';
 import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
 import {
   Branch,
@@ -94,7 +95,7 @@ interface RestaurantContextType {
 const RestaurantContext = createContext<RestaurantContextType | undefined>(undefined);
 
 export const RestaurantProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const { currentUser } = useAuth();
+  const { currentUser, currentRole, activeBranchId } = useAuth();
   // 1. Quản lý State với LocalStorage
   const [branches, setBranches] = useState<Branch[]>(() => {
     const s = localStorage.getItem('df_branches');
@@ -550,6 +551,8 @@ export const RestaurantProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   };
 
   const updateOrderStatus = (orderId: string, status: OrderStatus) => {
+    const targetOrder = orders.find(o => o.id === orderId);
+    if (!targetOrder || targetOrder.branchId !== activeBranchId || !canUpdateOrderStatus(currentRole, status)) return;
     setOrders(prev =>
       prev.map(ord => {
         if (ord.id === orderId) {
@@ -566,7 +569,6 @@ export const RestaurantProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     );
 
     // Cập nhật trạng thái bàn tương ứng
-    const targetOrder = orders.find(o => o.id === orderId);
     if (targetOrder) {
       if (status === 'preparing') {
         updateTableStatus(targetOrder.tableId, 'occupied');
@@ -590,6 +592,9 @@ export const RestaurantProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   };
 
   const updateOrderItemStatus = (orderId: string, orderItemId: string, itemStatus: OrderItemStatus) => {
+    const targetOrder = orders.find(o => o.id === orderId);
+    if (!targetOrder || targetOrder.branchId !== activeBranchId ||
+        !['kitchen', 'admin'].includes(currentRole) || !['preparing', 'ready'].includes(itemStatus)) return;
     setOrders(prev =>
       prev.map(ord => {
         if (ord.id === orderId) {

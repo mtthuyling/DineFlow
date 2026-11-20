@@ -39,7 +39,7 @@ export const ManHinhBepKDS: React.FC = () => {
   // Khi hoàn thành hết món, đơn sẽ tự động BIẾN MẤT LUÔN khỏi danh sách này!
   const activeWorkingOrders = orders.filter(o => {
     if (o.branchId !== activeBranchId) return false;
-    if (o.status === 'paid' || o.status === 'cancelled') return false;
+    if (o.status === 'pending_confirm' || o.status === 'paid' || o.status === 'cancelled') return false;
 
     // Nếu đơn đã đánh dấu xong món toàn bộ / đang phục vụ / đã phục vụ -> biến mất khỏi bếp
     if (o.status === 'item_completed' || o.status === 'serving' || o.status === 'served') return false;

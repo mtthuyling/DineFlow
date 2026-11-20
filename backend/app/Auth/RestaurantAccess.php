@@ -1,0 +1,38 @@
+<?php
+
+namespace App\Auth;
+
+use Illuminate\Support\Facades\DB;
+
+enum RestaurantAccess
+{
+    case TableRead;
+    case TableConfigure;
+    case TableService;
+    case OrderReceive;
+    case OrderReview;
+    case Payment;
+    case Kitchen;
+    case RestaurantManage;
+    case Personnel;
+    case Revenue;
+
+    public function allows(string $role): bool
+    {
+        return $role === 'admin' || match ($this) {
+            self::TableRead, self::TableService => in_array($role, ['staff', 'cashier', 'manager'], true),
+            self::TableConfigure => $role === 'manager',
+            self::OrderReceive => $role === 'staff',
+            self::Payment => $role === 'cashier',
+            self::Kitchen => $role === 'kitchen',
+            self::OrderReview, self::RestaurantManage, self::Personnel, self::Revenue => false,
+        };
+    }
+
+    public function authorize(array $account, string $branch): void
+    {
+        abort_unless($account['status'] === 'active' && $this->allows($account['role']), 403);
+        abort_unless($account['role'] === 'admin' || in_array($branch, $account['branch_ids'], true), 403);
+        abort_unless(DB::table('branches')->where('id', $branch)->exists(), 404);
+    }
+}

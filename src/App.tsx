@@ -9,9 +9,11 @@ import { GiaoDienQuanTri } from './components/admin/GiaoDienQuanTri';
 import { YeuCauGoiPhucVu } from './components/staff/YeuCauGoiPhucVu';
 import { TrangDangNhap } from './components/auth/TrangDangNhap';
 import { Smartphone, Monitor } from 'lucide-react';
+import { canOpenWorkspace } from './lib/authProfile';
 
 const MainContent: React.FC = () => {
-  const { currentRole } = useAuth();
+  const { currentRole: workspace, currentUser } = useAuth();
+  const currentRole = canOpenWorkspace(currentUser?.role, workspace) ? workspace : 'customer';
   const [isCallInboxOpen, setIsCallInboxOpen] = useState(false);
   const [customerMobileFrame, setCustomerMobileFrame] = useState(false);
 

@@ -2,6 +2,22 @@ import type { User, UserRole } from '../types';
 
 export type LoginRole = 'customer' | 'staff' | 'kitchen' | 'admin';
 
+export function canOpenWorkspace(role: UserRole | undefined, workspace: UserRole) {
+  return workspace === 'customer' || role === workspace ||
+    (role === 'admin' && (workspace === 'staff' || workspace === 'kitchen'));
+}
+
+export function workspaceBranch(user: User | null, workspace: UserRole, currentBranch: string) {
+  return workspace === 'customer' || user?.role === 'admin' ? currentBranch : user?.branchId ?? currentBranch;
+}
+
+export function canUpdateOrderStatus(role: UserRole | undefined, status: string) {
+  if (role === 'admin') return true;
+  if (role === 'kitchen') return ['preparing', 'item_completed'].includes(status);
+  return (role === 'staff' || role === 'manager') &&
+    ['received', 'serving', 'served', 'pending_payment'].includes(status);
+}
+
 // Only a trusted Firestore document can assign restaurant access.
 export function profileToUser(
   identity: { uid: string; email: string | null; displayName: string | null },
