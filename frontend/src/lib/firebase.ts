@@ -11,10 +11,24 @@ const firebaseConfig = {
   measurementId: import.meta.env.VITE_FIREBASE_MEASUREMENT_ID,
 };
 
-export const isFirebaseConfigured = Object.values(firebaseConfig).every(
+const requiredFirebaseKeys = [
+  firebaseConfig.apiKey,
+  firebaseConfig.authDomain,
+  firebaseConfig.projectId,
+  firebaseConfig.appId,
+];
+
+export const isFirebaseConfigured = requiredFirebaseKeys.every(
   value => typeof value === 'string' && value.trim() !== '' && !value.startsWith('your-'),
 );
 const app = isFirebaseConfigured ? initializeApp(firebaseConfig) : null;
 export const firebaseAuth = app ? getAuth(app) : null;
 export const firebaseDb = app ? getFirestore(app) : null;
-export const firebaseAnalytics = app && typeof window !== 'undefined' ? getAnalytics(app) : null;
+export const firebaseAnalytics =
+  app &&
+  typeof window !== 'undefined' &&
+  typeof firebaseConfig.measurementId === 'string' &&
+  firebaseConfig.measurementId.trim() !== '' &&
+  !firebaseConfig.measurementId.startsWith('your-')
+    ? getAnalytics(app)
+    : null;
