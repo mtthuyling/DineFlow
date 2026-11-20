@@ -51,9 +51,10 @@ export const ThanhDanhMucMon: React.FC<ThanhDanhMucMonProps> = ({
         borderBottom: '1px solid var(--border-light)',
         padding: '12px 0 10px 0',
         position: 'sticky',
-        top: 'var(--header-height)',
+        top: 'var(--header-offset, var(--header-height))',
         zIndex: 40,
         boxShadow: '0 2px 6px rgba(0,0,0,0.02)',
+        transition: 'top 0.25s ease',
       }}
     >
       <div className="container">

@@ -144,7 +144,7 @@ export const BaoCaoDoanhThu: React.FC<BaoCaoDoanhThuProps> = ({ onNavigateTab })
               gap: '6px',
               fontSize: '0.72rem',
               fontWeight: 800,
-              color: '#D46743',
+              color: '#DB9558',
               letterSpacing: '0.06em',
               textTransform: 'uppercase',
               marginBottom: '4px',
@@ -155,7 +155,7 @@ export const BaoCaoDoanhThu: React.FC<BaoCaoDoanhThuProps> = ({ onNavigateTab })
                 width: '7px',
                 height: '7px',
                 borderRadius: '50%',
-                background: '#D46743',
+                background: '#DB9558',
                 display: 'inline-block',
               }}
             />
@@ -165,14 +165,14 @@ export const BaoCaoDoanhThu: React.FC<BaoCaoDoanhThuProps> = ({ onNavigateTab })
             style={{
               fontSize: '1.7rem',
               fontWeight: 900,
-              color: '#3d1e12',
+              color: '#533416',
               margin: 0,
               letterSpacing: '-0.02em',
             }}
           >
             Dashboard Chỉ Số Kinh Doanh
           </h1>
-          <p style={{ fontSize: '0.84rem', color: '#8c624c', margin: '4px 0 0 0' }}>
+          <p style={{ fontSize: '0.84rem', color: '#7b5b3c', margin: '4px 0 0 0' }}>
             Dữ liệu doanh thu thực tế, hiệu quả chi nhánh và top sản phẩm cập nhật trực tiếp từ các đơn hàng mới
           </p>
         </div>
@@ -186,7 +186,7 @@ export const BaoCaoDoanhThu: React.FC<BaoCaoDoanhThuProps> = ({ onNavigateTab })
               gap: '7px',
               padding: '7px 14px',
               borderRadius: '999px',
-              background: '#BFE7EA',
+              background: '#97A87A',
               border: '1px solid #9ad7dc',
               color: '#164e63',
               fontSize: '0.76rem',
@@ -219,11 +219,11 @@ export const BaoCaoDoanhThu: React.FC<BaoCaoDoanhThuProps> = ({ onNavigateTab })
               padding: '7px 14px',
               borderRadius: '999px',
               background: '#ffffff',
-              border: '1px solid #f2d2b3',
-              color: '#3d1e12',
+              border: '1px solid #A8BBA3',
+              color: '#533416',
               fontSize: '0.78rem',
               fontWeight: 700,
-              boxShadow: '0 2px 6px rgba(61, 30, 18, 0.04)',
+              boxShadow: '0 2px 6px rgba(83, 52, 22, 0.04)',
             }}
           >
             <RefreshCw size={13} />
@@ -239,9 +239,9 @@ export const BaoCaoDoanhThu: React.FC<BaoCaoDoanhThuProps> = ({ onNavigateTab })
               gap: '6px',
               padding: '7px 14px',
               borderRadius: '999px',
-              background: '#fff5eb',
-              border: '1px solid #f2c79e',
-              color: '#D46743',
+              background: '#FCF9EA',
+              border: '1px solid #A8BBA3',
+              color: '#DB9558',
               fontSize: '0.78rem',
               fontWeight: 700,
             }}
@@ -260,11 +260,11 @@ export const BaoCaoDoanhThu: React.FC<BaoCaoDoanhThuProps> = ({ onNavigateTab })
               gap: '6px',
               padding: '7px 16px',
               borderRadius: '999px',
-              background: 'linear-gradient(135deg, #D46743, #E89B5B)',
+              background: 'linear-gradient(135deg, #DB9558 0%, #DB9558 100%)',
               color: '#ffffff',
               fontSize: '0.78rem',
               fontWeight: 700,
-              boxShadow: '0 4px 12px rgba(212, 103, 67, 0.25)',
+              boxShadow: '0 4px 12px rgba(219, 149, 88, 0.25)',
             }}
           >
             <FileBarChart2 size={14} />
@@ -286,13 +286,13 @@ export const BaoCaoDoanhThu: React.FC<BaoCaoDoanhThuProps> = ({ onNavigateTab })
           style={{
             background: '#ffffff',
             borderRadius: '20px',
-            border: '1px solid #f2d2b3',
+            border: '1px solid #A8BBA3',
             padding: '20px 22px',
-            boxShadow: '0 4px 16px rgba(212, 103, 67, 0.05)',
+            boxShadow: '0 4px 16px rgba(219, 149, 88, 0.05)',
           }}
         >
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <span style={{ fontSize: '0.74rem', fontWeight: 800, color: '#8c624c', letterSpacing: '0.03em' }}>
+            <span style={{ fontSize: '0.74rem', fontWeight: 800, color: '#7b5b3c', letterSpacing: '0.03em' }}>
               DOANH THU THỰC
             </span>
             <div
@@ -300,8 +300,8 @@ export const BaoCaoDoanhThu: React.FC<BaoCaoDoanhThuProps> = ({ onNavigateTab })
                 width: '34px',
                 height: '34px',
                 borderRadius: '10px',
-                background: '#FFEAD3',
-                color: '#D46743',
+                background: '#FCF9EA',
+                color: '#DB9558',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
@@ -310,11 +310,11 @@ export const BaoCaoDoanhThu: React.FC<BaoCaoDoanhThuProps> = ({ onNavigateTab })
               <DollarSign size={17} />
             </div>
           </div>
-          <div style={{ fontFamily: 'var(--font-sans)', fontSize: '1.65rem', fontWeight: 900, color: '#3d1e12', margin: '10px 0 8px 0' }}>
+          <div style={{ fontFamily: 'var(--font-sans)', fontSize: '1.65rem', fontWeight: 900, color: '#533416', margin: '10px 0 8px 0' }}>
             {formatVND(actualRevenue)}
           </div>
-          <div style={{ fontSize: '0.76rem', color: '#8c624c' }}>
-            Chiết khấu ưu đãi: <strong style={{ color: '#D46743' }}>-{formatVND(totalDiscount)}</strong>
+          <div style={{ fontSize: '0.76rem', color: '#7b5b3c' }}>
+            Chiết khấu ưu đãi: <strong style={{ color: '#DB9558' }}>-{formatVND(totalDiscount)}</strong>
           </div>
         </div>
 
@@ -323,13 +323,13 @@ export const BaoCaoDoanhThu: React.FC<BaoCaoDoanhThuProps> = ({ onNavigateTab })
           style={{
             background: '#ffffff',
             borderRadius: '20px',
-            border: '1px solid #f2d2b3',
+            border: '1px solid #A8BBA3',
             padding: '20px 22px',
-            boxShadow: '0 4px 16px rgba(212, 103, 67, 0.05)',
+            boxShadow: '0 4px 16px rgba(219, 149, 88, 0.05)',
           }}
         >
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <span style={{ fontSize: '0.74rem', fontWeight: 800, color: '#8c624c', letterSpacing: '0.03em' }}>
+            <span style={{ fontSize: '0.74rem', fontWeight: 800, color: '#7b5b3c', letterSpacing: '0.03em' }}>
               ĐƠN HOÀN TẤT
             </span>
             <div
@@ -337,7 +337,7 @@ export const BaoCaoDoanhThu: React.FC<BaoCaoDoanhThuProps> = ({ onNavigateTab })
                 width: '34px',
                 height: '34px',
                 borderRadius: '10px',
-                background: '#BFE7EA',
+                background: '#97A87A',
                 color: '#164e63',
                 display: 'flex',
                 alignItems: 'center',
@@ -347,11 +347,11 @@ export const BaoCaoDoanhThu: React.FC<BaoCaoDoanhThuProps> = ({ onNavigateTab })
               <ShoppingBag size={17} />
             </div>
           </div>
-          <div style={{ fontFamily: 'var(--font-sans)', fontSize: '1.65rem', fontWeight: 900, color: '#3d1e12', margin: '10px 0 8px 0' }}>
-            {completedCount} <span style={{ fontSize: '0.92rem', fontWeight: 700, color: '#8c624c' }}>đơn</span>
+          <div style={{ fontFamily: 'var(--font-sans)', fontSize: '1.65rem', fontWeight: 900, color: '#533416', margin: '10px 0 8px 0' }}>
+            {completedCount} <span style={{ fontSize: '0.92rem', fontWeight: 700, color: '#7b5b3c' }}>đơn</span>
           </div>
-          <div style={{ fontSize: '0.76rem', color: '#8c624c' }}>
-            Đang phục vụ: <strong style={{ color: '#D46743' }}>{activeServingCount} đơn</strong>
+          <div style={{ fontSize: '0.76rem', color: '#7b5b3c' }}>
+            Đang phục vụ: <strong style={{ color: '#DB9558' }}>{activeServingCount} đơn</strong>
           </div>
         </div>
 
@@ -360,13 +360,13 @@ export const BaoCaoDoanhThu: React.FC<BaoCaoDoanhThuProps> = ({ onNavigateTab })
           style={{
             background: '#ffffff',
             borderRadius: '20px',
-            border: '1px solid #f2d2b3',
+            border: '1px solid #A8BBA3',
             padding: '20px 22px',
-            boxShadow: '0 4px 16px rgba(212, 103, 67, 0.05)',
+            boxShadow: '0 4px 16px rgba(219, 149, 88, 0.05)',
           }}
         >
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <span style={{ fontSize: '0.74rem', fontWeight: 800, color: '#8c624c', letterSpacing: '0.03em' }}>
+            <span style={{ fontSize: '0.74rem', fontWeight: 800, color: '#7b5b3c', letterSpacing: '0.03em' }}>
               GIÁ TRỊ TB / ĐƠN (AOV)
             </span>
             <div
@@ -375,8 +375,8 @@ export const BaoCaoDoanhThu: React.FC<BaoCaoDoanhThuProps> = ({ onNavigateTab })
                 height: '34px',
                 borderRadius: '10px',
                 background: '#fff3e6',
-                border: '1px solid #FFEAD3',
-                color: '#E89B5B',
+                border: '1px solid #FCF9EA',
+                color: '#A8BBA3',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
@@ -385,10 +385,10 @@ export const BaoCaoDoanhThu: React.FC<BaoCaoDoanhThuProps> = ({ onNavigateTab })
               <TrendingUp size={17} />
             </div>
           </div>
-          <div style={{ fontFamily: 'var(--font-sans)', fontSize: '1.65rem', fontWeight: 900, color: '#3d1e12', margin: '10px 0 8px 0' }}>
+          <div style={{ fontFamily: 'var(--font-sans)', fontSize: '1.65rem', fontWeight: 900, color: '#533416', margin: '10px 0 8px 0' }}>
             {formatVND(aov)}
           </div>
-          <div style={{ fontSize: '0.76rem', color: '#8c624c' }}>
+          <div style={{ fontSize: '0.76rem', color: '#7b5b3c' }}>
             Tính trên toàn bộ đơn đã thanh toán
           </div>
         </div>
@@ -398,13 +398,13 @@ export const BaoCaoDoanhThu: React.FC<BaoCaoDoanhThuProps> = ({ onNavigateTab })
           style={{
             background: '#ffffff',
             borderRadius: '20px',
-            border: '1px solid #f2d2b3',
+            border: '1px solid #A8BBA3',
             padding: '20px 22px',
-            boxShadow: '0 4px 16px rgba(212, 103, 67, 0.05)',
+            boxShadow: '0 4px 16px rgba(219, 149, 88, 0.05)',
           }}
         >
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <span style={{ fontSize: '0.74rem', fontWeight: 800, color: '#8c624c', letterSpacing: '0.03em' }}>
+            <span style={{ fontSize: '0.74rem', fontWeight: 800, color: '#7b5b3c', letterSpacing: '0.03em' }}>
               ĐƠN HỦY
             </span>
             <div
@@ -422,8 +422,8 @@ export const BaoCaoDoanhThu: React.FC<BaoCaoDoanhThuProps> = ({ onNavigateTab })
               <AlertTriangle size={17} />
             </div>
           </div>
-          <div style={{ fontFamily: 'var(--font-sans)', fontSize: '1.65rem', fontWeight: 900, color: '#3d1e12', margin: '10px 0 8px 0' }}>
-            {cancelledCount} <span style={{ fontSize: '0.92rem', fontWeight: 700, color: '#8c624c' }}>đơn</span>
+          <div style={{ fontFamily: 'var(--font-sans)', fontSize: '1.65rem', fontWeight: 900, color: '#533416', margin: '10px 0 8px 0' }}>
+            {cancelledCount} <span style={{ fontSize: '0.92rem', fontWeight: 700, color: '#7b5b3c' }}>đơn</span>
           </div>
           <div style={{ fontSize: '0.76rem', color: '#dc2626', fontWeight: 700 }}>
             Thiệt hại: {formatVND(cancelledDamage)}
@@ -438,9 +438,9 @@ export const BaoCaoDoanhThu: React.FC<BaoCaoDoanhThuProps> = ({ onNavigateTab })
           style={{
             background: '#ffffff',
             borderRadius: '22px',
-            border: '1px solid #f2d2b3',
+            border: '1px solid #A8BBA3',
             padding: '24px',
-            boxShadow: '0 4px 16px rgba(212, 103, 67, 0.05)',
+            boxShadow: '0 4px 16px rgba(219, 149, 88, 0.05)',
             display: 'flex',
             flexDirection: 'column',
             justifyContent: 'space-between',
@@ -448,22 +448,22 @@ export const BaoCaoDoanhThu: React.FC<BaoCaoDoanhThuProps> = ({ onNavigateTab })
         >
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '20px' }}>
             <div>
-              <h3 style={{ fontSize: '1.08rem', fontWeight: 800, color: '#3d1e12', margin: 0 }}>
+              <h3 style={{ fontSize: '1.08rem', fontWeight: 800, color: '#533416', margin: 0 }}>
                 Xu Hướng Doanh Thu Theo Ngày
               </h3>
-              <p style={{ fontSize: '0.78rem', color: '#8c624c', margin: '3px 0 0 0' }}>
+              <p style={{ fontSize: '0.78rem', color: '#7b5b3c', margin: '3px 0 0 0' }}>
                 Doanh thu thực nhận sau khi trừ khuyến mãi (tự động cập nhật khi thanh toán đơn mới)
               </p>
             </div>
             <span
               style={{
-                background: '#fff9f2',
-                border: '1px solid #f2d2b3',
+                background: '#FCF9EA',
+                border: '1px solid #A8BBA3',
                 borderRadius: '999px',
                 padding: '4px 12px',
                 fontSize: '0.72rem',
                 fontWeight: 800,
-                color: '#8c624c',
+                color: '#7b5b3c',
               }}
             >
               VNĐ
@@ -478,7 +478,7 @@ export const BaoCaoDoanhThu: React.FC<BaoCaoDoanhThuProps> = ({ onNavigateTab })
               justifyContent: 'space-around',
               gap: '14px',
               padding: '24px 12px 10px',
-              borderBottom: '1px dashed #f2d2b3',
+              borderBottom: '1px dashed #A8BBA3',
               position: 'relative',
             }}
           >
@@ -502,8 +502,8 @@ export const BaoCaoDoanhThu: React.FC<BaoCaoDoanhThuProps> = ({ onNavigateTab })
                     style={{
                       fontSize: '0.72rem',
                       fontWeight: 800,
-                      color: isToday && d.value > 0 ? '#D46743' : '#9c7a65',
-                      background: isToday && d.value > 0 ? '#FFEAD3' : 'transparent',
+                      color: isToday && d.value > 0 ? '#DB9558' : '#8c6d4e',
+                      background: isToday && d.value > 0 ? '#FCF9EA' : 'transparent',
                       padding: isToday && d.value > 0 ? '2px 7px' : '0',
                       borderRadius: '999px',
                     }}
@@ -518,11 +518,11 @@ export const BaoCaoDoanhThu: React.FC<BaoCaoDoanhThuProps> = ({ onNavigateTab })
                       borderRadius: '10px 10px 4px 4px',
                       background:
                         d.value === 0
-                          ? '#f8ebd9'
+                          ? '#F4E8C4'
                           : isToday
-                          ? 'linear-gradient(180deg, #D46743 0%, #E89B5B 100%)'
-                          : 'linear-gradient(180deg, #FFEAD3 0%, rgba(232, 155, 91, 0.35) 100%)',
-                      border: d.value === 0 ? '1px solid #f2d2b3' : isToday ? '1px solid #D46743' : '1px solid #f2c79e',
+                          ? 'linear-gradient(180deg, #DB9558 0%, #A8BBA3 100%)'
+                          : 'linear-gradient(180deg, #FCF9EA 0%, rgba(244, 215, 147, 0.35) 100%)',
+                      border: d.value === 0 ? '1px solid #A8BBA3' : isToday ? '1px solid #DB9558' : '1px solid #A8BBA3',
                       transition: 'height 0.35s ease',
                     }}
                   />
@@ -538,14 +538,14 @@ export const BaoCaoDoanhThu: React.FC<BaoCaoDoanhThuProps> = ({ onNavigateTab })
               paddingTop: '10px',
               fontSize: '0.74rem',
               fontWeight: 700,
-              color: '#8c624c',
+              color: '#7b5b3c',
             }}
           >
             {dailyTrend.map((d, idx) => (
               <span
                 key={d.key}
                 style={{
-                  color: idx === dailyTrend.length - 1 ? '#D46743' : '#8c624c',
+                  color: idx === dailyTrend.length - 1 ? '#DB9558' : '#7b5b3c',
                   fontWeight: idx === dailyTrend.length - 1 ? 800 : 600,
                 }}
               >
@@ -560,9 +560,9 @@ export const BaoCaoDoanhThu: React.FC<BaoCaoDoanhThuProps> = ({ onNavigateTab })
           style={{
             background: '#ffffff',
             borderRadius: '22px',
-            border: '1px solid #f2d2b3',
+            border: '1px solid #A8BBA3',
             padding: '24px',
-            boxShadow: '0 4px 16px rgba(212, 103, 67, 0.05)',
+            boxShadow: '0 4px 16px rgba(219, 149, 88, 0.05)',
             display: 'flex',
             flexDirection: 'column',
             justifyContent: 'space-between',
@@ -571,10 +571,10 @@ export const BaoCaoDoanhThu: React.FC<BaoCaoDoanhThuProps> = ({ onNavigateTab })
         >
           <div>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '18px' }}>
-              <h3 style={{ fontSize: '1.08rem', fontWeight: 800, color: '#3d1e12', margin: 0 }}>
+              <h3 style={{ fontSize: '1.08rem', fontWeight: 800, color: '#533416', margin: 0 }}>
                 Top Món Bán Chạy
               </h3>
-              <Coffee size={18} color="#8c624c" />
+              <Coffee size={18} color="#7b5b3c" />
             </div>
 
             {topSelling.length === 0 ? (
@@ -583,9 +583,9 @@ export const BaoCaoDoanhThu: React.FC<BaoCaoDoanhThuProps> = ({ onNavigateTab })
                   padding: '36px 16px',
                   textAlign: 'center',
                   borderRadius: '16px',
-                  background: '#fffaf4',
-                  border: '1px dashed #f2d2b3',
-                  color: '#8c624c',
+                  background: '#FCF9EA',
+                  border: '1px dashed #A8BBA3',
+                  color: '#7b5b3c',
                   fontSize: '0.82rem',
                   lineHeight: 1.5,
                 }}
@@ -611,9 +611,9 @@ export const BaoCaoDoanhThu: React.FC<BaoCaoDoanhThuProps> = ({ onNavigateTab })
                           width: '24px',
                           height: '24px',
                           borderRadius: '50%',
-                          background: idx === 0 ? '#FFEAD3' : '#fff9f2',
-                          border: '1px solid #f2d2b3',
-                          color: '#D46743',
+                          background: idx === 0 ? '#FCF9EA' : '#FCF9EA',
+                          border: '1px solid #A8BBA3',
+                          color: '#DB9558',
                           display: 'flex',
                           alignItems: 'center',
                           justifyContent: 'center',
@@ -628,7 +628,7 @@ export const BaoCaoDoanhThu: React.FC<BaoCaoDoanhThuProps> = ({ onNavigateTab })
                         style={{
                           fontWeight: 700,
                           fontSize: '0.86rem',
-                          color: '#3d1e12',
+                          color: '#533416',
                           whiteSpace: 'nowrap',
                           overflow: 'hidden',
                           textOverflow: 'ellipsis',
@@ -639,10 +639,10 @@ export const BaoCaoDoanhThu: React.FC<BaoCaoDoanhThuProps> = ({ onNavigateTab })
                     </div>
 
                     <div style={{ textAlign: 'right', flexShrink: 0 }}>
-                      <div style={{ fontWeight: 800, fontSize: '0.84rem', color: '#3d1e12' }}>
-                        {item.count} <span style={{ fontWeight: 600, fontSize: '0.75rem', color: '#8c624c' }}>phần</span>
+                      <div style={{ fontWeight: 800, fontSize: '0.84rem', color: '#533416' }}>
+                        {item.count} <span style={{ fontWeight: 600, fontSize: '0.75rem', color: '#7b5b3c' }}>phần</span>
                       </div>
-                      <div style={{ fontSize: '0.72rem', color: '#8c624c' }}>
+                      <div style={{ fontSize: '0.72rem', color: '#7b5b3c' }}>
                         {formatVND(item.revenue)}
                       </div>
                     </div>
@@ -659,9 +659,9 @@ export const BaoCaoDoanhThu: React.FC<BaoCaoDoanhThuProps> = ({ onNavigateTab })
               width: '100%',
               padding: '11px 16px',
               borderRadius: '999px',
-              background: '#fff9f2',
-              border: '1px solid #f2d2b3',
-              color: '#3d1e12',
+              background: '#FCF9EA',
+              border: '1px solid #A8BBA3',
+              color: '#533416',
               fontSize: '0.8rem',
               fontWeight: 800,
               display: 'flex',
@@ -682,21 +682,21 @@ export const BaoCaoDoanhThu: React.FC<BaoCaoDoanhThuProps> = ({ onNavigateTab })
         style={{
           background: '#ffffff',
           borderRadius: '22px',
-          border: '1px solid #f2d2b3',
+          border: '1px solid #A8BBA3',
           padding: '24px',
-          boxShadow: '0 4px 16px rgba(212, 103, 67, 0.05)',
+          boxShadow: '0 4px 16px rgba(219, 149, 88, 0.05)',
         }}
       >
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
           <div>
-            <h3 style={{ fontSize: '1.08rem', fontWeight: 800, color: '#3d1e12', margin: 0 }}>
+            <h3 style={{ fontSize: '1.08rem', fontWeight: 800, color: '#533416', margin: 0 }}>
               So Sánh Doanh Thu Giữa Các Chi Nhánh
             </h3>
-            <p style={{ fontSize: '0.78rem', color: '#8c624c', margin: '3px 0 0 0' }}>
+            <p style={{ fontSize: '0.78rem', color: '#7b5b3c', margin: '3px 0 0 0' }}>
               Theo dõi hiệu quả kinh doanh thực tế đa cơ sở theo thời gian thực
             </p>
           </div>
-          <Store size={18} color="#D46743" />
+          <Store size={18} color="#DB9558" />
         </div>
 
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))', gap: '14px' }}>
@@ -706,23 +706,23 @@ export const BaoCaoDoanhThu: React.FC<BaoCaoDoanhThuProps> = ({ onNavigateTab })
               style={{
                 padding: '16px 18px',
                 borderRadius: '16px',
-                border: '1px solid #f2d2b3',
-                background: '#fff9f2',
+                border: '1px solid #A8BBA3',
+                background: '#FCF9EA',
               }}
             >
-              <h4 style={{ fontSize: '0.94rem', fontWeight: 800, color: '#3d1e12', marginBottom: '10px' }}>
+              <h4 style={{ fontSize: '0.94rem', fontWeight: 800, color: '#533416', marginBottom: '10px' }}>
                 {b.name}
               </h4>
               <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.83rem', marginBottom: '5px' }}>
-                <span style={{ color: '#8c624c' }}>Doanh thu:</span>
-                <span style={{ fontWeight: 800, color: '#D46743' }}>{formatVND(b.revenue)}</span>
+                <span style={{ color: '#7b5b3c' }}>Doanh thu:</span>
+                <span style={{ fontWeight: 800, color: '#DB9558' }}>{formatVND(b.revenue)}</span>
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.83rem', marginBottom: '5px' }}>
-                <span style={{ color: '#8c624c' }}>Số đơn hoàn tất:</span>
-                <span style={{ fontWeight: 700, color: '#3d1e12' }}>{b.ordersCount} đơn</span>
+                <span style={{ color: '#7b5b3c' }}>Số đơn hoàn tất:</span>
+                <span style={{ fontWeight: 700, color: '#533416' }}>{b.ordersCount} đơn</span>
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.83rem' }}>
-                <span style={{ color: '#8c624c' }}>Bàn đang phục vụ:</span>
+                <span style={{ color: '#7b5b3c' }}>Bàn đang phục vụ:</span>
                 <span style={{ fontWeight: 800, color: '#164e63' }}>{b.tablesActive}</span>
               </div>
             </div>

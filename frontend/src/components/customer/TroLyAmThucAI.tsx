@@ -8,7 +8,6 @@ import {
   X,
   RotateCcw,
   KeyRound,
-  HelpCircle,
   Bell,
   ShoppingBag,
 } from 'lucide-react';
@@ -64,61 +63,26 @@ export const AiPlateIcon: React.FC<{ size?: number; inverted?: boolean }> = ({
   />
 );
 
-// 5 Nhóm câu hỏi mẫu chuẩn theo 20 kịch bản thực tế của khách hàng
-const FAQ_CATEGORIES: {
-  id: string;
-  label: string;
-  questions: string[];
-}[] = [
+const QUICK_TOPIC_BUTTONS: { label: string; message: string }[] = [
   {
-    id: 'menu',
-    label: '1. Thực đơn & Gợi ý',
-    questions: [
-      'Quán hôm nay có những món gì / gửi mình xem menu với?',
-      'Món nào bán chạy nhất (best-seller) ở quán vậy?',
-      'Mình đi 2 người / nhóm 4 người thì nên gọi combo nào cho tiết kiệm?',
-      'Quán có món chay, ít cay hoặc không chứa hải sản/đậu phộng không?',
-      'Món Phở Bò Wagyu còn hàng không, hay hết rồi?',
-    ],
+    label: '1. Thực đơn & Gợi ý món',
+    message: '1. Thực đơn & Gợi ý món (theo vị ngọt/chua/cay, combo 2–4 người, món chay/dị ứng, kiểm tra còn hàng)',
   },
   {
-    id: 'order',
-    label: '2. Đặt món & Ghi chú',
-    questions: [
-      'Cho mình đặt 2 phần Cơm Gà Xối Mỡ Da Giòn nhé.',
-      'Mình muốn ghi chú không hành, ít đá / 50% đường, thêm trân châu được không?',
-      'Mình muốn đổi món hoặc thêm/bớt số lượng trong đơn vừa chọn thì làm sao?',
-      'Có thể đặt hẹn giờ giao vào lúc 12h trưa nay không?',
-    ],
+    label: '2. Đặt món & Tùy chỉnh',
+    message: '2. Đặt món & Tùy chỉnh (đặt món ngay qua chat, ghi chú không hành/ít đá/50% đường, hẹn giờ giao)',
   },
   {
-    id: 'promo',
-    label: '3. Giá & Khuyến mãi',
-    questions: [
-      'Hôm nay quán có mã giảm giá hay chương trình freeship nào không?',
-      'Tổng tiền đơn của mình sau khi áp mã là bao nhiêu?',
-      'Đơn tối thiểu bao nhiêu tiền thì được giao hàng / miễn phí ship?',
-    ],
+    label: '3. Giá cả & Khuyến mãi',
+    message: '3. Giá cả & Khuyến mãi (mã giảm giá, freeship, tính tổng tiền sau khi áp mã)',
   },
   {
-    id: 'delivery',
-    label: '4. Giao hàng & Theo dõi',
-    questions: [
-      'Giao về địa chỉ Quận 3 thì phí ship bao nhiêu và mất khoảng bao lâu?',
-      'Đơn hàng của mình đang làm hay shipper lấy hàng rồi?',
-      'Mình nhập nhầm địa chỉ / số điện thoại nhận hàng, đổi lại giúp mình được không?',
-    ],
+    label: '4. Giao hàng & Theo dõi đơn',
+    message: '4. Giao hàng & Theo dõi đơn (phí ship, thời gian giao, kiểm tra tiến độ bếp nấu)',
   },
   {
-    id: 'support',
-    label: '5. Thanh toán & Hỗ trợ',
-    questions: [
-      'Quán hỗ trợ những hình thức thanh toán nào? Có COD hoặc chuyển khoản không?',
-      'Mình muốn hủy đơn vừa đặt có được không?',
-      'Đơn giao tới bị thiếu món / sai món / đổ nước, quán xử lý giúp mình với!',
-      'Mình muốn xuất hóa đơn VAT cho công ty thì làm thế nào?',
-      'Quán mở cửa đến mấy giờ? Có thể gặp nhân viên tư vấn trực tiếp không?',
-    ],
+    label: '5. Thanh toán & Hỗ trợ sau đặt',
+    message: '5. Thanh toán & Hỗ trợ sau đặt (COD/VietQR, hủy đơn, xử lý thiếu/sai món, xuất hóa đơn VAT)',
   },
 ];
 
@@ -139,8 +103,8 @@ function renderFormattedText(text: string): React.ReactNode {
         <code
           key={idx}
           style={{
-            background: '#FFEAD3',
-            color: '#D46743',
+            background: '#FCF9EA',
+            color: '#DB9558',
             padding: '1px 6px',
             borderRadius: '4px',
             fontWeight: 700,
@@ -477,6 +441,56 @@ function handleCustomerScenarioOrFallback(
 ): { reply: string; picks: RecommendedDish[]; actions?: ChatAction[]; handledDirectly: boolean } {
   const q = query.toLowerCase().trim();
   const { allMenuItems, availableItems, cartItems, tableName, vouchers, vouchersText, branchesText, activeOrder, onQuickAddToCart } = context;
+
+  // =========================================================================
+  // Xử lý 5 nút gửi tin nhắn nhanh theo chủ đề
+  // =========================================================================
+  if (q.startsWith('1. thực đơn & gợi ý món')) {
+    const bestSellers = availableItems.filter(m => m.isBestSeller).slice(0, 3);
+    return {
+      reply: `🍽️ **Thực đơn & Gợi ý món tại DineFlow** (hiện có **${availableItems.length} món** sẵn sàng phục vụ):\n• **Gợi ý theo khẩu vị**: Bạn chỉ cần nhắn vị bạn thích (*ngọt, chua, cay, thanh đạm...*).\n• **Combo 2–4 người**: Nhắn số người đi cùng để mình chọn set tiết kiệm nhất.\n• **Món chay / Dị ứng**: Nhắn thành phần cần tránh (*không hải sản, không đậu phộng...*) để mình lọc món an toàn.\n• **Kiểm tra còn hàng**: Nhắn tên món để kiểm tra tồn kho trực tiếp.\n\nDưới đây là 3 món **Best-Seller** nổi bật nhất hôm nay:`,
+      picks: bestSellers.map(item => ({ item, reason: '🔥 Món nổi bật tại DineFlow' })),
+      handledDirectly: true,
+    };
+  }
+
+  if (q.startsWith('2. đặt món & tùy chỉnh')) {
+    return {
+      reply: `📝 **Đặt món & Tùy chỉnh khẩu vị tại DineFlow**:\n• **Đặt nhanh qua chat**: Nhắn *"Cho mình đặt 2 phần [Tên món]"* — mình sẽ thêm thẳng vào giỏ hàng tại **${tableName}**.\n• **Ghi chú tùy chỉnh**: Hỗ trợ ghi chú *không hành, ít cay, ít đá, 50% đường, thêm topping...* ngay khi bấm chọn món hoặc nhắn trực tiếp vào đây.\n• **Hẹn giờ giao / phục vụ**: Nhắn *"Hẹn giờ lúc 12h trưa"* để bếp chuẩn bị đúng giờ nóng hổi nhất.`,
+      picks: [],
+      actions: [{ type: 'open_cart', label: '🛒 Mở Giỏ hàng' }],
+      handledDirectly: true,
+    };
+  }
+
+  if (q.startsWith('3. giá cả & khuyến mãi')) {
+    return {
+      reply: `🎟️ **Giá cả & Khuyến mãi hiện hành tại DineFlow**:\n${vouchersText}\n• 🚚 **Freeship 0₫**: Áp dụng cho đơn giao hàng từ **150.000₫** (bán kính 5km).\n• 🧮 **Tính tổng sau áp mã**: Sau khi chọn món vào giỏ, nhắn *"Tổng tiền sau khi áp mã là bao nhiêu?"* để mình tính chính xác giúp bạn!`,
+      picks: [],
+      actions: [{ type: 'open_cart', label: '🛒 Mở Giỏ hàng nhập mã' }],
+      handledDirectly: true,
+    };
+  }
+
+  if (q.startsWith('4. giao hàng & theo dõi đơn')) {
+    const orderSummary = activeOrder
+      ? `📦 **Đơn hiện tại của bạn (${formatSTT(activeOrder.sequenceNumber)})**: Đang ở trạng thái **${activeOrder.status}** (${activeOrder.items.length} món).`
+      : `📋 Hiện tại **${tableName}** chưa có đơn hàng nào đang xử lý.`;
+    return {
+      reply: `🛵 **Giao hàng & Theo dõi tiến độ đơn**:\n${orderSummary}\n• **Thời gian chuẩn bị & giao**: Khoảng **20 – 30 phút** từ chi nhánh gần nhất.\n• **Phí ship**: 15.000₫ (dưới 3km), 25.000₫ (3–6km), **Freeship** cho đơn từ **150.000₫**.\n• Bạn có thể nhắn *"Đơn hàng của mình đang làm tới đâu rồi?"* bất cứ lúc nào để xem tiến độ từng món từ Bếp KDS.`,
+      picks: [],
+      handledDirectly: true,
+    };
+  }
+
+  if (q.startsWith('5. thanh toán & hỗ trợ sau đặt')) {
+    return {
+      reply: `💳 **Thanh toán & Hỗ trợ sau đặt tại DineFlow**:\n• **Thanh toán**: Hỗ trợ Tiền mặt / COD, chuyển khoản **VietQR** tự động, Ví điện tử (MoMo, ZaloPay, VNPay) và thẻ POS.\n• **Hủy đơn / Đổi món**: Hỗ trợ nhanh nếu bếp chưa lên chảo.\n• **Thiếu / Sai món / Đổ nước**: Cam kết làm lại miễn phí hoặc hoàn tiền 100%.\n• **Xuất hóa đơn VAT**: Nhắn Tên công ty, MST, Địa chỉ và Email để xuất hóa đơn điện tử trong ngày.\n\nBạn cần hỗ trợ trực tiếp ngay? Bấm nút bên dưới để gọi nhân viên nhé:`,
+      picks: [],
+      actions: [{ type: 'call_staff', label: '🔔 Gọi nhân viên hỗ trợ trực tiếp' }],
+      handledDirectly: true,
+    };
+  }
 
   // =========================================================================
   // NHÓM 2.1: Đặt món trực tiếp qua tin nhắn ("Cho mình đặt 2 phần [Tên món] nhé")
@@ -1205,7 +1219,6 @@ export const TroLyAmThucAI: React.FC<TroLyAmThucAIProps> = ({
 }) => {
   const { vouchers, branches, orders, activeTableId } = useRestaurant();
   const availableItems = useMemo(() => menuItems.filter(m => m.isAvailable), [menuItems]);
-  const [selectedFaqCat, setSelectedFaqCat] = useState<string>('menu');
   const [isChatOpen, setIsChatOpen] = useState(false);
   const [inputQuery, setInputQuery] = useState('');
   const [isThinking, setIsThinking] = useState(false);
@@ -1296,8 +1309,6 @@ export const TroLyAmThucAI: React.FC<TroLyAmThucAIProps> = ({
     setIsThinking(false);
   };
 
-  const currentFaqGroup = FAQ_CATEGORIES.find(c => c.id === selectedFaqCat) || FAQ_CATEGORIES[0];
-
   return (
     <>
       {/* Nút Floating mở Trợ lý ảo AI ở góc phải dưới màn hình Khách hàng */}
@@ -1314,12 +1325,12 @@ export const TroLyAmThucAI: React.FC<TroLyAmThucAIProps> = ({
           gap: '10px',
           padding: '8px 16px 8px 10px',
           borderRadius: '999px',
-          background: 'linear-gradient(135deg, #D46743 0%, #E89B5B 100%)',
+          background: 'linear-gradient(135deg, #DB9558 0%, #DB9558 100%)',
           color: '#ffffff',
           fontWeight: 800,
           fontSize: '0.84rem',
-          boxShadow: '0 10px 25px rgba(212, 103, 67, 0.38)',
-          border: '2px solid #FFEAD3',
+          boxShadow: '0 10px 25px rgba(219, 149, 88, 0.38)',
+          border: '2px solid #FCF9EA',
         }}
         title="Trợ lý ảo AI DineFlow — Hỏi gì cũng biết"
       >
@@ -1361,7 +1372,7 @@ export const TroLyAmThucAI: React.FC<TroLyAmThucAIProps> = ({
             <div
               style={{
                 padding: '14px 18px',
-                background: 'linear-gradient(135deg, #D46743, #E89B5B)',
+                background: 'linear-gradient(135deg, #DB9558 0%, #DB9558 100%)',
                 color: '#ffffff',
                 display: 'flex',
                 justifyContent: 'space-between',
@@ -1378,30 +1389,14 @@ export const TroLyAmThucAI: React.FC<TroLyAmThucAIProps> = ({
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    boxShadow: '0 3px 10px rgba(61, 30, 18, 0.25)',
+                    boxShadow: '0 3px 10px rgba(83, 52, 22, 0.25)',
                     flexShrink: 0,
                   }}
                 >
                   <AiPlateIcon size={28} />
                 </div>
-                <div>
-                  <div style={{ fontWeight: 900, fontSize: '1rem', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                    <span>Trợ Lý Ảo AI DineFlow</span>
-                    <span
-                      style={{
-                        fontSize: '0.62rem',
-                        background: 'rgba(255, 234, 211, 0.25)',
-                        padding: '2px 7px',
-                        borderRadius: '999px',
-                        fontWeight: 800,
-                      }}
-                    >
-                      HỎI GÌ CŨNG BIẾT
-                    </span>
-                  </div>
-                  <div style={{ fontSize: '0.73rem', color: '#FFEAD3' }}>
-                    ● AI thông minh thời gian thực • Hỗ trợ đầy đủ 5 nhóm nghiệp vụ khách hàng
-                  </div>
+                <div style={{ fontWeight: 900, fontSize: '1.05rem', letterSpacing: '-0.01em' }}>
+                  DineFlow chatbot
                 </div>
               </div>
 
@@ -1410,7 +1405,7 @@ export const TroLyAmThucAI: React.FC<TroLyAmThucAIProps> = ({
                   type="button"
                   onClick={() => setShowKeyInput(v => !v)}
                   style={{
-                    color: '#FFEAD3',
+                    color: '#FCF9EA',
                     padding: '6px',
                     borderRadius: '8px',
                     background: showKeyInput ? 'rgba(255,255,255,0.2)' : 'transparent',
@@ -1422,7 +1417,7 @@ export const TroLyAmThucAI: React.FC<TroLyAmThucAIProps> = ({
                 <button
                   type="button"
                   onClick={() => setMessages(createInitialMessages())}
-                  style={{ color: '#FFEAD3', padding: '6px', borderRadius: '8px' }}
+                  style={{ color: '#FCF9EA', padding: '6px', borderRadius: '8px' }}
                   title="Làm mới cuộc trò chuyện"
                 >
                   <RotateCcw size={16} />
@@ -1443,15 +1438,15 @@ export const TroLyAmThucAI: React.FC<TroLyAmThucAIProps> = ({
               <div
                 style={{
                   padding: '10px 16px',
-                  background: '#fff5eb',
-                  borderBottom: '1px solid #f2d2b3',
+                  background: '#FCF9EA',
+                  borderBottom: '1px solid #A8BBA3',
                   display: 'flex',
                   alignItems: 'center',
                   gap: '8px',
                   fontSize: '0.76rem',
                 }}
               >
-                <KeyRound size={14} color="#D46743" />
+                <KeyRound size={14} color="#DB9558" />
                 <input
                   type="password"
                   value={customApiKey}
@@ -1480,7 +1475,7 @@ export const TroLyAmThucAI: React.FC<TroLyAmThucAIProps> = ({
                 flex: 1,
                 overflowY: 'auto',
                 padding: '16px',
-                background: '#fffaf4',
+                background: '#FCF9EA',
                 display: 'flex',
                 flexDirection: 'column',
                 gap: '14px',
@@ -1503,7 +1498,7 @@ export const TroLyAmThucAI: React.FC<TroLyAmThucAIProps> = ({
                           height: '30px',
                           borderRadius: '50%',
                           background: '#ffffff',
-                          border: '1px solid #f2d2b3',
+                          border: '1px solid #A8BBA3',
                           display: 'flex',
                           alignItems: 'center',
                           justifyContent: 'center',
@@ -1524,14 +1519,14 @@ export const TroLyAmThucAI: React.FC<TroLyAmThucAIProps> = ({
                             : '16px 16px 16px 4px',
                         background:
                           msg.sender === 'user'
-                            ? 'linear-gradient(135deg, #D46743, #E89B5B)'
+                            ? 'linear-gradient(135deg, #DB9558 0%, #DB9558 100%)'
                             : '#ffffff',
-                        color: msg.sender === 'user' ? '#ffffff' : '#3d1e12',
-                        border: msg.sender === 'user' ? 'none' : '1px solid #f2d2b3',
+                        color: msg.sender === 'user' ? '#ffffff' : '#533416',
+                        border: msg.sender === 'user' ? 'none' : '1px solid #A8BBA3',
                         fontSize: '0.84rem',
                         lineHeight: 1.55,
                         whiteSpace: 'pre-line',
-                        boxShadow: '0 2px 8px rgba(61, 30, 18, 0.05)',
+                        boxShadow: '0 2px 8px rgba(83, 52, 22, 0.05)',
                       }}
                     >
                       {renderFormattedText(msg.text)}
@@ -1597,13 +1592,13 @@ export const TroLyAmThucAI: React.FC<TroLyAmThucAIProps> = ({
                           style={{
                             background: '#ffffff',
                             borderRadius: '14px',
-                            border: '1px solid #f2d2b3',
+                            border: '1px solid #A8BBA3',
                             padding: '9px 11px',
                             display: 'flex',
                             alignItems: 'center',
                             justifyContent: 'space-between',
                             gap: '10px',
-                            boxShadow: '0 2px 6px rgba(61, 30, 18, 0.04)',
+                            boxShadow: '0 2px 6px rgba(83, 52, 22, 0.04)',
                           }}
                         >
                           <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
@@ -1623,7 +1618,7 @@ export const TroLyAmThucAI: React.FC<TroLyAmThucAIProps> = ({
                                 style={{
                                   fontSize: '0.66rem',
                                   fontWeight: 800,
-                                  color: '#D46743',
+                                  color: '#DB9558',
                                 }}
                               >
                                 {reason}
@@ -1632,7 +1627,7 @@ export const TroLyAmThucAI: React.FC<TroLyAmThucAIProps> = ({
                                 style={{
                                   fontWeight: 800,
                                   fontSize: '0.84rem',
-                                  color: '#3d1e12',
+                                  color: '#533416',
                                   whiteSpace: 'nowrap',
                                   overflow: 'hidden',
                                   textOverflow: 'ellipsis',
@@ -1684,7 +1679,7 @@ export const TroLyAmThucAI: React.FC<TroLyAmThucAIProps> = ({
                       height: '30px',
                       borderRadius: '50%',
                       background: '#ffffff',
-                      border: '1px solid #f2d2b3',
+                      border: '1px solid #A8BBA3',
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
@@ -1697,9 +1692,9 @@ export const TroLyAmThucAI: React.FC<TroLyAmThucAIProps> = ({
                       padding: '10px 14px',
                       borderRadius: '14px',
                       background: '#ffffff',
-                      border: '1px solid #f2d2b3',
+                      border: '1px solid #A8BBA3',
                       fontSize: '0.8rem',
-                      color: '#8c624c',
+                      color: '#7b5b3c',
                     }}
                   >
                     ✨ Trợ lý AI đang xử lý yêu cầu của bạn...
@@ -1709,68 +1704,39 @@ export const TroLyAmThucAI: React.FC<TroLyAmThucAIProps> = ({
               <div ref={chatEndRef} />
             </div>
 
-            {/* Bộ câu hỏi mẫu chia theo 5 nhóm kịch bản khách hàng */}
+            {/* 5 nút gửi tin nhắn nhanh theo chủ đề */}
             <div
               style={{
                 padding: '8px 14px',
-                background: '#fff5eb',
-                borderTop: '1px solid #f2d2b3',
+                background: '#FCF9EA',
+                borderTop: '1px solid #A8BBA3',
                 display: 'flex',
-                flexDirection: 'column',
+                flexWrap: 'wrap',
                 gap: '6px',
               }}
             >
-              {/* Tabs chọn 1 trong 5 nhóm câu hỏi */}
-              <div style={{ display: 'flex', gap: '5px', overflowX: 'auto' }}>
-                {FAQ_CATEGORIES.map(cat => {
-                  const isAct = selectedFaqCat === cat.id;
-                  return (
-                    <button
-                      key={cat.id}
-                      type="button"
-                      onClick={() => setSelectedFaqCat(cat.id)}
-                      style={{
-                        padding: '3px 10px',
-                        borderRadius: '999px',
-                        fontSize: '0.68rem',
-                        fontWeight: 800,
-                        background: isAct ? '#D46743' : '#FFEAD3',
-                        color: isAct ? '#ffffff' : '#3d1e12',
-                        whiteSpace: 'nowrap',
-                      }}
-                    >
-                      {cat.label}
-                    </button>
-                  );
-                })}
-              </div>
-
-              {/* Danh sách câu hỏi thuộc nhóm đang chọn */}
-              <div style={{ display: 'flex', gap: '6px', overflowX: 'auto', paddingBottom: '2px' }}>
-                {currentFaqGroup.questions.map((qText, idx) => (
-                  <button
-                    key={idx}
-                    type="button"
-                    onClick={() => handleSendMessage(qText)}
-                    style={{
-                      padding: '5px 11px',
-                      borderRadius: '999px',
-                      background: '#ffffff',
-                      border: '1px solid #f2d2b3',
-                      color: '#3d1e12',
-                      fontSize: '0.72rem',
-                      fontWeight: 700,
-                      whiteSpace: 'nowrap',
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: '4px',
-                    }}
-                  >
-                    <HelpCircle size={12} color="#D46743" />
-                    <span>{qText}</span>
-                  </button>
-                ))}
-              </div>
+              {QUICK_TOPIC_BUTTONS.map(btn => (
+                <button
+                  key={btn.label}
+                  type="button"
+                  disabled={isThinking}
+                  onClick={() => handleSendMessage(btn.message)}
+                  style={{
+                    padding: '5px 11px',
+                    borderRadius: '999px',
+                    background: '#ffffff',
+                    border: '1px solid #A8BBA3',
+                    color: '#533416',
+                    fontSize: '0.73rem',
+                    fontWeight: 700,
+                    cursor: isThinking ? 'not-allowed' : 'pointer',
+                    boxShadow: '0 1px 3px rgba(83, 52, 22, 0.05)',
+                    transition: 'all 0.15s ease',
+                  }}
+                >
+                  {btn.label}
+                </button>
+              ))}
             </div>
 
             {/* Ô nhập tin nhắn */}
@@ -1782,7 +1748,7 @@ export const TroLyAmThucAI: React.FC<TroLyAmThucAIProps> = ({
               style={{
                 padding: '12px 14px',
                 background: '#ffffff',
-                borderTop: '1px solid #f2d2b3',
+                borderTop: '1px solid #A8BBA3',
                 display: 'flex',
                 gap: '8px',
               }}
@@ -1796,7 +1762,7 @@ export const TroLyAmThucAI: React.FC<TroLyAmThucAIProps> = ({
                 style={{
                   borderRadius: '999px',
                   fontSize: '0.84rem',
-                  background: '#fffaf4',
+                  background: '#FCF9EA',
                 }}
               />
               <button

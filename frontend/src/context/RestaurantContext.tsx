@@ -62,6 +62,7 @@ interface RestaurantContextType {
   toggleItemAvailability: (id: string) => void;
   addCategory: (cat: Omit<Category, 'id'>) => void;
   updateCategory: (id: string, cat: Partial<Category>) => void;
+  deleteCategory: (id: string) => void;
 
   // Đặt món & Tiến độ Order
   placeOrder: (
@@ -622,16 +623,29 @@ export const RestaurantProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   };
 
   const addCategory = (catData: Omit<Category, 'id'>) => {
+    if (!canManageMenu) return;
     const newCat: Category = {
       ...catData,
       id: `cat-${Date.now()}`,
     };
     setCategories(prev => [...prev, newCat]);
     addAuditLog('Thêm danh mục', `Thêm danh mục "${newCat.name}"`);
+    broadcastSync();
   };
 
   const updateCategory = (id: string, data: Partial<Category>) => {
+    if (!canManageMenu) return;
     setCategories(prev => prev.map(c => (c.id === id ? { ...c, ...data } : c)));
+    addAuditLog('Cập nhật danh mục', `Chỉnh sửa danh mục "${data.name || id}"`);
+    broadcastSync();
+  };
+
+  const deleteCategory = (id: string) => {
+    if (!canManageMenu || id === 'cat-all') return;
+    const target = categories.find(c => c.id === id);
+    setCategories(prev => prev.filter(c => c.id !== id));
+    if (target) addAuditLog('Xóa danh mục', `Đã xóa danh mục "${target.name}"`);
+    broadcastSync();
   };
 
   // --- Voucher ---
@@ -1045,6 +1059,7 @@ export const RestaurantProvider: React.FC<{ children: React.ReactNode }> = ({ ch
         toggleItemAvailability,
         addCategory,
         updateCategory,
+        deleteCategory,
         placeOrder,
         updateOrderStatus,
         updateOrderItemStatus,
@@ -1070,12 +1085,12 @@ export const RestaurantProvider: React.FC<{ children: React.ReactNode }> = ({ ch
             bottom: '22px',
             right: '22px',
             zIndex: 9999,
-            background: 'linear-gradient(135deg, #3d1e12, #D46743)',
+            background: 'linear-gradient(135deg, #533416, #DB9558)',
             color: '#ffffff',
-            border: '1.5px solid #FFEAD3',
+            border: '1.5px solid #FCF9EA',
             borderRadius: '12px',
             padding: '10px 16px',
-            boxShadow: '0 10px 25px rgba(61, 30, 18, 0.35)',
+            boxShadow: '0 10px 25px rgba(83, 52, 22, 0.35)',
             fontSize: '0.82rem',
             fontWeight: 700,
             maxWidth: '380px',
@@ -1089,7 +1104,7 @@ export const RestaurantProvider: React.FC<{ children: React.ReactNode }> = ({ ch
           <button
             type="button"
             onClick={() => setRealtimeBanner(null)}
-            style={{ color: '#FFEAD3', fontWeight: 800, fontSize: '0.85rem' }}
+            style={{ color: '#FCF9EA', fontWeight: 800, fontSize: '0.85rem' }}
           >
             ✕
           </button>

@@ -185,19 +185,19 @@ export const ManHinhBepKDS: React.FC = () => {
             ? '2px solid #ef4444'
             : isHistoryView
             ? '1.5px solid #a7f3d0'
-            : '1.5px solid #f2d2b3',
+            : '1.5px solid #A8BBA3',
           overflow: 'hidden',
           display: 'flex',
           flexDirection: 'column',
-          boxShadow: '0 6px 18px rgba(61, 30, 18, 0.06)',
+          boxShadow: '0 6px 18px rgba(83, 52, 22, 0.06)',
         }}
       >
         {/* Ticket Header */}
         <div
           style={{
             padding: '13px 16px',
-            background: isOverdue ? '#fef2f2' : isHistoryView ? '#ecfdf5' : '#fffaf4',
-            borderBottom: '1px solid #f2e3d5',
+            background: isOverdue ? '#fef2f2' : isHistoryView ? '#ecfdf5' : '#FCF9EA',
+            borderBottom: '1px solid #FCF9EA',
             display: 'flex',
             justifyContent: 'space-between',
             alignItems: 'center',
@@ -206,14 +206,14 @@ export const ManHinhBepKDS: React.FC = () => {
         >
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <span style={{ fontSize: '1.15rem', fontWeight: 900, color: '#D46743' }}>
+              <span style={{ fontSize: '1.15rem', fontWeight: 900, color: '#DB9558' }}>
                 {formatSTT(order.sequenceNumber)}
               </span>
-              <span style={{ fontSize: '1rem', fontWeight: 800, color: '#3d1e12' }}>
+              <span style={{ fontSize: '1rem', fontWeight: 800, color: '#533416' }}>
                 {order.tableName}
               </span>
             </div>
-            <div style={{ fontSize: '0.73rem', color: '#8c624c', marginTop: '2px' }}>
+            <div style={{ fontSize: '0.73rem', color: '#7b5b3c', marginTop: '2px' }}>
               Đặt lúc: {formatTime(order.createdAt)} • {order.customerName || 'Khách tại bàn'}
             </div>
           </div>
@@ -225,8 +225,8 @@ export const ManHinhBepKDS: React.FC = () => {
                 fontWeight: 800,
                 padding: '3px 9px',
                 borderRadius: '999px',
-                background: doneCount === totalCount ? '#d1fae5' : '#FFEAD3',
-                color: doneCount === totalCount ? '#065f46' : '#D46743',
+                background: doneCount === totalCount ? '#d1fae5' : '#FCF9EA',
+                color: doneCount === totalCount ? '#065f46' : '#DB9558',
               }}
             >
               {doneCount}/{totalCount} xong
@@ -241,7 +241,7 @@ export const ManHinhBepKDS: React.FC = () => {
                   fontWeight: 800,
                   padding: '3px 9px',
                   borderRadius: '999px',
-                  background: isOverdue ? '#ef4444' : '#BFE7EA',
+                  background: isOverdue ? '#ef4444' : '#97A87A',
                   color: isOverdue ? '#ffffff' : '#164e63',
                 }}
               >
@@ -264,12 +264,12 @@ export const ManHinhBepKDS: React.FC = () => {
                 style={{
                   padding: '10px 12px',
                   borderRadius: '12px',
-                  background: isItemDone ? '#ecfdf5' : isItemCooking ? '#eff6ff' : '#fffaf4',
+                  background: isItemDone ? '#ecfdf5' : isItemCooking ? '#eff6ff' : '#FCF9EA',
                   border: isItemDone
                     ? '1px solid #a7f3d0'
                     : isItemCooking
                     ? '1px solid #bfdbfe'
-                    : '1px solid #f2e3d5',
+                    : '1px solid #FCF9EA',
                   display: 'flex',
                   justifyContent: 'space-between',
                   alignItems: 'center',
@@ -280,7 +280,7 @@ export const ManHinhBepKDS: React.FC = () => {
                   <div style={{ display: 'flex', alignItems: 'center', gap: '7px' }}>
                     <span
                       style={{
-                        background: '#D46743',
+                        background: '#DB9558',
                         color: '#ffffff',
                         fontWeight: 800,
                         fontSize: '0.76rem',
@@ -290,13 +290,13 @@ export const ManHinhBepKDS: React.FC = () => {
                     >
                       ×{item.quantity}
                     </span>
-                    <span style={{ fontWeight: 800, fontSize: '0.9rem', color: '#3d1e12' }}>
+                    <span style={{ fontWeight: 800, fontSize: '0.9rem', color: '#533416' }}>
                       {item.name}
                     </span>
                   </div>
 
                   {(item.selectedSize || item.selectedToppings.length > 0) && (
-                    <div style={{ fontSize: '0.74rem', color: '#8c624c', marginTop: '3px' }}>
+                    <div style={{ fontSize: '0.74rem', color: '#7b5b3c', marginTop: '3px' }}>
                       {item.selectedSize && `Size: ${item.selectedSize.name}`}
                       {item.selectedToppings.length > 0 && ` + ${item.selectedToppings.map(t => t.name).join(', ')}`}
                     </div>
@@ -317,7 +317,7 @@ export const ManHinhBepKDS: React.FC = () => {
                         type="button"
                         onClick={() => handleToggleItemStatus(order, item.id, item.status, item.name)}
                         style={{
-                          background: '#D46743',
+                          background: '#DB9558',
                           color: '#ffffff',
                           padding: '6px 11px',
                           borderRadius: '999px',
@@ -365,7 +365,7 @@ export const ManHinhBepKDS: React.FC = () => {
         </div>
 
         {/* Ticket Footer */}
-        <div style={{ padding: '12px 14px', background: '#fffaf4', borderTop: '1px solid #f2e3d5' }}>
+        <div style={{ padding: '12px 14px', background: '#FCF9EA', borderTop: '1px solid #FCF9EA' }}>
           {isHistoryView ? (
             <button
               type="button"
@@ -414,7 +414,7 @@ export const ManHinhBepKDS: React.FC = () => {
   };
 
   return (
-    <div style={{ minHeight: 'calc(100vh - var(--header-height))', background: '#fffaf4', display: 'flex', flexDirection: 'column' }}>
+    <div style={{ minHeight: 'calc(100vh - var(--header-height))', background: '#FCF9EA', display: 'flex', flexDirection: 'column' }}>
       {/* Toast thông báo ngắn */}
       {toastMessage && (
         <div
@@ -423,11 +423,11 @@ export const ManHinhBepKDS: React.FC = () => {
             bottom: '24px',
             right: '24px',
             zIndex: 9999,
-            background: '#D46743',
+            background: '#DB9558',
             color: '#ffffff',
             padding: '11px 16px',
             borderRadius: '12px',
-            boxShadow: '0 8px 24px rgba(61, 30, 18, 0.25)',
+            boxShadow: '0 8px 24px rgba(83, 52, 22, 0.25)',
             fontSize: '0.84rem',
             fontWeight: 700,
             display: 'flex',
@@ -446,7 +446,7 @@ export const ManHinhBepKDS: React.FC = () => {
       <div
         style={{
           background: '#ffffff',
-          borderBottom: '1px solid #f2d2b3',
+          borderBottom: '1px solid #A8BBA3',
           padding: '10px 20px',
         }}
       >
@@ -468,12 +468,12 @@ export const ManHinhBepKDS: React.FC = () => {
                 width: '40px',
                 height: '40px',
                 borderRadius: '50%',
-                background: 'linear-gradient(135deg, #D46743, #E89B5B)',
+                background: 'linear-gradient(135deg, #DB9558 0%, #DB9558 100%)',
                 color: '#ffffff',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                boxShadow: '0 3px 10px rgba(212, 103, 67, 0.28)',
+                boxShadow: '0 3px 10px rgba(219, 149, 88, 0.28)',
                 flexShrink: 0,
               }}
             >
@@ -481,14 +481,14 @@ export const ManHinhBepKDS: React.FC = () => {
             </div>
             <div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <span style={{ fontWeight: 900, fontSize: '0.96rem', color: '#3d1e12', letterSpacing: '0.01em' }}>
+                <span style={{ fontWeight: 900, fontSize: '0.96rem', color: '#533416', letterSpacing: '0.01em' }}>
                   KDS BẾP CHẾ BIẾN
                 </span>
                 <span
                   style={{
-                    background: '#fff5eb',
-                    border: '1px solid #f2d2b3',
-                    color: '#8c624c',
+                    background: '#FCF9EA',
+                    border: '1px solid #A8BBA3',
+                    color: '#7b5b3c',
                     fontSize: '0.72rem',
                     fontWeight: 700,
                     padding: '2px 9px',
@@ -498,8 +498,8 @@ export const ManHinhBepKDS: React.FC = () => {
                   {pendingOrders.length} đơn chờ
                 </span>
               </div>
-              <div style={{ fontSize: '0.74rem', color: '#8c624c', marginTop: '1px' }}>
-                {activeBranch?.name.replace(' (Trụ sở)', '')} • <strong style={{ color: '#3d1e12' }}>{currentUser?.name?.split(' (')[0] || 'Bếp trưởng'}</strong>
+              <div style={{ fontSize: '0.74rem', color: '#7b5b3c', marginTop: '1px' }}>
+                {activeBranch?.name.replace(' (Trụ sở)', '')} • <strong style={{ color: '#533416' }}>{currentUser?.name?.split(' (')[0] || 'Bếp trưởng'}</strong>
               </div>
             </div>
           </div>
@@ -511,8 +511,8 @@ export const ManHinhBepKDS: React.FC = () => {
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: '3px',
-                background: '#fffaf4',
-                border: '1px solid #f2d2b3',
+                background: '#FCF9EA',
+                border: '1px solid #A8BBA3',
                 borderRadius: '999px',
                 padding: '3px',
               }}
@@ -534,8 +534,8 @@ export const ManHinhBepKDS: React.FC = () => {
                       borderRadius: '999px',
                       fontSize: '0.78rem',
                       fontWeight: isActive ? 800 : 600,
-                      background: isActive ? 'linear-gradient(135deg, #D46743, #E89B5B)' : 'transparent',
-                      color: isActive ? '#ffffff' : '#3d1e12',
+                      background: isActive ? 'linear-gradient(135deg, #DB9558 0%, #DB9558 100%)' : 'transparent',
+                      color: isActive ? '#ffffff' : '#533416',
                       whiteSpace: 'nowrap',
                       transition: 'all 0.15s ease',
                     }}
@@ -549,13 +549,13 @@ export const ManHinhBepKDS: React.FC = () => {
             {/* Đồng hồ kỹ thuật số HH:mm:ss */}
             <div
               style={{
-                background: '#fff5eb',
-                border: '1px solid #f2d2b3',
+                background: '#FCF9EA',
+                border: '1px solid #A8BBA3',
                 borderRadius: '10px',
                 padding: '6px 13px',
                 fontSize: '0.84rem',
                 fontWeight: 800,
-                color: '#3d1e12',
+                color: '#533416',
                 fontVariantNumeric: 'tabular-nums',
                 letterSpacing: '0.04em',
               }}
@@ -573,16 +573,16 @@ export const ManHinhBepKDS: React.FC = () => {
                 gap: '5px',
                 padding: '6px 12px',
                 borderRadius: '999px',
-                background: '#FFEAD3',
-                border: '1px solid #f2c79e',
-                color: '#D46743',
+                background: '#FCF9EA',
+                border: '1px solid #A8BBA3',
+                color: '#DB9558',
                 fontSize: '0.74rem',
                 fontWeight: 700,
               }}
             >
               <span
                 className="pulse-animation"
-                style={{ width: '6px', height: '6px', borderRadius: '50%', background: '#D46743' }}
+                style={{ width: '6px', height: '6px', borderRadius: '50%', background: '#DB9558' }}
               />
               <span>Đồng bộ ({syncIntervalSeconds}s)</span>
             </span>
@@ -601,13 +601,13 @@ export const ManHinhBepKDS: React.FC = () => {
                 padding: '6px 12px',
                 borderRadius: '999px',
                 background: '#ffffff',
-                border: '1px solid #f2d2b3',
-                color: '#3d1e12',
+                border: '1px solid #A8BBA3',
+                color: '#533416',
                 fontSize: '0.76rem',
                 fontWeight: 700,
               }}
             >
-              {soundEnabled ? <Volume2 size={14} color="#D46743" /> : <VolumeX size={14} color="#8c624c" />}
+              {soundEnabled ? <Volume2 size={14} color="#DB9558" /> : <VolumeX size={14} color="#7b5b3c" />}
               <span>{soundEnabled ? 'Bật chuông' : 'Tắt chuông'}</span>
             </button>
 
@@ -620,11 +620,11 @@ export const ManHinhBepKDS: React.FC = () => {
                 gap: '5px',
                 padding: '6px 14px',
                 borderRadius: '999px',
-                background: 'linear-gradient(135deg, #D46743, #E89B5B)',
+                background: 'linear-gradient(135deg, #DB9558 0%, #DB9558 100%)',
                 color: '#ffffff',
                 fontSize: '0.76rem',
                 fontWeight: 700,
-                boxShadow: '0 3px 10px rgba(212, 103, 67, 0.22)',
+                boxShadow: '0 3px 10px rgba(219, 149, 88, 0.22)',
               }}
             >
               <PackageMinus size={14} />
@@ -641,8 +641,8 @@ export const ManHinhBepKDS: React.FC = () => {
                 padding: '6px 13px',
                 borderRadius: '999px',
                 background: outOfStockCount > 0 ? '#fef2f2' : '#ffffff',
-                border: outOfStockCount > 0 ? '1px solid #fecaca' : '1px solid #f2d2b3',
-                color: outOfStockCount > 0 ? '#dc2626' : '#3d1e12',
+                border: outOfStockCount > 0 ? '1px solid #fecaca' : '1px solid #A8BBA3',
+                color: outOfStockCount > 0 ? '#dc2626' : '#533416',
                 fontSize: '0.76rem',
                 fontWeight: 700,
               }}
@@ -662,8 +662,8 @@ export const ManHinhBepKDS: React.FC = () => {
                 height: '34px',
                 borderRadius: '50%',
                 background: '#ffffff',
-                border: '1px solid #f2d2b3',
-                color: '#3d1e12',
+                border: '1px solid #A8BBA3',
+                color: '#533416',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
@@ -716,12 +716,12 @@ export const ManHinhBepKDS: React.FC = () => {
                 height: '64px',
                 borderRadius: '18px',
                 background: '#ffffff',
-                border: '1px solid #f2e3d5',
-                boxShadow: '0 4px 16px rgba(61, 30, 18, 0.05)',
+                border: '1px solid #FCF9EA',
+                boxShadow: '0 4px 16px rgba(83, 52, 22, 0.05)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                color: '#9c7a65',
+                color: '#8c6d4e',
                 marginBottom: '16px',
               }}
             >
@@ -730,7 +730,7 @@ export const ManHinhBepKDS: React.FC = () => {
             <h3 style={{ fontSize: '1.15rem', fontWeight: 800, color: '#26140c', margin: '0 0 6px 0' }}>
               Hiện Không Có Đơn Ở Mục Này
             </h3>
-            <p style={{ fontSize: '0.84rem', color: '#8c624c', maxWidth: '380px', margin: 0, lineHeight: 1.55 }}>
+            <p style={{ fontSize: '0.84rem', color: '#7b5b3c', maxWidth: '380px', margin: 0, lineHeight: 1.55 }}>
               Đơn hàng mới từ thu ngân hoặc khách đặt online sẽ tự động xuất hiện tại đây kèm âm báo chuông.
             </p>
           </div>
@@ -754,10 +754,10 @@ export const ManHinhBepKDS: React.FC = () => {
           <div className="modal-content" onClick={e => e.stopPropagation()} style={{ maxWidth: '480px', borderRadius: '20px' }}>
             <div className="modal-header">
               <div>
-                <h3 style={{ margin: 0, fontWeight: 800, fontSize: '1.05rem', color: '#3d1e12' }}>
+                <h3 style={{ margin: 0, fontWeight: 800, fontSize: '1.05rem', color: '#533416' }}>
                   Báo Hết Món / Còn Món Nhanh
                 </h3>
-                <p style={{ margin: 0, fontSize: '0.76rem', color: '#8c624c' }}>
+                <p style={{ margin: 0, fontSize: '0.76rem', color: '#7b5b3c' }}>
                   Thay đổi sẽ cập nhật realtime ngay lập tức lên E-Menu của khách hàng
                 </p>
               </div>
@@ -773,13 +773,13 @@ export const ManHinhBepKDS: React.FC = () => {
                     justifyContent: 'space-between',
                     padding: '10px 12px',
                     borderRadius: '12px',
-                    background: item.isAvailable ? '#fffaf4' : '#fef2f2',
-                    border: item.isAvailable ? '1px solid #f2e3d5' : '1px solid #fecaca',
+                    background: item.isAvailable ? '#FCF9EA' : '#fef2f2',
+                    border: item.isAvailable ? '1px solid #FCF9EA' : '1px solid #fecaca',
                   }}
                 >
                   <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
                     <img src={item.image} alt={item.name} style={{ width: '40px', height: '40px', borderRadius: '8px', objectFit: 'cover' }} />
-                    <span style={{ fontWeight: 700, fontSize: '0.86rem', color: '#3d1e12' }}>{item.name}</span>
+                    <span style={{ fontWeight: 700, fontSize: '0.86rem', color: '#533416' }}>{item.name}</span>
                   </div>
                   <button
                     type="button"
@@ -808,7 +808,7 @@ export const ManHinhBepKDS: React.FC = () => {
         <div className="modal-overlay" onClick={() => setIsWasteModalOpen(false)}>
           <div className="modal-content" onClick={e => e.stopPropagation()} style={{ maxWidth: '440px', borderRadius: '20px' }}>
             <div className="modal-header">
-              <h3 style={{ margin: 0, fontWeight: 800, fontSize: '1.05rem', color: '#3d1e12' }}>
+              <h3 style={{ margin: 0, fontWeight: 800, fontSize: '1.05rem', color: '#533416' }}>
                 Ghi Nhận Xuất Kho / Hao Hụt Bếp
               </h3>
               <button type="button" onClick={() => setIsWasteModalOpen(false)}><X size={18} /></button>

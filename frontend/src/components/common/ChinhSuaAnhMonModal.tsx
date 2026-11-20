@@ -123,8 +123,8 @@ export const ChinhSuaAnhMonModal: React.FC<ChinhSuaAnhMonModalProps> = ({
                 width: '34px',
                 height: '34px',
                 borderRadius: '8px',
-                background: '#FFEAD3',
-                color: '#D46743',
+                background: '#FCF9EA',
+                color: '#DB9558',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
@@ -133,7 +133,7 @@ export const ChinhSuaAnhMonModal: React.FC<ChinhSuaAnhMonModalProps> = ({
               <Camera size={18} />
             </div>
             <div>
-              <h3 style={{ margin: 0, fontWeight: 800, fontSize: '1.08rem', color: '#3d1e12' }}>
+              <h3 style={{ margin: 0, fontWeight: 800, fontSize: '1.08rem', color: '#533416' }}>
                 Chỉnh Sửa Ảnh Món Ăn Trực Tiếp
               </h3>
               <p style={{ margin: 0, fontSize: '0.78rem', color: 'var(--text-muted)' }}>
@@ -161,8 +161,8 @@ export const ChinhSuaAnhMonModal: React.FC<ChinhSuaAnhMonModalProps> = ({
                 height: '200px',
                 borderRadius: '12px',
                 overflow: 'hidden',
-                border: isDragging ? '2.5px dashed #D46743' : '1.5px solid var(--border-light)',
-                background: '#fff9f2',
+                border: isDragging ? '2.5px dashed #DB9558' : '1.5px solid var(--border-light)',
+                background: '#FCF9EA',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
@@ -293,7 +293,7 @@ export const ChinhSuaAnhMonModal: React.FC<ChinhSuaAnhMonModalProps> = ({
                         height: '58px',
                         borderRadius: '8px',
                         overflow: 'hidden',
-                        border: isSelected ? '2.5px solid #D46743' : '1px solid var(--border-light)',
+                        border: isSelected ? '2.5px solid #DB9558' : '1px solid var(--border-light)',
                         padding: 0,
                         cursor: 'pointer',
                       }}
@@ -308,7 +308,7 @@ export const ChinhSuaAnhMonModal: React.FC<ChinhSuaAnhMonModalProps> = ({
                         style={{
                           position: 'absolute',
                           inset: 'auto 0 0 0',
-                          background: 'rgba(61, 30, 18, 0.72)',
+                          background: 'rgba(83, 52, 22, 0.72)',
                           color: '#ffffff',
                           fontSize: '0.64rem',
                           fontWeight: 700,

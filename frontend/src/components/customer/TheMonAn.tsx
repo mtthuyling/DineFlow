@@ -41,11 +41,11 @@ export const TheMonAn: React.FC<TheMonAnProps> = ({ item, onSelectItem, onEditIm
         position: 'relative',
         opacity: item.isAvailable ? 1 : 0.65,
         cursor: item.isAvailable ? 'pointer' : 'not-allowed',
-        border: isActive && item.isAvailable ? '1.5px solid #b86b43' : '1.5px solid #f2e3d5',
+        border: isActive && item.isAvailable ? '1.5px solid #b86b43' : '1.5px solid #FCF9EA',
         boxShadow:
           isActive && item.isAvailable
             ? '0 10px 24px rgba(184, 107, 67, 0.14)'
-            : '0 4px 14px rgba(61, 30, 18, 0.04)',
+            : '0 4px 14px rgba(83, 52, 22, 0.04)',
         transform: isActive && item.isAvailable ? 'translateY(-2px)' : 'none',
         transition: 'all 0.2s ease',
       }}
@@ -94,13 +94,13 @@ export const TheMonAn: React.FC<TheMonAnProps> = ({ item, onSelectItem, onEditIm
                   display: 'inline-flex',
                   alignItems: 'center',
                   gap: '4px',
-                  background: 'linear-gradient(135deg, #e07b28, #D46743)',
+                  background: 'linear-gradient(135deg, #e07b28, #DB9558)',
                   color: '#ffffff',
                   padding: '3px 10px',
                   borderRadius: '999px',
                   fontSize: '0.7rem',
                   fontWeight: 800,
-                  boxShadow: '0 2px 8px rgba(212, 103, 67, 0.35)',
+                  boxShadow: '0 2px 8px rgba(219, 149, 88, 0.35)',
                 }}
               >
                 <Sparkles size={11} />
@@ -138,9 +138,9 @@ export const TheMonAn: React.FC<TheMonAnProps> = ({ item, onSelectItem, onEditIm
                 top: '10px',
                 right: '10px',
                 zIndex: 5,
-                background: 'rgba(61, 30, 18, 0.78)',
-                color: '#FFEAD3',
-                border: '1px solid rgba(255, 234, 211, 0.5)',
+                background: 'rgba(83, 52, 22, 0.78)',
+                color: '#FCF9EA',
+                border: '1px solid rgba(255, 246, 218, 0.5)',
                 borderRadius: '999px',
                 padding: '5px 10px',
                 fontSize: '0.7rem',
@@ -199,7 +199,7 @@ export const TheMonAn: React.FC<TheMonAnProps> = ({ item, onSelectItem, onEditIm
           <p
             style={{
               fontSize: '0.78rem',
-              color: '#8c624c',
+              color: '#7b5b3c',
               marginBottom: '14px',
               display: '-webkit-box',
               WebkitLineClamp: 2,
@@ -278,10 +278,10 @@ export const TheMonAn: React.FC<TheMonAnProps> = ({ item, onSelectItem, onEditIm
             borderRadius: '999px',
             fontSize: '0.78rem',
             fontWeight: 700,
-            background: isActive && item.isAvailable ? '#D46743' : '#ffffff',
-            color: isActive && item.isAvailable ? '#ffffff' : '#3d1e12',
-            border: isActive && item.isAvailable ? '1px solid #D46743' : '1px solid #e6d3c1',
-            boxShadow: isActive && item.isAvailable ? '0 4px 10px rgba(212, 103, 67, 0.25)' : 'none',
+            background: isActive && item.isAvailable ? '#DB9558' : '#ffffff',
+            color: isActive && item.isAvailable ? '#ffffff' : '#533416',
+            border: isActive && item.isAvailable ? '1px solid #DB9558' : '1px solid #e6d3c1',
+            boxShadow: isActive && item.isAvailable ? '0 4px 10px rgba(219, 149, 88, 0.25)' : 'none',
             transition: 'all 0.2s ease',
             whiteSpace: 'nowrap',
           }}

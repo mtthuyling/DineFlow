@@ -308,7 +308,7 @@ export const DanhSachDonHang: React.FC<DanhSachDonHangProps> = ({ onOpenPayment 
                         : item.status === 'preparing'
                         ? { label: '✓ Báo xong món', nextStatus: 'ready', color: '#059669' }
                         : item.status === 'ready'
-                        ? { label: '🍽️ Bưng ra bàn', nextStatus: 'served', color: '#D46743' }
+                        ? { label: '🍽️ Bưng ra bàn', nextStatus: 'served', color: '#DB9558' }
                         : null;
 
                     return (

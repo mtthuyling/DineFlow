@@ -69,7 +69,7 @@ export const SoDoBanAn: React.FC<SoDoBanAnProps> = ({
       case 'available': return { bg: '#ecfdf5', border: '#a7f3d0', text: '#065f46', label: '🟢 Trống' };
       case 'occupied': return { bg: '#fef3c7', border: '#fde68a', text: '#92400e', label: '🟡 Có khách' };
       case 'ordering': return { bg: '#dbeafe', border: '#bfdbfe', text: '#1e40af', label: '🔵 Đang gọi món' };
-      case 'serving': return { bg: '#FFEAD3', border: '#E89B5B', text: '#D46743', label: '🟠 Đang phục vụ' };
+      case 'serving': return { bg: '#FCF9EA', border: '#A8BBA3', text: '#DB9558', label: '🟠 Đang phục vụ' };
       case 'pending_payment': return { bg: '#fee2e2', border: '#fecaca', text: '#991b1b', label: '🔴 Chờ thanh toán' };
       case 'maintenance': return { bg: '#f1f5f9', border: '#cbd5e1', text: '#475569', label: '⚫ Bảo trì' };
     }
@@ -115,9 +115,9 @@ export const SoDoBanAn: React.FC<SoDoBanAnProps> = ({
             style={{
               padding: '12px 18px',
               borderRadius: 'var(--radius-md)',
-              background: '#FFEAD3',
-              border: '1.5px solid #E89B5B',
-              color: '#3d1e12',
+              background: '#FCF9EA',
+              border: '1.5px solid #A8BBA3',
+              color: '#533416',
               fontWeight: 700,
               fontSize: '0.9rem',
               marginBottom: '16px',
@@ -206,7 +206,7 @@ export const SoDoBanAn: React.FC<SoDoBanAnProps> = ({
                   style={{
                     padding: '16px',
                     cursor: 'pointer',
-                    background: isSelected ? '#FFEAD3' : '#ffffff',
+                    background: isSelected ? '#FCF9EA' : '#ffffff',
                     border: isSelected ? '2px solid var(--primary)' : `1.5px solid ${statusCfg.border}`,
                     boxShadow: isSelected ? '0 4px 14px var(--primary-glow)' : 'var(--shadow-sm)',
                     position: 'relative',
@@ -273,9 +273,9 @@ export const SoDoBanAn: React.FC<SoDoBanAnProps> = ({
                         gap: '4px',
                         padding: '4px 9px',
                         borderRadius: '999px',
-                        background: '#fff5eb',
-                        border: '1px solid #f2c79e',
-                        color: '#D46743',
+                        background: '#FCF9EA',
+                        border: '1px solid #A8BBA3',
+                        color: '#DB9558',
                         fontSize: '0.7rem',
                         fontWeight: 800,
                       }}
@@ -373,7 +373,7 @@ export const SoDoBanAn: React.FC<SoDoBanAnProps> = ({
                                   fontSize: '0.7rem',
                                   padding: '2px 7px',
                                   borderRadius: '6px',
-                                  background: '#D46743',
+                                  background: '#DB9558',
                                   color: '#ffffff',
                                   fontWeight: 700,
                                 }}
@@ -491,9 +491,9 @@ export const SoDoBanAn: React.FC<SoDoBanAnProps> = ({
                   type="button"
                   onClick={() => setQrModalTable(selectedTable)}
                   className="btn btn-secondary btn-sm"
-                  style={{ width: '100%', justifyContent: 'flex-start', background: '#fff5eb', borderColor: '#f2c79e', color: '#D46743', fontWeight: 700 }}
+                  style={{ width: '100%', justifyContent: 'flex-start', background: '#FCF9EA', borderColor: '#A8BBA3', color: '#DB9558', fontWeight: 700 }}
                 >
-                  <QrCode size={15} color="#D46743" />
+                  <QrCode size={15} color="#DB9558" />
                   <span>Tạo / In mã QR cho {selectedTable.name}</span>
                 </button>
 

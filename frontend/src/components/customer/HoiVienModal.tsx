@@ -27,7 +27,7 @@ export const HoiVienModal: React.FC<HoiVienModalProps> = ({ isOpen, onClose }) =
                 width: '32px',
                 height: '32px',
                 borderRadius: '8px',
-                background: '#FFEAD3',
+                background: '#FCF9EA',
                 color: 'var(--primary)',
                 display: 'flex',
                 alignItems: 'center',
@@ -56,7 +56,7 @@ export const HoiVienModal: React.FC<HoiVienModalProps> = ({ isOpen, onClose }) =
               {/* Thẻ thành viên VIP */}
               <div
                 style={{
-                  background: 'linear-gradient(135deg, #D46743, #E89B5B)',
+                  background: 'linear-gradient(135deg, #DB9558 0%, #DB9558 100%)',
                   color: '#ffffff',
                   borderRadius: 'var(--radius-lg)',
                   padding: '20px',
@@ -70,7 +70,7 @@ export const HoiVienModal: React.FC<HoiVienModalProps> = ({ isOpen, onClose }) =
                   <div>
                     <span
                       style={{
-                        background: 'rgba(255, 234, 211, 0.25)',
+                        background: 'rgba(255, 246, 218, 0.25)',
                         padding: '3px 10px',
                         borderRadius: 'var(--radius-full)',
                         fontSize: '0.75rem',
@@ -87,7 +87,7 @@ export const HoiVienModal: React.FC<HoiVienModalProps> = ({ isOpen, onClose }) =
                   </div>
                   <div style={{ textAlign: 'right' }}>
                     <div style={{ fontSize: '0.75rem', opacity: 0.85 }}>ĐIỂM TÍCH LŨY</div>
-                    <div style={{ fontSize: '1.6rem', fontWeight: 900, color: '#FFEAD3' }}>
+                    <div style={{ fontSize: '1.6rem', fontWeight: 900, color: '#FCF9EA' }}>
                       {currentMember.points} <span style={{ fontSize: '0.85rem' }}>điểm</span>
                     </div>
                   </div>
@@ -108,7 +108,7 @@ export const HoiVienModal: React.FC<HoiVienModalProps> = ({ isOpen, onClose }) =
                         padding: '10px 14px',
                         borderRadius: 'var(--radius-md)',
                         border: '1px dashed var(--primary)',
-                        background: '#fff9f2',
+                        background: '#FCF9EA',
                         display: 'flex',
                         justifyContent: 'space-between',
                         alignItems: 'center',

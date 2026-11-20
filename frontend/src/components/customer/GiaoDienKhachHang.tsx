@@ -135,7 +135,7 @@ export const GiaoDienKhachHang: React.FC = () => {
       {/* Hero Header Thông tin Bàn & QR */}
       <div
         style={{
-          background: 'linear-gradient(135deg, #ffffff 0%, #FFEAD3 65%, rgba(191, 231, 234, 0.4) 100%)',
+          background: 'linear-gradient(135deg, #ffffff 0%, #FCF9EA 65%, rgba(151, 168, 122, 0.4) 100%)',
           borderBottom: '1px solid var(--border-light)',
           padding: '16px 0',
         }}
@@ -162,8 +162,8 @@ export const GiaoDienKhachHang: React.FC = () => {
                   {currentTable.zone}
                 </span>
               </div>
-              <h2 style={{ fontSize: '1.4rem', fontWeight: 800, marginTop: '6px', color: '#3d1e12' }}>
-                E-Menu Gọi Món Trực Tiếp Tại Bàn
+              <h2 style={{ fontSize: '1.4rem', fontWeight: 800, marginTop: '6px', color: '#533416' }}>
+                DineFlow hân hạnh phục vụ quý thực khách !
               </h2>
               <div style={{ display: 'flex', alignItems: 'center', gap: '12px', fontSize: '0.78rem', color: 'var(--text-muted)', marginTop: '2px' }}>
                 <span style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
@@ -181,7 +181,7 @@ export const GiaoDienKhachHang: React.FC = () => {
               <button
                 onClick={() => setIsCallStaffOpen(true)}
                 className="btn btn-secondary btn-sm"
-                style={{ borderRadius: 'var(--radius-full)', color: '#D46743' }}
+                style={{ borderRadius: 'var(--radius-full)', color: '#DB9558' }}
                 title="Gọi nhân viên phục vụ tới bàn"
               >
                 <Bell size={15} />
@@ -264,8 +264,8 @@ export const GiaoDienKhachHang: React.FC = () => {
               <div
                 onClick={() => setViewMode('tracking')}
                 style={{
-                  background: 'linear-gradient(135deg, #FFEAD3, rgba(191, 231, 234, 0.5))',
-                  border: '1.5px solid #E89B5B',
+                  background: 'linear-gradient(135deg, #FCF9EA, rgba(151, 168, 122, 0.5))',
+                  border: '1.5px solid #A8BBA3',
                   borderRadius: 'var(--radius-md)',
                   padding: '12px 18px',
                   marginBottom: '20px',
@@ -273,7 +273,7 @@ export const GiaoDienKhachHang: React.FC = () => {
                   alignItems: 'center',
                   justifyContent: 'space-between',
                   cursor: 'pointer',
-                  boxShadow: '0 2px 8px rgba(212, 103, 67, 0.14)',
+                  boxShadow: '0 2px 8px rgba(219, 149, 88, 0.14)',
                 }}
               >
                 <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
@@ -293,10 +293,10 @@ export const GiaoDienKhachHang: React.FC = () => {
                     <Clock size={18} />
                   </div>
                   <div>
-                    <div style={{ fontWeight: 800, fontSize: '0.92rem', color: '#3d1e12' }}>
+                    <div style={{ fontWeight: 800, fontSize: '0.92rem', color: '#533416' }}>
                       Đơn {formatSTT(activeOrder.sequenceNumber)} đang được xử lý ({activeOrder.items.length} món)
                     </div>
-                    <div style={{ fontSize: '0.78rem', color: '#D46743' }}>
+                    <div style={{ fontSize: '0.78rem', color: '#DB9558' }}>
                       Bấm vào đây để theo dõi tiến độ từng món và thanh toán
                     </div>
                   </div>

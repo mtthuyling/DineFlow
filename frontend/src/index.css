@@ -4,26 +4,27 @@
   --font-heading: 'Be Vietnam Pro', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
   --font-mono: 'Be Vietnam Pro', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
 
-  /* Primary Brand - #FFEAD3 / #BFE7EA / #E89B5B / #D46743 */
-  --primary: #D46743;
-  --primary-hover: #b55231;
-  --primary-light: #FFEAD3;
-  --primary-border: #E89B5B;
-  --primary-glow: rgba(212, 103, 67, 0.28);
+  /* Primary Brand - #DB9558 / #FCF9EA / #97A87A / #A8BBA3 */
+  --primary: #DB9558;
+  --primary-hover: #c57e42;
+  --primary-light: #FCF9EA;
+  --primary-border: #A8BBA3;
+  --primary-glow: rgba(219, 149, 88, 0.28);
 
-  /* Secondary Accents - Fresh Aqua #BFE7EA */
-  --accent: #BFE7EA;
-  --accent-light: rgba(191, 231, 234, 0.35);
-  --accent-glow: rgba(191, 231, 234, 0.4);
+  /* Secondary Accents - Sage Green #97A87A & Soft Sage #A8BBA3 */
+  --accent: #97A87A;
+  --accent-soft: #A8BBA3;
+  --accent-light: rgba(168, 187, 163, 0.35);
+  --accent-glow: rgba(151, 168, 122, 0.38);
 
   /* Status Colors (From requirements) */
-  --status-available: #10b981;
+  --status-available: #97A87A;
   /* 🟢 Trống / Xong */
-  --status-occupied: #E89B5B;
+  --status-occupied: #DB9558;
   /* 🟡 Có khách */
-  --status-ordering: #D46743;
+  --status-ordering: #97A87A;
   /* 🔵 Đang gọi món / Đang nấu */
-  --status-serving: #E89B5B;
+  --status-serving: #DB9558;
   /* 🟠 Đang phục vụ */
   --status-pending-pay: #ef4444;
   /* 🔴 Chờ thanh toán */
@@ -31,26 +32,26 @@
   /* ⚫ Bảo trì */
 
   /* Neutral Surface Palette */
-  --bg-app: #fff9f2;
+  --bg-app: #FCF9EA;
   --bg-card: #ffffff;
-  --bg-surface: #FFEAD3;
+  --bg-surface: #FCF9EA;
   --bg-elevated: #ffffff;
 
-  --border-light: #f2d2b3;
-  --border-subtle: #FFEAD3;
-  --border-focus: #D46743;
+  --border-light: #d8e0d2;
+  --border-subtle: #FCF9EA;
+  --border-focus: #DB9558;
 
-  --text-main: #3d1e12;
-  --text-muted: #7a4e3b;
-  --text-subtle: #a67863;
+  --text-main: #3d2c1e;
+  --text-muted: #6b6356;
+  --text-subtle: #8f887a;
   --text-white: #ffffff;
 
   /* Shadows */
-  --shadow-sm: 0 1px 2px 0 rgba(212, 103, 67, 0.06);
-  --shadow-md: 0 4px 6px -1px rgba(212, 103, 67, 0.08), 0 2px 4px -2px rgba(212, 103, 67, 0.05);
-  --shadow-lg: 0 10px 15px -3px rgba(212, 103, 67, 0.1), 0 4px 6px -4px rgba(212, 103, 67, 0.05);
-  --shadow-xl: 0 20px 25px -5px rgba(212, 103, 67, 0.14), 0 8px 10px -6px rgba(212, 103, 67, 0.06);
-  --shadow-glow: 0 0 20px rgba(212, 103, 67, 0.2);
+  --shadow-sm: 0 1px 2px 0 rgba(151, 168, 122, 0.08);
+  --shadow-md: 0 4px 6px -1px rgba(151, 168, 122, 0.1), 0 2px 4px -2px rgba(219, 149, 88, 0.06);
+  --shadow-lg: 0 10px 15px -3px rgba(151, 168, 122, 0.12), 0 4px 6px -4px rgba(219, 149, 88, 0.06);
+  --shadow-xl: 0 20px 25px -5px rgba(151, 168, 122, 0.16), 0 8px 10px -6px rgba(219, 149, 88, 0.08);
+  --shadow-glow: 0 0 20px rgba(219, 149, 88, 0.22);
 
   /* Radius */
   --radius-sm: 6px;
@@ -239,7 +240,7 @@ select {
 }
 
 .btn-primary {
-  background: linear-gradient(135deg, #D46743, #E89B5B);
+  background: linear-gradient(135deg, #DB9558 0%, #c57e42 100%);
   color: #ffffff;
   box-shadow: 0 2px 8px var(--primary-glow);
 }
@@ -257,7 +258,7 @@ select {
 }
 
 .btn-secondary:hover:not(:disabled) {
-  background: #e2e8f0;
+  background: rgba(168, 187, 163, 0.28);
 }
 
 .btn-outline {
@@ -317,15 +318,15 @@ select {
 }
 
 .badge-ordering {
-  background: #BFE7EA;
-  color: #164e63;
-  border: 1px solid #8fd4d9;
+  background: rgba(168, 187, 163, 0.35);
+  color: #3d4d2c;
+  border: 1px solid #A8BBA3;
 }
 
 .badge-serving {
-  background: #FFEAD3;
-  color: #D46743;
-  border: 1px solid #E89B5B;
+  background: #FCF9EA;
+  color: #b87338;
+  border: 1px solid #DB9558;
 }
 
 .badge-pending-pay {
@@ -531,7 +532,10 @@ select {
 .df-header-right {
   display: flex;
   align-items: center;
+  justify-content: flex-end;
   gap: 8px;
+  margin-left: auto;
+  flex-wrap: wrap;
 }
 
 /* Admin Layout (Web Sidebar vs Mobile Top Horizontal Bar) */
@@ -539,7 +543,7 @@ select {
   display: flex;
   align-items: flex-start;
   min-height: calc(100vh - var(--header-height));
-  background: #fffaf4;
+  background: #FCF9EA;
 }
 
 .df-admin-sidebar {
@@ -550,13 +554,13 @@ select {
   max-height: calc(100vh - var(--header-height));
   align-self: flex-start;
   background: #ffffff;
-  color: #3d1e12;
-  border-right: 1px solid #f2d2b3;
+  color: #3d2c1e;
+  border-right: 1px solid #d8e0d2;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   flex-shrink: 0;
-  box-shadow: 2px 0 14px rgba(212, 103, 67, 0.05);
+  box-shadow: 2px 0 14px rgba(151, 168, 122, 0.08);
   z-index: 30;
   overflow: hidden;
 }
@@ -579,7 +583,7 @@ select {
 .df-admin-nav-section-title {
   font-size: 0.67rem;
   font-weight: 800;
-  color: #9c7a65;
+  color: #97A87A;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   padding: 6px 10px 4px;
@@ -596,7 +600,7 @@ select {
 }
 
 .df-admin-nav-btn:not(.active):hover {
-  background: #fff5eb !important;
+  background: #FCF9EA !important;
 }
 
 .df-admin-main {
@@ -745,7 +749,10 @@ select {
 .df-header-right {
   display: flex;
   align-items: center;
+  justify-content: flex-end;
   gap: 8px;
+  margin-left: auto;
+  flex-wrap: wrap;
 }
 
 /* Admin Layout (Web Sidebar vs Mobile Top Horizontal Bar) */
@@ -753,7 +760,7 @@ select {
   display: flex;
   align-items: flex-start;
   min-height: calc(100vh - var(--header-height));
-  background: #fffaf4;
+  background: #FCF9EA;
 }
 
 .df-admin-sidebar {
@@ -764,13 +771,13 @@ select {
   max-height: calc(100vh - var(--header-height));
   align-self: flex-start;
   background: #ffffff;
-  color: #3d1e12;
-  border-right: 1px solid #f2d2b3;
+  color: #3d2c1e;
+  border-right: 1px solid #d8e0d2;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   flex-shrink: 0;
-  box-shadow: 2px 0 14px rgba(212, 103, 67, 0.05);
+  box-shadow: 2px 0 14px rgba(151, 168, 122, 0.08);
   z-index: 30;
   overflow: hidden;
 }
@@ -793,7 +800,7 @@ select {
 .df-admin-nav-section-title {
   font-size: 0.67rem;
   font-weight: 800;
-  color: #9c7a65;
+  color: #97A87A;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   padding: 6px 10px 4px;
@@ -810,7 +817,7 @@ select {
 }
 
 .df-admin-nav-btn:not(.active):hover {
-  background: #fff5eb !important;
+  background: #FCF9EA !important;
 }
 
 .df-admin-main {

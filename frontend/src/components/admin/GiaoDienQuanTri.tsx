@@ -135,7 +135,7 @@ export const GiaoDienQuanTri: React.FC = () => {
 
   return (
     <div className="df-admin-layout">
-      {/* Sidebar phong cách HQ hiện đại với bộ màu ấm hiện tại (#FFEAD3, #BFE7EA, #E89B5B, #D46743) */}
+      {/* Sidebar phong cách HQ hiện đại với bộ màu ấm hiện tại (#FCF9EA, #97A87A, #A8BBA3, #DB9558) */}
       <aside
         className="df-admin-sidebar"
         style={{
@@ -153,7 +153,7 @@ export const GiaoDienQuanTri: React.FC = () => {
               alignItems: 'center',
               justifyContent: collapsed ? 'center' : 'space-between',
               gap: '10px',
-              borderBottom: '1px solid #f5dec6',
+              borderBottom: '1px solid #FCF9EA',
             }}
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: '11px', minWidth: 0 }}>
@@ -162,12 +162,12 @@ export const GiaoDienQuanTri: React.FC = () => {
                   width: '40px',
                   height: '40px',
                   borderRadius: '50%',
-                  background: 'linear-gradient(135deg, #D46743, #E89B5B)',
+                  background: 'linear-gradient(135deg, #DB9558 0%, #DB9558 100%)',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
                   color: '#ffffff',
-                  boxShadow: '0 4px 10px rgba(212, 103, 67, 0.28)',
+                  boxShadow: '0 4px 10px rgba(219, 149, 88, 0.28)',
                   flexShrink: 0,
                 }}
               >
@@ -182,7 +182,7 @@ export const GiaoDienQuanTri: React.FC = () => {
                         fontWeight: 900,
                         fontSize: '0.96rem',
                         letterSpacing: '-0.01em',
-                        color: '#3d1e12',
+                        color: '#533416',
                         whiteSpace: 'nowrap',
                       }}
                     >
@@ -190,9 +190,9 @@ export const GiaoDienQuanTri: React.FC = () => {
                     </span>
                     <span
                       style={{
-                        background: '#FFEAD3',
-                        color: '#D46743',
-                        border: '1px solid #f2c79e',
+                        background: '#FCF9EA',
+                        color: '#DB9558',
+                        border: '1px solid #A8BBA3',
                         fontSize: '0.62rem',
                         fontWeight: 800,
                         padding: '1px 7px',
@@ -207,7 +207,7 @@ export const GiaoDienQuanTri: React.FC = () => {
                     style={{
                       fontSize: '0.67rem',
                       fontWeight: 700,
-                      color: '#8c624c',
+                      color: '#7b5b3c',
                       letterSpacing: '0.05em',
                       textTransform: 'uppercase',
                       marginTop: '1px',
@@ -228,9 +228,9 @@ export const GiaoDienQuanTri: React.FC = () => {
                   width: '28px',
                   height: '28px',
                   borderRadius: '7px',
-                  border: '1px solid #f2d2b3',
-                  background: '#fff9f2',
-                  color: '#8c624c',
+                  border: '1px solid #A8BBA3',
+                  background: '#FCF9EA',
+                  color: '#7b5b3c',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
@@ -252,9 +252,9 @@ export const GiaoDienQuanTri: React.FC = () => {
                   width: '30px',
                   height: '30px',
                   borderRadius: '7px',
-                  border: '1px solid #f2d2b3',
-                  background: '#fff9f2',
-                  color: '#D46743',
+                  border: '1px solid #A8BBA3',
+                  background: '#FCF9EA',
+                  color: '#DB9558',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
@@ -295,10 +295,10 @@ export const GiaoDienQuanTri: React.FC = () => {
                           textAlign: 'left',
                           transition: 'all 0.18s ease',
                           background: isActive
-                            ? 'linear-gradient(135deg, #D46743 0%, #E89B5B 100%)'
+                            ? 'linear-gradient(135deg, #DB9558 0%, #DB9558 100%)'
                             : 'transparent',
-                          color: isActive ? '#ffffff' : '#3d1e12',
-                          boxShadow: isActive ? '0 6px 16px rgba(212, 103, 67, 0.25)' : 'none',
+                          color: isActive ? '#ffffff' : '#533416',
+                          boxShadow: isActive ? '0 6px 16px rgba(219, 149, 88, 0.25)' : 'none',
                         }}
                       >
                         <div style={{ display: 'flex', alignItems: 'center', gap: '11px', minWidth: 0, flex: 1 }}>
@@ -307,9 +307,9 @@ export const GiaoDienQuanTri: React.FC = () => {
                               width: '34px',
                               height: '34px',
                               borderRadius: '10px',
-                              background: isActive ? 'rgba(255, 234, 211, 0.22)' : '#fff5eb',
-                              border: isActive ? '1px solid rgba(255, 234, 211, 0.35)' : '1px solid #FFEAD3',
-                              color: isActive ? '#ffffff' : '#D46743',
+                              background: isActive ? 'rgba(255, 246, 218, 0.22)' : '#FCF9EA',
+                              border: isActive ? '1px solid rgba(255, 246, 218, 0.35)' : '1px solid #FCF9EA',
+                              color: isActive ? '#ffffff' : '#DB9558',
                               display: 'flex',
                               alignItems: 'center',
                               justifyContent: 'center',
@@ -325,7 +325,7 @@ export const GiaoDienQuanTri: React.FC = () => {
                                 style={{
                                   fontWeight: isActive ? 800 : 700,
                                   fontSize: '0.84rem',
-                                  color: isActive ? '#ffffff' : '#3d1e12',
+                                  color: isActive ? '#ffffff' : '#533416',
                                   lineHeight: 1.25,
                                   whiteSpace: 'nowrap',
                                   overflow: 'hidden',
@@ -338,7 +338,7 @@ export const GiaoDienQuanTri: React.FC = () => {
                                 className="df-admin-nav-subtitle"
                                 style={{
                                   fontSize: '0.7rem',
-                                  color: isActive ? 'rgba(255, 234, 211, 0.92)' : '#8c624c',
+                                  color: isActive ? 'rgba(255, 246, 218, 0.92)' : '#7b5b3c',
                                   marginTop: '2px',
                                   whiteSpace: 'nowrap',
                                   overflow: 'hidden',
@@ -368,7 +368,7 @@ export const GiaoDienQuanTri: React.FC = () => {
           className="df-admin-sidebar-footer"
           style={{
             padding: '12px',
-            borderTop: '1px solid #f5dec6',
+            borderTop: '1px solid #FCF9EA',
             background: '#ffffff',
           }}
         >
@@ -380,8 +380,8 @@ export const GiaoDienQuanTri: React.FC = () => {
               gap: '10px',
               padding: collapsed ? '8px' : '10px 12px',
               borderRadius: '14px',
-              background: '#fff9f2',
-              border: '1px solid #f2d2b3',
+              background: '#FCF9EA',
+              border: '1px solid #A8BBA3',
             }}
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
@@ -390,9 +390,9 @@ export const GiaoDienQuanTri: React.FC = () => {
                   width: '34px',
                   height: '34px',
                   borderRadius: '50%',
-                  background: '#FFEAD3',
-                  border: '1px solid #E89B5B',
-                  color: '#D46743',
+                  background: '#FCF9EA',
+                  border: '1px solid #A8BBA3',
+                  color: '#DB9558',
                   fontWeight: 800,
                   fontSize: '0.85rem',
                   display: 'flex',
@@ -410,7 +410,7 @@ export const GiaoDienQuanTri: React.FC = () => {
                     style={{
                       fontWeight: 800,
                       fontSize: '0.8rem',
-                      color: '#3d1e12',
+                      color: '#533416',
                       whiteSpace: 'nowrap',
                       overflow: 'hidden',
                       textOverflow: 'ellipsis',
@@ -429,7 +429,7 @@ export const GiaoDienQuanTri: React.FC = () => {
                       marginTop: '1px',
                     }}
                   >
-                    <ShieldCheck size={12} color="#D46743" />
+                    <ShieldCheck size={12} color="#DB9558" />
                     <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                       {currentUser?.role === 'manager'
                         ? currentBranch?.name.split(' (')[0]
@@ -445,7 +445,7 @@ export const GiaoDienQuanTri: React.FC = () => {
                 type="button"
                 onClick={logout}
                 style={{
-                  color: '#8c624c',
+                  color: '#7b5b3c',
                   padding: '6px',
                   borderRadius: '8px',
                   flexShrink: 0,

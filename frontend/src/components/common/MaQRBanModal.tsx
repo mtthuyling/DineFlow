@@ -42,7 +42,7 @@ export async function printAllTablesQrSheet(
       const dataUrl = await QRCode.toDataURL(url, {
         width: 300,
         margin: 2,
-        color: { dark: '#3d1e12', light: '#ffffff' },
+        color: { dark: '#533416', light: '#ffffff' },
       });
       return `
         <div class="qr-card">
@@ -68,34 +68,34 @@ export async function printAllTablesQrSheet(
         <title>In Mã QR Tất Cả Các Bàn - ${branchName}</title>
         <style>
           * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
-          body { margin: 0; padding: 20px; background: #ffffff; color: #3d1e12; }
+          body { margin: 0; padding: 20px; background: #ffffff; color: #533416; }
           .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px; max-width: 820px; margin: 0 auto; }
           .qr-card {
-            border: 2px solid #D46743;
+            border: 2px solid #DB9558;
             border-radius: 18px;
             padding: 20px 16px;
             text-align: center;
-            background: #fffaf4;
+            background: #FCF9EA;
             page-break-inside: avoid;
             break-inside: avoid;
           }
-          .brand { font-size: 20px; font-weight: 900; color: #D46743; letter-spacing: 0.04em; }
-          .branch { font-size: 12px; color: #7a4e3b; font-weight: 600; margin-bottom: 12px; }
+          .brand { font-size: 20px; font-weight: 900; color: #DB9558; letter-spacing: 0.04em; }
+          .branch { font-size: 12px; color: #7b5b3c; font-weight: 600; margin-bottom: 12px; }
           .qr-wrap {
             display: inline-block;
             background: #ffffff;
             padding: 10px;
             border-radius: 14px;
-            border: 1.5px solid #f2d2b3;
+            border: 1.5px solid #A8BBA3;
             margin-bottom: 10px;
           }
           .qr-wrap img { width: 190px; height: 190px; display: block; }
-          .table-name { font-size: 22px; font-weight: 900; color: #3d1e12; margin: 4px 0 2px; }
-          .zone { font-size: 12px; color: #8c624c; font-weight: 600; margin-bottom: 10px; }
+          .table-name { font-size: 22px; font-weight: 900; color: #533416; margin: 4px 0 2px; }
+          .zone { font-size: 12px; color: #7b5b3c; font-weight: 600; margin-bottom: 10px; }
           .hint {
             font-size: 11.5px;
-            color: #3d1e12;
-            background: #FFEAD3;
+            color: #533416;
+            background: #FCF9EA;
             padding: 7px 10px;
             border-radius: 10px;
             line-height: 1.4;
@@ -140,7 +140,7 @@ export const MaQRBanModal: React.FC<MaQRBanModalProps> = ({
     QRCode.toDataURL(targetUrl, {
       width: 340,
       margin: 2,
-      color: { dark: '#3d1e12', light: '#ffffff' },
+      color: { dark: '#533416', light: '#ffffff' },
     })
       .then(url => setQrDataUrl(url))
       .catch(() => setQrDataUrl(''));
@@ -186,27 +186,27 @@ export const MaQRBanModal: React.FC<MaQRBanModalProps> = ({
             body { margin: 0; padding: 36px; display: flex; justify-content: center; align-items: center; min-height: 100vh; background: #ffffff; }
             .tent-card {
               width: 360px;
-              border: 3px solid #D46743;
+              border: 3px solid #DB9558;
               border-radius: 24px;
               padding: 28px 24px;
               text-align: center;
-              background: #fffaf4;
-              box-shadow: 0 10px 30px rgba(61, 30, 18, 0.12);
+              background: #FCF9EA;
+              box-shadow: 0 10px 30px rgba(83, 52, 22, 0.12);
             }
-            .brand { font-size: 28px; font-weight: 900; color: #D46743; letter-spacing: 0.04em; margin-bottom: 4px; }
-            .branch { font-size: 13px; color: #7a4e3b; font-weight: 700; margin-bottom: 18px; }
+            .brand { font-size: 28px; font-weight: 900; color: #DB9558; letter-spacing: 0.04em; margin-bottom: 4px; }
+            .branch { font-size: 13px; color: #7b5b3c; font-weight: 700; margin-bottom: 18px; }
             .qr-box {
               display: inline-block;
               background: #ffffff;
               padding: 14px;
               border-radius: 18px;
-              border: 2px solid #f2d2b3;
+              border: 2px solid #A8BBA3;
               margin-bottom: 16px;
             }
             .qr-box img { width: 240px; height: 240px; display: block; }
             .table-badge {
               display: inline-block;
-              background: #D46743;
+              background: #DB9558;
               color: #ffffff;
               font-size: 24px;
               font-weight: 900;
@@ -214,10 +214,10 @@ export const MaQRBanModal: React.FC<MaQRBanModalProps> = ({
               border-radius: 999px;
               margin-bottom: 6px;
             }
-            .zone { font-size: 13px; color: #8c624c; font-weight: 600; margin-bottom: 16px; }
+            .zone { font-size: 13px; color: #7b5b3c; font-weight: 600; margin-bottom: 16px; }
             .guide {
-              background: #FFEAD3;
-              color: #3d1e12;
+              background: #FCF9EA;
+              color: #533416;
               padding: 12px 14px;
               border-radius: 14px;
               font-size: 13px;
@@ -255,15 +255,15 @@ export const MaQRBanModal: React.FC<MaQRBanModalProps> = ({
         onClick={e => e.stopPropagation()}
         style={{ maxWidth: '470px', width: '100%', borderRadius: '22px', overflow: 'hidden' }}
       >
-        <div className="modal-header" style={{ background: '#fffaf4' }}>
+        <div className="modal-header" style={{ background: '#FCF9EA' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
             <div
               style={{
                 width: '36px',
                 height: '36px',
                 borderRadius: '10px',
-                background: '#FFEAD3',
-                color: '#D46743',
+                background: '#FCF9EA',
+                color: '#DB9558',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
@@ -272,10 +272,10 @@ export const MaQRBanModal: React.FC<MaQRBanModalProps> = ({
               <QrCode size={20} />
             </div>
             <div>
-              <h3 style={{ margin: 0, fontWeight: 900, fontSize: '1.08rem', color: '#3d1e12' }}>
+              <h3 style={{ margin: 0, fontWeight: 900, fontSize: '1.08rem', color: '#533416' }}>
                 Thẻ Mã QR Gọi Món — {table.name}
               </h3>
-              <p style={{ margin: 0, fontSize: '0.76rem', color: '#8c624c' }}>
+              <p style={{ margin: 0, fontSize: '0.76rem', color: '#7b5b3c' }}>
                 Khách quét bằng điện thoại để gọi món trực tiếp tại {table.name}
               </p>
             </div>
@@ -289,16 +289,16 @@ export const MaQRBanModal: React.FC<MaQRBanModalProps> = ({
           {/* Khung xem trước Thẻ QR đặt bàn */}
           <div
             style={{
-              background: '#fffaf4',
-              border: '2px solid #E89B5B',
+              background: '#FCF9EA',
+              border: '2px solid #A8BBA3',
               borderRadius: '20px',
               padding: '18px',
               display: 'inline-block',
               marginBottom: '16px',
-              boxShadow: '0 6px 18px rgba(212, 103, 67, 0.1)',
+              boxShadow: '0 6px 18px rgba(219, 149, 88, 0.1)',
             }}
           >
-            <div style={{ fontWeight: 900, fontSize: '0.95rem', color: '#D46743', letterSpacing: '0.04em' }}>
+            <div style={{ fontWeight: 900, fontSize: '0.95rem', color: '#DB9558', letterSpacing: '0.04em' }}>
               DINEFLOW • {branchName.replace(' (Trụ sở)', '')}
             </div>
             <div
@@ -306,7 +306,7 @@ export const MaQRBanModal: React.FC<MaQRBanModalProps> = ({
                 background: '#ffffff',
                 padding: '10px',
                 borderRadius: '14px',
-                border: '1px solid #f2d2b3',
+                border: '1px solid #A8BBA3',
                 margin: '10px auto',
                 display: 'inline-block',
               }}
@@ -318,15 +318,15 @@ export const MaQRBanModal: React.FC<MaQRBanModalProps> = ({
                   style={{ width: '200px', height: '200px', display: 'block' }}
                 />
               ) : (
-                <div style={{ width: '200px', height: '200px', display: 'grid', placeItems: 'center', fontSize: '0.82rem', color: '#8c624c' }}>
+                <div style={{ width: '200px', height: '200px', display: 'grid', placeItems: 'center', fontSize: '0.82rem', color: '#7b5b3c' }}>
                   Đang sinh mã QR...
                 </div>
               )}
             </div>
-            <div style={{ fontWeight: 900, fontSize: '1.15rem', color: '#3d1e12' }}>
+            <div style={{ fontWeight: 900, fontSize: '1.15rem', color: '#533416' }}>
               {table.name}
             </div>
-            <div style={{ fontSize: '0.76rem', color: '#8c624c', marginTop: '2px' }}>
+            <div style={{ fontSize: '0.76rem', color: '#7b5b3c', marginTop: '2px' }}>
               {table.zone} • {table.capacity} chỗ ngồi
             </div>
           </div>
@@ -337,14 +337,14 @@ export const MaQRBanModal: React.FC<MaQRBanModalProps> = ({
               style={{
                 fontSize: '0.76rem',
                 fontWeight: 700,
-                color: '#3d1e12',
+                color: '#533416',
                 display: 'flex',
                 alignItems: 'center',
                 gap: '5px',
                 marginBottom: '5px',
               }}
             >
-              <Globe size={13} color="#D46743" />
+              <Globe size={13} color="#DB9558" />
               <span>Địa chỉ Web / IP LAN gắn trong mã QR:</span>
             </label>
             <div style={{ display: 'flex', gap: '6px' }}>

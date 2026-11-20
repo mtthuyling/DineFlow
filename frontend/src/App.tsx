@@ -54,7 +54,7 @@ const MainContent: React.FC = () => {
 
 function AuthGate() {
   const { loading, isLoginPage } = useAuth();
-  if (loading) return <main role="status" style={{ minHeight: '100svh', display: 'grid', placeItems: 'center', color: '#D46743', background: '#FFEAD3' }}>Đang kết nối DineFlow…</main>;
+  if (loading) return <main role="status" style={{ minHeight: '100svh', display: 'grid', placeItems: 'center', color: '#DB9558', background: '#FCF9EA' }}>Đang kết nối DineFlow…</main>;
   if (isLoginPage) return <TrangDangNhap />;
   return <RestaurantProvider><MainContent /></RestaurantProvider>;
 }

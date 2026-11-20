@@ -144,7 +144,7 @@ export const ThanhToanDonHangModal: React.FC<ThanhToanDonHangModalProps> = ({
                   padding: '12px 6px',
                   borderRadius: 'var(--radius-md)',
                   border: method === 'vietqr' ? '1.5px solid var(--primary)' : '1px solid var(--border-light)',
-                  background: method === 'vietqr' ? '#FFEAD3' : '#ffffff',
+                  background: method === 'vietqr' ? '#FCF9EA' : '#ffffff',
                   color: method === 'vietqr' ? 'var(--primary)' : 'var(--text-main)',
                   fontWeight: 700,
                   fontSize: '0.82rem',
@@ -165,7 +165,7 @@ export const ThanhToanDonHangModal: React.FC<ThanhToanDonHangModalProps> = ({
                   padding: '12px 6px',
                   borderRadius: 'var(--radius-md)',
                   border: method === 'cash' ? '1.5px solid var(--primary)' : '1px solid var(--border-light)',
-                  background: method === 'cash' ? '#FFEAD3' : '#ffffff',
+                  background: method === 'cash' ? '#FCF9EA' : '#ffffff',
                   color: method === 'cash' ? 'var(--primary)' : 'var(--text-main)',
                   fontWeight: 700,
                   fontSize: '0.82rem',
@@ -186,7 +186,7 @@ export const ThanhToanDonHangModal: React.FC<ThanhToanDonHangModalProps> = ({
                   padding: '12px 6px',
                   borderRadius: 'var(--radius-md)',
                   border: method === 'banking' ? '1.5px solid var(--primary)' : '1px solid var(--border-light)',
-                  background: method === 'banking' ? '#FFEAD3' : '#ffffff',
+                  background: method === 'banking' ? '#FCF9EA' : '#ffffff',
                   color: method === 'banking' ? 'var(--primary)' : 'var(--text-main)',
                   fontWeight: 700,
                   fontSize: '0.82rem',
@@ -246,18 +246,18 @@ export const ThanhToanDonHangModal: React.FC<ThanhToanDonHangModalProps> = ({
             {method === 'cash' && (
               <div
                 style={{
-                  background: '#FFEAD3',
-                  border: '1px solid #E89B5B',
+                  background: '#FCF9EA',
+                  border: '1px solid #A8BBA3',
                   borderRadius: 'var(--radius-md)',
                   padding: '20px',
                   textAlign: 'center',
                 }}
               >
                 <Banknote size={44} color="var(--primary)" style={{ margin: '0 auto 12px auto' }} />
-                <h4 style={{ fontSize: '1rem', fontWeight: 800, color: '#3d1e12', marginBottom: '6px' }}>
+                <h4 style={{ fontSize: '1rem', fontWeight: 800, color: '#533416', marginBottom: '6px' }}>
                   Thanh toán tiền mặt tại bàn hoặc quầy
                 </h4>
-                <p style={{ fontSize: '0.85rem', color: '#D46743' }}>
+                <p style={{ fontSize: '0.85rem', color: '#DB9558' }}>
                   Nhân viên thu ngân sẽ mang hóa đơn và tiền thối tới tận bàn của bạn.
                 </p>
                 <div style={{ marginTop: '14px', fontSize: '1.25rem', fontWeight: 800, color: 'var(--primary)' }}>

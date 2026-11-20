@@ -93,10 +93,10 @@ export const TheoDoiDonHang: React.FC<TheoDoiDonHangProps> = ({
         };
       case 'preparing':
         return {
-          bg: '#FFEAD3',
-          border: '#E89B5B',
-          color: '#3d1e12',
-          icon: <ChefHat size={18} color="#D46743" className="pulse-animation" />,
+          bg: '#FCF9EA',
+          border: '#A8BBA3',
+          color: '#533416',
+          icon: <ChefHat size={18} color="#DB9558" className="pulse-animation" />,
           title: `🍳 Bếp đang chuẩn bị đơn ${formatSTT(order.sequenceNumber)}`,
           message: 'Các đầu bếp đang tích cực nấu để đảm bảo món ăn nóng hổi.',
         };
@@ -167,7 +167,7 @@ export const TheoDoiDonHang: React.FC<TheoDoiDonHangProps> = ({
         style={{
           padding: '20px',
           marginBottom: '16px',
-          background: 'linear-gradient(135deg, #ffffff, #FFEAD3)',
+          background: 'linear-gradient(135deg, #ffffff, #FCF9EA)',
           border: '1.5px solid var(--primary-border)',
         }}
       >
@@ -186,7 +186,7 @@ export const TheoDoiDonHang: React.FC<TheoDoiDonHangProps> = ({
               </span>
               <span
                 style={{
-                  background: '#BFE7EA',
+                  background: '#97A87A',
                   color: '#164e63',
                   border: '1px solid #8fd4d9',
                   padding: '3px 10px',

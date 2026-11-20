@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { useRestaurant } from '../../context/RestaurantContext';
 import {
@@ -33,6 +33,37 @@ export const ThanhDieuHuong: React.FC<ThanhDieuHuongProps> = ({ onOpenCallInbox 
   const { branches, staffCalls, tables, activeTableId, setActiveTableId, lastSyncedAt, syncIntervalSeconds, syncNow } = useRestaurant();
   const [showBranchMenu, setShowBranchMenu] = useState(false);
   const [showTableMenu, setShowTableMenu] = useState(false);
+  const [isHeaderHidden, setIsHeaderHidden] = useState(false);
+  const lastScrollYRef = useRef(0);
+
+  useEffect(() => {
+    const handleScroll = () => {
+      const currentY = window.scrollY;
+      if (currentY <= 40) {
+        setIsHeaderHidden(false);
+      } else if (currentY > lastScrollYRef.current + 6 && currentY > 64) {
+        setIsHeaderHidden(true);
+        setShowBranchMenu(false);
+        setShowTableMenu(false);
+      } else if (currentY < lastScrollYRef.current - 6) {
+        setIsHeaderHidden(false);
+      }
+      lastScrollYRef.current = currentY;
+    };
+
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, []);
+
+  useEffect(() => {
+    document.documentElement.style.setProperty(
+      '--header-offset',
+      isHeaderHidden ? '0px' : 'var(--header-height)',
+    );
+    return () => {
+      document.documentElement.style.removeProperty('--header-offset');
+    };
+  }, [isHeaderHidden]);
 
   const pendingCalls = staffCalls.filter(c => c.branchId === activeBranchId && c.status === 'pending');
   const activeBranch = branches.find(b => b.id === activeBranchId) || branches[0];
@@ -57,7 +88,9 @@ export const ThanhDieuHuong: React.FC<ThanhDieuHuongProps> = ({ onOpenCallInbox 
         position: 'sticky',
         top: 0,
         zIndex: 50,
-        boxShadow: '0 2px 8px rgba(142, 21, 35, 0.04)',
+        boxShadow: '0 2px 8px rgba(151, 168, 122, 0.08)',
+        transform: isHeaderHidden ? 'translateY(-100%)' : 'translateY(0)',
+        transition: 'transform 0.25s ease',
       }}
     >
       <div className="container df-header-inner">
@@ -78,18 +111,18 @@ export const ThanhDieuHuong: React.FC<ThanhDieuHuongProps> = ({ onOpenCallInbox 
                 width: '36px',
                 height: '36px',
                 borderRadius: '10px',
-                background: 'linear-gradient(135deg, #D46743, #E89B5B)',
+                background: 'linear-gradient(135deg, #DB9558 0%, #DB9558 100%)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
                 color: '#ffffff',
-                boxShadow: '0 3px 10px rgba(212, 103, 67, 0.35)',
+                boxShadow: '0 3px 10px rgba(219, 149, 88, 0.35)',
                 flexShrink: 0,
               }}
             >
               <Utensils size={18} />
             </div>
-            <span style={{ fontSize: '1.15rem', fontWeight: 800, letterSpacing: '-0.02em', color: '#3d1e12' }}>
+            <span style={{ fontSize: '1.15rem', fontWeight: 800, letterSpacing: '-0.02em', color: '#533416' }}>
               Dine<span style={{ color: 'var(--primary)' }}>Flow</span>
             </span>
           </div>
@@ -162,70 +195,6 @@ export const ThanhDieuHuong: React.FC<ThanhDieuHuongProps> = ({ onOpenCallInbox 
               </div>
             )}
           </div>
-
-          {/* Chọn bàn giả lập (khi ở chế độ khách) */}
-          {currentRole === 'customer' && (
-            <div style={{ position: 'relative' }}>
-              <button
-                onClick={() => {
-                  setShowTableMenu(!showTableMenu);
-                  setShowBranchMenu(false);
-                }}
-                className="btn btn-outline btn-sm"
-                style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: '0.76rem', padding: '5px 9px' }}
-                title="Đổi mã QR / bàn khách đang ngồi"
-              >
-                <span>QR: <strong>{activeTable ? activeTable.name : 'Bàn 08'}</strong></span>
-                <ChevronDown size={13} />
-              </button>
-
-              {showTableMenu && (
-                <div
-                  style={{
-                    position: 'absolute',
-                    top: '100%',
-                    left: 0,
-                    marginTop: '6px',
-                    background: '#ffffff',
-                    border: '1px solid var(--border-light)',
-                    borderRadius: 'var(--radius-md)',
-                    boxShadow: 'var(--shadow-lg)',
-                    width: '190px',
-                    zIndex: 70,
-                    maxHeight: '260px',
-                    overflowY: 'auto',
-                  }}
-                >
-                  <div style={{ padding: '8px 12px', background: '#fdf7f6', fontSize: '0.72rem', fontWeight: 800, color: 'var(--text-muted)' }}>
-                    CHỌN BÀN QUÉT QR
-                  </div>
-                  {tables
-                    .filter(t => t.branchId === activeBranchId)
-                    .map(t => (
-                      <div
-                        key={t.id}
-                        onClick={() => {
-                          setActiveTableId(t.id);
-                          setShowTableMenu(false);
-                        }}
-                        style={{
-                          padding: '8px 12px',
-                          cursor: 'pointer',
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'space-between',
-                          background: t.id === activeTableId ? '#fcebeb' : '#ffffff',
-                          borderBottom: '1px solid #fdf7f6',
-                        }}
-                      >
-                        <span style={{ fontSize: '0.82rem', fontWeight: 600 }}>{t.name}</span>
-                        {t.id === activeTableId && <CheckCircle size={15} color="var(--primary)" />}
-                      </div>
-                    ))}
-                </div>
-              )}
-            </div>
-          )}
         </div>
 
         {/* Nút chuyển đổi vai trò (chỉ hiển thị cho nhân sự có quyền mở nhiều không gian làm việc) */}
@@ -246,7 +215,7 @@ export const ThanhDieuHuong: React.FC<ThanhDieuHuongProps> = ({ onOpenCallInbox 
                     fontSize: '0.78rem',
                     fontWeight: isActive ? 700 : 500,
                     color: isActive ? '#ffffff' : 'var(--text-muted)',
-                    background: isActive ? 'linear-gradient(135deg, #D46743, #E89B5B)' : 'transparent',
+                    background: isActive ? 'linear-gradient(135deg, #DB9558 0%, #DB9558 100%)' : 'transparent',
                     boxShadow: isActive ? '0 2px 8px var(--primary-glow)' : 'none',
                     transition: 'all 0.2s ease',
                     whiteSpace: 'nowrap',
@@ -261,8 +230,72 @@ export const ThanhDieuHuong: React.FC<ThanhDieuHuongProps> = ({ onOpenCallInbox 
           </div>
         )}
 
-        {/* Hành động bên phải: Trạng thái Realtime 8s + Chuông + Hồ sơ */}
+        {/* Hành động bên phải: Số bàn QR + Trạng thái Realtime 8s + Chuông + Đăng nhập / Hồ sơ */}
         <div className="df-header-right">
+          {/* Chọn bàn giả lập (khi ở chế độ khách) - đặt bên phải cạnh nút Đăng nhập */}
+          {currentRole === 'customer' && (
+            <div style={{ position: 'relative' }}>
+              <button
+                onClick={() => {
+                  setShowTableMenu(!showTableMenu);
+                  setShowBranchMenu(false);
+                }}
+                className="btn btn-outline btn-sm"
+                style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: '0.76rem', padding: '5px 9px' }}
+                title="Đổi mã QR / bàn khách đang ngồi"
+              >
+                <span>QR: <strong>{activeTable ? activeTable.name : 'Bàn 08'}</strong></span>
+                <ChevronDown size={13} />
+              </button>
+
+              {showTableMenu && (
+                <div
+                  style={{
+                    position: 'absolute',
+                    top: '100%',
+                    right: 0,
+                    marginTop: '6px',
+                    background: '#ffffff',
+                    border: '1px solid var(--border-light)',
+                    borderRadius: 'var(--radius-md)',
+                    boxShadow: 'var(--shadow-lg)',
+                    width: '190px',
+                    zIndex: 70,
+                    maxHeight: '260px',
+                    overflowY: 'auto',
+                  }}
+                >
+                  <div style={{ padding: '8px 12px', background: '#FCF9EA', fontSize: '0.72rem', fontWeight: 800, color: 'var(--text-muted)' }}>
+                    CHỌN BÀN QUÉT QR
+                  </div>
+                  {tables
+                    .filter(t => t.branchId === activeBranchId)
+                    .map(t => (
+                      <div
+                        key={t.id}
+                        onClick={() => {
+                          setActiveTableId(t.id);
+                          setShowTableMenu(false);
+                        }}
+                        style={{
+                          padding: '8px 12px',
+                          cursor: 'pointer',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                          background: t.id === activeTableId ? '#FCF9EA' : '#ffffff',
+                          borderBottom: '1px solid #FCF9EA',
+                        }}
+                      >
+                        <span style={{ fontSize: '0.82rem', fontWeight: 600 }}>{t.name}</span>
+                        {t.id === activeTableId && <CheckCircle size={15} color="var(--primary)" />}
+                      </div>
+                    ))}
+                </div>
+              )}
+            </div>
+          )}
+
           {/* Badge đồng bộ Realtime 8s cho toàn bộ các role */}
           <button
             type="button"
@@ -274,9 +307,9 @@ export const ThanhDieuHuong: React.FC<ThanhDieuHuongProps> = ({ onOpenCallInbox 
               gap: '6px',
               padding: '5px 10px',
               borderRadius: '999px',
-              background: '#BFE7EA',
-              border: '1px solid #9ad7dc',
-              color: '#164e63',
+              background: '#97A87A',
+              border: '1px solid #A8BBA3',
+              color: '#ffffff',
               fontSize: '0.72rem',
               fontWeight: 700,
               whiteSpace: 'nowrap',
@@ -289,7 +322,7 @@ export const ThanhDieuHuong: React.FC<ThanhDieuHuongProps> = ({ onOpenCallInbox 
                 width: '7px',
                 height: '7px',
                 borderRadius: '50%',
-                background: '#0d9488',
+                background: '#FCF9EA',
                 display: 'inline-block',
               }}
             />
