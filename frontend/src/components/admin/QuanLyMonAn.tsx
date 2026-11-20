@@ -18,6 +18,7 @@ import {
   X,
   AlertTriangle,
   Package,
+  CloudUpload,
 } from 'lucide-react';
 
 const COMMON_ALLERGENS = [
@@ -42,7 +43,12 @@ export const QuanLyMonAn: React.FC = () => {
     addCategory,
     updateCategory,
     deleteCategory,
+    cloudSyncStatus,
+    pushAllDataToCloud,
   } = useRestaurant();
+
+  const [isSyncingCloud, setIsSyncingCloud] = useState(false);
+  const [cloudNotice, setCloudNotice] = useState<{ ok: boolean; text: string } | null>(null);
 
   const [activeSubTab, setActiveSubTab] = useState<'items' | 'categories' | 'toppings'>('items');
   const [selectedCatId, setSelectedCatId] = useState<string>('all');
@@ -357,8 +363,37 @@ export const QuanLyMonAn: React.FC = () => {
           </p>
         </div>
 
-        {/* Nút Làm mới & + Thêm món mới */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+        {/* Nút Đồng bộ Cloud, Làm mới & + Thêm món mới */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+          <button
+            type="button"
+            disabled={isSyncingCloud}
+            onClick={async () => {
+              setIsSyncingCloud(true);
+              setCloudNotice(null);
+              const res = await pushAllDataToCloud();
+              setCloudNotice({ ok: res.ok, text: res.message });
+              setIsSyncingCloud(false);
+            }}
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '6px',
+              padding: '8px 16px',
+              borderRadius: '999px',
+              background: cloudSyncStatus === 'connected' ? '#97A87A' : '#ffffff',
+              border: '1px solid #A8BBA3',
+              color: cloudSyncStatus === 'connected' ? '#ffffff' : '#533416',
+              fontSize: '0.8rem',
+              fontWeight: 700,
+              boxShadow: '0 2px 6px rgba(83, 52, 22, 0.06)',
+            }}
+            title="Đẩy toàn bộ món ăn & danh mục hiện tại lên Firebase Firestore để hiển thị đồng bộ trên Vercel và mọi thiết bị"
+          >
+            <CloudUpload size={14} />
+            <span>{isSyncingCloud ? 'Đang đồng bộ...' : 'Đồng bộ Cloud'}</span>
+          </button>
+
           <button
             type="button"
             onClick={() => {
@@ -404,6 +439,30 @@ export const QuanLyMonAn: React.FC = () => {
           </button>
         </div>
       </div>
+
+      {/* Thông báo kết quả đồng bộ Firebase Cloud */}
+      {cloudNotice && (
+        <div
+          style={{
+            padding: '10px 14px',
+            borderRadius: '14px',
+            background: cloudNotice.ok ? '#FCF9EA' : '#fef2f2',
+            border: `1px solid ${cloudNotice.ok ? '#97A87A' : '#fecaca'}`,
+            color: cloudNotice.ok ? '#3d4d2c' : '#991b1b',
+            fontSize: '0.82rem',
+            fontWeight: 700,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: '10px',
+          }}
+        >
+          <span>{cloudNotice.text}</span>
+          <button type="button" onClick={() => setCloudNotice(null)} style={{ color: 'inherit' }}>
+            <X size={15} />
+          </button>
+        </div>
+      )}
 
       {/* 3 Sub-Tabs Pill: Món ăn & Đồ uống | Danh mục | Topping & Món kèm */}
       <div
