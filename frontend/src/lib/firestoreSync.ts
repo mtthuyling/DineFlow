@@ -2,6 +2,7 @@ import {
   collection,
   deleteDoc,
   doc,
+  getDoc,
   getDocs,
   onSnapshot,
   setDoc,
@@ -10,7 +11,7 @@ import {
   type Unsubscribe,
 } from 'firebase/firestore';
 import { firebaseAuth, firebaseDb, isFirebaseConfigured } from './firebase';
-import type { MenuItem, Order, StaffCallRequest, Table } from '../types';
+import type { AuditLog, Branch, Category, MenuItem, Order, Review, StaffCallRequest, Table, Voucher } from '../types';
 
 export function isFirebaseSignedIn(): boolean {
   return Boolean(firebaseAuth?.currentUser);
@@ -293,10 +294,23 @@ export function subscribeOrdersCloud(
   );
 }
 
+async function withRetry<T>(fn: () => Promise<T>, label: string): Promise<T> {
+  try {
+    return await fn();
+  } catch (err) {
+    console.warn(`[FirestoreSync] ${label} failed, retrying once...`, err);
+    await new Promise(resolve => setTimeout(resolve, 600));
+    return await fn();
+  }
+}
+
 export async function saveOrderCloud(order: Order): Promise<void> {
   if (!firebaseDb) return;
   const clean = sanitizeOrderForCloud(order);
-  await setDoc(doc(firebaseDb, 'orders', String(clean.id)), clean);
+  await withRetry(
+    () => setDoc(doc(firebaseDb!, 'orders', String(clean.id)), clean),
+    `saveOrder(${clean.id})`,
+  );
 }
 
 export async function deleteAllOrdersCloud(): Promise<void> {
@@ -337,7 +351,10 @@ export function subscribeTablesCloud(
 export async function saveTableCloud(table: Table): Promise<void> {
   if (!firebaseDb) return;
   const clean = sanitizeTableForCloud(table);
-  await setDoc(doc(firebaseDb, 'tables', String(clean.id)), clean);
+  await withRetry(
+    () => setDoc(doc(firebaseDb!, 'tables', String(clean.id)), clean),
+    `saveTable(${clean.id})`,
+  );
 }
 
 export async function deleteTableCloud(tableId: string): Promise<void> {
@@ -384,7 +401,10 @@ export function subscribeStaffCallsCloud(
 export async function saveStaffCallCloud(call: StaffCallRequest): Promise<void> {
   if (!firebaseDb) return;
   const clean = sanitizeStaffCallForCloud(call);
-  await setDoc(doc(firebaseDb, 'staffCalls', String(clean.id)), clean);
+  await withRetry(
+    () => setDoc(doc(firebaseDb!, 'staffCalls', String(clean.id)), clean),
+    `saveStaffCall(${clean.id})`,
+  );
 }
 
 export async function deleteAllStaffCallsCloud(): Promise<void> {
@@ -394,5 +414,98 @@ export async function deleteAllStaffCallsCloud(): Promise<void> {
   const batch = writeBatch(firebaseDb);
   snap.docs.forEach(d => batch.delete(d.ref));
   await batch.commit();
+}
+
+export interface CloudSnapshotBundle {
+  menuItems?: MenuItem[];
+  orders?: Order[];
+  tables?: Table[];
+  staffCalls?: StaffCallRequest[];
+  branches?: Branch[];
+  categories?: Category[];
+  vouchers?: Voucher[];
+  reviews?: Review[];
+  auditLogs?: AuditLog[];
+}
+
+/**
+ * Kéo toàn bộ dữ liệu mới nhất trực tiếp từ Cloud Firestore (dùng cho heartbeat 8s, chuyển vai trò, focus tab, reconnect mạng).
+ */
+export async function fetchAllCloudDataOnce(includeAuditLogs: boolean): Promise<CloudSnapshotBundle | null> {
+  if (!firebaseDb) return null;
+  const db = firebaseDb;
+
+  const readState = async <T,>(key: RestaurantStateKey): Promise<T[] | undefined> => {
+    try {
+      const snap = await getDoc(doc(db, 'restaurantState', key));
+      if (!snap.exists()) return undefined;
+      const data = snap.data() as { items?: T[] };
+      return Array.isArray(data?.items) ? data.items : undefined;
+    } catch {
+      return undefined;
+    }
+  };
+
+  const [
+    menuRes,
+    ordersRes,
+    tablesRes,
+    callsRes,
+    branches,
+    categories,
+    vouchers,
+    reviews,
+    auditLogs,
+  ] = await Promise.all([
+    getDocs(collection(db, 'menuItems')).catch(() => null),
+    getDocs(collection(db, 'orders')).catch(() => null),
+    getDocs(collection(db, 'tables')).catch(() => null),
+    getDocs(collection(db, 'staffCalls')).catch(() => null),
+    readState<Branch>('branches'),
+    readState<Category>('categories'),
+    readState<Voucher>('vouchers'),
+    readState<Review>('reviews'),
+    includeAuditLogs ? readState<AuditLog>('auditLogs') : Promise.resolve(undefined),
+  ]);
+
+  const bundle: CloudSnapshotBundle = {};
+
+  if (menuRes && !menuRes.empty) {
+    bundle.menuItems = menuRes.docs.map(d => {
+      const data = d.data() as MenuItem;
+      return { ...data, id: data.id || d.id };
+    });
+  }
+  if (ordersRes) {
+    bundle.orders = ordersRes.docs
+      .map(d => {
+        const data = d.data() as Order;
+        return { ...data, id: data.id || d.id };
+      })
+      .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+  }
+  if (tablesRes && !tablesRes.empty) {
+    bundle.tables = tablesRes.docs
+      .map(d => {
+        const data = d.data() as Table;
+        return { ...data, id: data.id || d.id };
+      })
+      .sort((a, b) => a.id.localeCompare(b.id));
+  }
+  if (callsRes) {
+    bundle.staffCalls = callsRes.docs
+      .map(d => {
+        const data = d.data() as StaffCallRequest;
+        return { ...data, id: data.id || d.id };
+      })
+      .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+  }
+  if (branches) bundle.branches = branches;
+  if (categories) bundle.categories = categories;
+  if (vouchers) bundle.vouchers = vouchers;
+  if (reviews) bundle.reviews = reviews;
+  if (auditLogs) bundle.auditLogs = auditLogs;
+
+  return bundle;
 }
 

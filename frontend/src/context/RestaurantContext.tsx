@@ -33,6 +33,7 @@ import {
   deleteAllStaffCallsCloud,
   deleteMenuItemCloud,
   deleteTableCloud,
+  fetchAllCloudDataOnce,
   isCloudSyncAvailable,
   isFirebaseSignedIn,
   saveMenuItemCloud,
@@ -266,8 +267,47 @@ export const RestaurantProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     return () => clearTimeout(timer);
   }, [realtimeBanner]);
 
-  // Hàm kéo dữ liệu mới nhất từ bộ nhớ chia sẻ (chỉ cập nhật state khi JSON thực sự thay đổi để tránh giật lag UI)
+  const cloudSyncStatusRef = useRef(cloudSyncStatus);
+  cloudSyncStatusRef.current = cloudSyncStatus;
+  const knownOrderIdsRef = useRef<Set<string>>(new Set(orders.map(o => o.id)));
+
+  // Hàm kéo dữ liệu mới nhất trực tiếp từ Cloud Firestore (và fallback LocalStorage khi offline)
   const syncNow = useCallback(() => {
+    const applyIfChanged = <T,>(
+      nextVal: T | undefined,
+      setter: React.Dispatch<React.SetStateAction<T>>
+    ) => {
+      if (nextVal === undefined) return;
+      const serialized = JSON.stringify(nextVal);
+      setter(prev => {
+        if (JSON.stringify(prev) === serialized) return prev;
+        isRemoteSyncRef.current = true;
+        return nextVal;
+      });
+    };
+
+    if (isCloudSyncAvailable()) {
+      fetchAllCloudDataOnce(isRestaurantStaffUser)
+        .then(bundle => {
+          if (!bundle) return;
+          applyIfChanged(bundle.menuItems, setMenuItems);
+          applyIfChanged(bundle.orders, setOrders);
+          applyIfChanged(bundle.tables, setTables);
+          applyIfChanged(bundle.staffCalls, setStaffCalls);
+          applyIfChanged(bundle.branches, setBranches);
+          applyIfChanged(bundle.categories, setCategories);
+          applyIfChanged(bundle.vouchers, setVouchers);
+          applyIfChanged(bundle.reviews, setReviews);
+          applyIfChanged(bundle.auditLogs, setAuditLogs);
+          setCloudSyncStatus('connected');
+          setLastSyncedAt(Date.now());
+        })
+        .catch(() => {
+          // Fallback đọc LocalStorage nếu tạm mất mạng
+        });
+      return;
+    }
+
     try {
       const readAndApply = <T,>(
         key: string,
@@ -299,9 +339,13 @@ export const RestaurantProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     } catch {
       // ignore
     }
-  }, []);
+  }, [isRestaurantStaffUser]);
 
-  // Tự động đồng bộ Realtime định kỳ mỗi 8 giây cho toàn bộ các role (Khách hàng, Phục vụ, Bếp KDS, Quản lý, Admin)
+  // Tự động đồng bộ Realtime định kỳ mỗi 8 giây, khi chuyển phân quyền/chi nhánh, khi quay lại tab hoặc khi có mạng lại
+  useEffect(() => {
+    syncNow();
+  }, [currentRole, activeBranchId, syncNow]);
+
   useEffect(() => {
     const intervalId = window.setInterval(() => {
       syncNow();
@@ -312,11 +356,18 @@ export const RestaurantProvider: React.FC<{ children: React.ReactNode }> = ({ ch
         syncNow();
       }
     };
+    const handleFocusOrOnline = () => {
+      syncNow();
+    };
     document.addEventListener('visibilitychange', handleVisibilityChange);
+    window.addEventListener('focus', handleFocusOrOnline);
+    window.addEventListener('online', handleFocusOrOnline);
 
     return () => {
       window.clearInterval(intervalId);
       document.removeEventListener('visibilitychange', handleVisibilityChange);
+      window.removeEventListener('focus', handleFocusOrOnline);
+      window.removeEventListener('online', handleFocusOrOnline);
     };
   }, [syncNow, syncIntervalSeconds]);
 
@@ -445,6 +496,22 @@ export const RestaurantProvider: React.FC<{ children: React.ReactNode }> = ({ ch
         (cloudOrders) => {
           setCloudSyncStatus('connected');
           setLastSyncedAt(Date.now());
+          // Phát thông báo realtime nếu có đơn hàng mới từ thiết bị/bàn khác gửi tới Bếp hoặc Phục vụ
+          if (cloudReadyRef.current) {
+            const newlyArrived = cloudOrders.filter(
+              o => !knownOrderIdsRef.current.has(o.id) && o.status !== 'paid' && o.status !== 'cancelled'
+            );
+            if (newlyArrived.length > 0 && isRestaurantStaffUser) {
+              soundEffects.playOrderPlaced();
+              const first = newlyArrived[0];
+              showRealtimeBanner(
+                newlyArrived.length === 1
+                  ? `🔔 [Realtime] Đơn mới từ ${first.tableName} (${first.items.length} món)`
+                  : `🔔 [Realtime] Có ${newlyArrived.length} đơn mới từ các bàn vừa gửi tới!`
+              );
+            }
+          }
+          knownOrderIdsRef.current = new Set(cloudOrders.map(o => o.id));
           setOrders(prev => {
             if (JSON.stringify(prev) === JSON.stringify(cloudOrders)) return prev;
             isRemoteSyncRef.current = true;
@@ -579,6 +646,13 @@ export const RestaurantProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   useEffect(() => {
     const applyIncomingSync = (payload: any) => {
       if (!payload || payload.senderId === tabClientId) return;
+      // Khi đang kết nối Cloud Firestore, chỉ hiển thị banner (tránh localStorage cũ ghi đè dữ liệu Cloud mới hơn)
+      if (cloudSyncStatusRef.current === 'connected') {
+        if (payload.notice) {
+          showRealtimeBanner(payload.notice);
+        }
+        return;
+      }
       isRemoteSyncRef.current = true;
       try {
         const o = payload.orders ?? localStorage.getItem('df_orders');
@@ -636,6 +710,8 @@ export const RestaurantProvider: React.FC<{ children: React.ReactNode }> = ({ ch
 
     const handleStorageEvent = (e: StorageEvent) => {
       if (!e.key || !e.newValue) return;
+      // Khi Cloud Firestore đang hoạt động, bỏ qua storage event cục bộ để tránh xung đột trạng thái cũ
+      if (cloudSyncStatusRef.current === 'connected') return;
       if (['df_orders', 'df_tables', 'df_menu_items', 'df_categories', 'df_staff_calls', 'df_vouchers', 'df_reviews'].includes(e.key)) {
         isRemoteSyncRef.current = true;
         try {
