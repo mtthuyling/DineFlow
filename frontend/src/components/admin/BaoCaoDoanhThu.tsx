@@ -20,7 +20,7 @@ interface BaoCaoDoanhThuProps {
 }
 
 export const BaoCaoDoanhThu: React.FC<BaoCaoDoanhThuProps> = ({ onNavigateTab }) => {
-  const { orders, branches, tables, syncNow, syncIntervalSeconds, resetRealtimeData } = useRestaurant();
+  const { orders, branches, tables, syncNow, resetRealtimeData } = useRestaurant();
   const [refreshTick, setRefreshTick] = useState(0);
 
   // Tính toán 100% chỉ số REALTIME thực tế từ các đơn hàng hiện có (không cộng số liệu giả lập cũ)
@@ -179,33 +179,6 @@ export const BaoCaoDoanhThu: React.FC<BaoCaoDoanhThuProps> = ({ onNavigateTab })
 
         {/* Các nút hành động góc phải */}
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-          <span
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '7px',
-              padding: '7px 14px',
-              borderRadius: '999px',
-              background: '#97A87A',
-              border: '1px solid #9ad7dc',
-              color: '#164e63',
-              fontSize: '0.76rem',
-              fontWeight: 700,
-            }}
-          >
-            <span
-              className="pulse-animation"
-              style={{
-                width: '7px',
-                height: '7px',
-                borderRadius: '50%',
-                background: '#0d9488',
-                display: 'inline-block',
-              }}
-            />
-            <span>Realtime tự động ({syncIntervalSeconds}s)</span>
-          </span>
-
           <button
             type="button"
             onClick={() => {

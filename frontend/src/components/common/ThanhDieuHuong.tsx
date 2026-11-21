@@ -30,7 +30,7 @@ export const ThanhDieuHuong: React.FC<ThanhDieuHuongProps> = ({ onOpenCallInbox 
     logout,
     openLogin,
   } = useAuth();
-  const { branches, staffCalls, tables, activeTableId, setActiveTableId, lastSyncedAt, syncIntervalSeconds, syncNow } = useRestaurant();
+  const { branches, staffCalls, tables, activeTableId, setActiveTableId } = useRestaurant();
   const [showBranchMenu, setShowBranchMenu] = useState(false);
   const [showTableMenu, setShowTableMenu] = useState(false);
   const [isHeaderHidden, setIsHeaderHidden] = useState(false);
@@ -280,39 +280,6 @@ export const ThanhDieuHuong: React.FC<ThanhDieuHuongProps> = ({ onOpenCallInbox 
               )}
             </div>
           )}
-
-          {/* Badge đồng bộ Realtime 8s cho toàn bộ các role */}
-          <button
-            type="button"
-            onClick={syncNow}
-            className="df-hide-sm"
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '6px',
-              padding: '5px 10px',
-              borderRadius: '999px',
-              background: '#97A87A',
-              border: '1px solid #A8BBA3',
-              color: '#ffffff',
-              fontSize: '0.72rem',
-              fontWeight: 700,
-              whiteSpace: 'nowrap',
-            }}
-            title={`Tự động đồng bộ Realtime mỗi ${syncIntervalSeconds} giây (Cập nhật gần nhất: ${new Date(lastSyncedAt).toLocaleTimeString('vi-VN')}). Bấm để đồng bộ ngay!`}
-          >
-            <span
-              className="pulse-animation"
-              style={{
-                width: '7px',
-                height: '7px',
-                borderRadius: '50%',
-                background: '#FCF9EA',
-                display: 'inline-block',
-              }}
-            />
-            <span>Realtime {syncIntervalSeconds}s</span>
-          </button>
 
           {/* Chuông gọi phục vụ */}
           {currentRole !== 'customer' && (

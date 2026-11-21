@@ -32,7 +32,6 @@ export const ManHinhBepKDS: React.FC = () => {
     toggleItemAvailability,
     addAuditLog,
     syncNow,
-    syncIntervalSeconds,
   } = useRestaurant();
   const { activeBranchId, currentUser, logout } = useAuth();
 
@@ -550,29 +549,8 @@ export const ManHinhBepKDS: React.FC = () => {
             </div>
           </div>
 
-          {/* Phải: Nút Realtime (8s) + Chuông + Xuất kho / Hao hụt + Hết món + Làm mới + Đăng xuất */}
+          {/* Phải: Chuông + Xuất kho / Hao hụt + Hết món + Làm mới + Đăng xuất */}
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-            <span
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '5px',
-                padding: '6px 12px',
-                borderRadius: '999px',
-                background: '#FCF9EA',
-                border: '1px solid #A8BBA3',
-                color: '#DB9558',
-                fontSize: '0.74rem',
-                fontWeight: 700,
-              }}
-            >
-              <span
-                className="pulse-animation"
-                style={{ width: '6px', height: '6px', borderRadius: '50%', background: '#DB9558' }}
-              />
-              <span>Đồng bộ ({syncIntervalSeconds}s)</span>
-            </span>
-
             <button
               type="button"
               onClick={() => {
