@@ -35,6 +35,8 @@
   "checkVerification": "I verified my email",
   "resendVerification": "Resend verification email",
   "verificationSent": "Verification email sent. Check your inbox.",
+  "registrationVerificationSent": "Account created. Check your inbox or spam folder to verify your email.",
+  "registrationVerificationFailed": "Account created. The verification email could not be sent. Tap Resend verification email to try again.",
   "unverified": "Your email is still unverified. Try again after opening the link.",
   "logout": "Sign out",
   "account": "Account",

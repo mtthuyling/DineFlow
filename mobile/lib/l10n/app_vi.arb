@@ -35,6 +35,8 @@
   "checkVerification": "Tôi đã xác minh",
   "resendVerification": "Gửi lại email xác minh",
   "verificationSent": "Đã gửi email xác minh. Hãy kiểm tra hộp thư.",
+  "registrationVerificationSent": "Đã tạo tài khoản. Kiểm tra hộp thư hoặc thư rác để xác minh email.",
+  "registrationVerificationFailed": "Đã tạo tài khoản. Chưa gửi được email xác minh. Hãy bấm Gửi lại email xác minh.",
   "unverified": "Email chưa được xác minh. Hãy thử lại sau khi mở liên kết.",
   "logout": "Đăng xuất",
   "account": "Tài khoản",

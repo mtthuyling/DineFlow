@@ -35,6 +35,40 @@ class _Credential extends Fake implements UserCredential {
   User get user => _Identity();
 }
 
+class _RegisteredGuest extends _Identity {
+  _RegisteredGuest({required this.deliveryFails});
+
+  final bool deliveryFails;
+  bool verified = false;
+  @override
+  bool get emailVerified => verified;
+  @override
+  Future<void> updateDisplayName(String? displayName) async {}
+  @override
+  Future<void> sendEmailVerification([ActionCodeSettings? settings]) async {
+    if (deliveryFails) {
+      throw FirebaseAuthException(code: 'network-request-failed');
+    }
+  }
+}
+
+class _RegistrationAuth extends Fake implements FirebaseAuth {
+  _RegistrationAuth(this.user);
+  final User user;
+
+  @override
+  Future<UserCredential> createUserWithEmailAndPassword({
+    required String email,
+    required String password,
+  }) async => _RegistrationCredential(user);
+}
+
+class _RegistrationCredential extends Fake implements UserCredential {
+  _RegistrationCredential(this.user);
+  @override
+  final User user;
+}
+
 class _SignInAuth extends Fake implements FirebaseAuth {
   _SignInAuth(this.identity);
 
@@ -57,6 +91,65 @@ void main() {
     dispatcher.localesTestValue = const [Locale('en')];
     addTearDown(dispatcher.clearLocalesTestValue);
   });
+
+  for (final fails in [false, true]) {
+    testWidgets(
+      'customer sees account creation outcome when email delivery fails: $fails',
+      (tester) async {
+        final user = _RegisteredGuest(deliveryFails: fails);
+        final auth = _RegistrationAuth(user);
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              identityProvider.overrideWith((ref) => Stream.value(user)),
+              authProvider.overrideWithValue(auth),
+              accountProvider.overrideWith((ref) async {
+                final current = ref.watch(identityProvider).asData?.value;
+                return current?.emailVerified == true
+                    ? Account(primaryRole: null, branchIds: [])
+                    : null;
+              }),
+              offlineProvider.overrideWith((ref) => Stream.value(false)),
+            ],
+            child: const DineFlowApp(),
+          ),
+        );
+        await tester.pumpAndSettle();
+        final container = ProviderScope.containerOf(
+          tester.element(find.byType(DineFlowApp)),
+        );
+        await container
+            .read(registrationProvider.notifier)
+            .submit(
+              auth,
+              email: 'guest@example.test',
+              password: 'fixture-password',
+              name: 'Guest',
+            );
+        await tester.pumpAndSettle();
+        expect(find.textContaining('Account created.'), findsOneWidget);
+        expect(
+          find.textContaining(fails ? 'could not be sent' : 'spam folder'),
+          findsOneWidget,
+        );
+        expect(find.text('I verified my email'), findsOneWidget);
+
+        user.verified = true;
+        container.invalidate(identityProvider);
+        await tester.pumpAndSettle();
+        expect(find.textContaining('Account created.'), findsNothing);
+        expect(
+          container
+              .read(routerProvider)
+              .routeInformationProvider
+              .value
+              .uri
+              .path,
+          '/menu',
+        );
+      },
+    );
+  }
 
   Widget app(
     AccountRole role,

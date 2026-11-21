@@ -24,7 +24,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       String? moveTo(String dest) => path == dest ? null : dest;
       if (path == '/menu' ||
           path == '/table' ||
-          (path == '/login' && ref.read(registrationProvider))) {
+          (path == '/login' && ref.read(registrationProvider).busy)) {
         return null;
       }
       final identity = ref.read(identityProvider);

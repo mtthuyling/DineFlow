@@ -49,6 +49,10 @@ class _SessionPageState extends ConsumerState<SessionPage> {
     final strings = AppLocalizations.of(context);
     final identity = ref.watch(identityProvider);
     final user = identity.asData?.value;
+    final registration = ref.watch(registrationProvider);
+    final delivery = user != null && registration.uid == user.uid
+        ? registration.delivery
+        : null;
     final auth = ref.watch(authProvider);
     final account = ref.watch(accountProvider);
     final offline = ref.watch(offlineProvider).asData?.value == true;
@@ -115,6 +119,16 @@ class _SessionPageState extends ConsumerState<SessionPage> {
                               (identity.isLoading || account.isLoading)))
                         LinearProgressIndicator(semanticsLabel: strings.loading)
                       else if (verifying) ...[
+                        if (delivery != null && _message == null)
+                          Semantics(
+                            liveRegion: true,
+                            child: Text(
+                              delivery == VerificationDelivery.sent
+                                  ? strings.registrationVerificationSent
+                                  : strings.registrationVerificationFailed,
+                              textAlign: TextAlign.center,
+                            ),
+                          ),
                         StatusView(
                           icon: Icons.mark_email_unread_outlined,
                           message: strings.verificationInstructions,
@@ -124,10 +138,13 @@ class _SessionPageState extends ConsumerState<SessionPage> {
                               ? null
                               : () => _run(() async {
                                   await user.reload();
-                                  return auth?.currentUser?.emailVerified ==
-                                          true
-                                      ? null
-                                      : strings.unverified;
+                                  if (!mounted) return null;
+                                  if (auth?.currentUser?.emailVerified !=
+                                      true) {
+                                    return strings.unverified;
+                                  }
+                                  ref.invalidate(identityProvider);
+                                  return null;
                                 }),
                           child: Text(strings.checkVerification),
                         ),

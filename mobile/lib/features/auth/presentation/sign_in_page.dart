@@ -92,6 +92,7 @@ class _SignInPageState extends ConsumerState<SignInPage> {
           await ref
               .read(registrationProvider.notifier)
               .submit(auth, email: email, password: password, name: name);
+          if (mounted && !widget.atTable) context.go('/session');
         case _FormMode.reset:
           try {
             await auth.sendPasswordResetEmail(email: email);

@@ -21,13 +21,21 @@ final identityProvider = StreamProvider<User?>((ref) {
   );
 });
 
-final registrationProvider = NotifierProvider<Registration, bool>(
+enum VerificationDelivery { sent, failed }
+
+typedef RegistrationStatus = ({
+  bool busy,
+  String? uid,
+  VerificationDelivery? delivery,
+});
+
+final registrationProvider = NotifierProvider<Registration, RegistrationStatus>(
   Registration.new,
 );
 
-class Registration extends Notifier<bool> {
+class Registration extends Notifier<RegistrationStatus> {
   @override
-  bool build() => false;
+  RegistrationStatus build() => (busy: false, uid: null, delivery: null);
 
   Future<void> submit(
     FirebaseAuth auth, {
@@ -35,18 +43,36 @@ class Registration extends Notifier<bool> {
     required String email,
     required String password,
   }) async {
-    if (state) return;
-    state = true;
+    if (state.busy) return;
+    state = (busy: true, uid: null, delivery: null);
+    User? created;
+    VerificationDelivery? delivery;
     try {
       final credential = await auth.createUserWithEmailAndPassword(
         email: email,
         password: password,
       );
-      final user = credential.user!;
-      await user.updateDisplayName(name);
-      await user.sendEmailVerification();
+      final user = created = credential.user!;
+      try {
+        await user.updateDisplayName(name);
+      } on FirebaseAuthException {
+        // A profile update can fail after Firebase has created the account.
+      }
+      try {
+        await user.sendEmailVerification();
+        delivery = VerificationDelivery.sent;
+      } on FirebaseAuthException {
+        delivery = VerificationDelivery.failed;
+      }
     } finally {
-      state = false;
+      if (ref.mounted) {
+        final uid = created?.uid;
+        if (uid != null &&
+            ref.read(identityProvider).asData?.value?.uid != uid) {
+          ref.invalidate(identityProvider);
+        }
+        state = (busy: false, uid: uid, delivery: delivery);
+      }
     }
   }
 }
