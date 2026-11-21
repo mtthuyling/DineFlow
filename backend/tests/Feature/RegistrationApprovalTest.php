@@ -40,11 +40,32 @@ class RegistrationApprovalTest extends TestCase
         $this->flushHeaders();
         $this->withToken('admin')->patchJson("/api/v1/admin/registrations/$id", ['decision' => 'approved'])->assertOk();
         $this->patchJson("/api/v1/admin/registrations/$id", ['decision' => 'approved'])->assertOk();
+        $this->assertDatabaseCount('access_audit_events', 1);
+        $this->assertDatabaseHas('access_audit_events', ['event' => 'staff.application_reviewed']);
         $this->flushHeaders();
         $this->withToken('new')->withHeader('X-DineFlow-Role', 'kitchen')->getJson('/api/v1/auth/me')
             ->assertOk()->assertJsonPath('data.role', 'kitchen')->assertJsonPath('data.active_role', 'kitchen')
             ->assertJsonPath('data.branch_ids', ['demo-q1']);
         $this->getJson('/api/v1/admin/registrations')->assertForbidden();
+    }
+
+    public function test_staff_lock_is_audited_once_without_credentials_or_contact_details(): void
+    {
+        $id = DB::table('users')->where('firebase_uid', 'approval-staff')->value('id');
+        $admin = DB::table('users')->where('firebase_uid', 'approval-admin')->value('id');
+        $url = '/api/v1/admin/staff/'.$id;
+        $this->withToken('staff')->patchJson($url, ['status' => 'locked'])->assertForbidden();
+        $this->withToken('admin')->patchJson($url, ['status' => 'locked'])->assertOk();
+        $this->patchJson($url, ['status' => 'locked'])->assertOk();
+        $this->assertDatabaseCount('access_audit_events', 1);
+        $this->assertDatabaseHas('access_audit_events', [
+            'actor_id' => $admin, 'subject_id' => $id, 'event' => 'staff.access_changed',
+        ]);
+        $audit = DB::table('access_audit_events')->value('changes');
+        $change = json_decode($audit, true, flags: JSON_THROW_ON_ERROR);
+        $this->assertSame('active', $change['before']['status']);
+        $this->assertSame('locked', $change['after']['status']);
+        $this->assertStringNotContainsString('example.test', $audit);
     }
 
     public function test_two_staff_devices_on_one_wifi_have_independent_polling_limits(): void

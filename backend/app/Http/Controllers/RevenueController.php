@@ -24,13 +24,14 @@ class RevenueController extends Controller
             ->selectRaw('COUNT(*) as orders_paid, COALESCE(SUM(total), 0) as cash_revenue')->first();
 
         $transactions = DB::table('payment_transactions as tx')->join('payments as p', 'p.id', '=', 'tx.payment_id')
-            ->where('p.branch_id', $branch)->where('tx.created_at', '>=', $from)->where('tx.created_at', '<', $until);
-        $bank = (int) (clone $transactions)->where('tx.kind', 'receipt')->where('p.method', 'bank')->sum('tx.amount');
-        $refunds = (int) (clone $transactions)->where('tx.kind', 'refund')->sum('tx.amount');
+            ->where('p.branch_id', $branch)->where('tx.created_at', '<', $until);
+        $periodTransactions = (clone $transactions)->where('tx.created_at', '>=', $from);
+        $bank = (int) (clone $periodTransactions)->where('tx.kind', 'receipt')->where('p.method', 'bank')->sum('tx.amount');
+        $refunds = (int) (clone $periodTransactions)->where('tx.kind', 'refund')->sum('tx.amount');
         $rangeOrders = DB::table('orders')->where('branch_id', $branch)->where('created_at', '>=', $from)->where('created_at', '<', $until);
         $best = DB::table('order_items as i')->joinSub((clone $rangeOrders)->where('status', '!=', 'cancelled')->select('id'), 'o', 'o.id', '=', 'i.order_id')
             ->groupBy('i.menu_item_id', 'i.name')->select('i.name')->selectRaw('SUM(i.quantity) as quantity')->orderByDesc('quantity')->limit(5)->get();
-        $trendFrom = $until->subDays(7)->max($from);
+        $trendFrom = $request->boolean('weekly_trend') ? $until->subDays(7) : $until->subDays(7)->max($from);
         $dayExpression = static fn (string $column) => DB::connection()->getDriverName() === 'sqlite'
             ? "DATE($column, '+7 hours')" : "DATE(DATE_ADD($column, INTERVAL 7 HOUR))";
         $dailyPaid = DB::table('orders')->where('branch_id', $branch)->where('status', 'paid')
@@ -47,7 +48,7 @@ class RevenueController extends Controller
         }
 
         return response()->json(['data' => [
-            'branch_id' => $branch,
+            'branch_id' => $branch, 'branch_status' => DB::table('branches')->where('id', $branch)->value('status'),
             'currency' => 'VND',
             'from' => $dates['from'],
             'to' => $dates['to'],

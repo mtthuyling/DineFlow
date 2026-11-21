@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Auth\AccessAudit;
 use App\Auth\EmployeeRoles;
 use App\Auth\RestaurantAccess;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -46,7 +47,8 @@ class AdminPersonnelController extends Controller
 
     public function store(Request $request, string $branch): JsonResponse
     {
-        RestaurantAccess::Personnel->authorize($request->attributes->get('dineflow_account'), $branch);
+        $actor = $request->attributes->get('dineflow_account');
+        RestaurantAccess::Personnel->authorize($actor, $branch);
         $fields = $request->validate([
             'firebase_uid' => ['required', 'string', 'max:128'],
             'role' => ['required', Rule::in(self::ROLES)],
@@ -62,11 +64,15 @@ class AdminPersonnelController extends Controller
         abort_if($identity->disabled || ! $identity->emailVerified || empty($identity->email) || mb_strlen($identity->email) > 254,
             422, 'An enabled Firebase account with a verified email is required.');
         try {
-            $account = DB::transaction(function () use ($fields, $identity, $branch): object {
+            $account = DB::transaction(function () use ($fields, $identity, $branch, $actor): object {
                 $id = DB::table('users')->insertGetId($fields + [
                     'email' => $identity->email, 'status' => 'active', 'created_at' => now(), 'updated_at' => now(),
                 ]);
                 DB::table('user_branches')->insert(['user_id' => $id, 'branch_id' => $branch]);
+
+                AccessAudit::record($actor['id'], $id, 'staff.created', [
+                    'role' => $fields['role'], 'branch_id' => $branch,
+                ]);
 
                 return $this->profile($id);
             }, 5);
@@ -79,7 +85,8 @@ class AdminPersonnelController extends Controller
 
     public function update(Request $request, string $user): JsonResponse
     {
-        RestaurantAccess::Personnel->authorizeAccount($request->attributes->get('dineflow_account'));
+        $actor = $request->attributes->get('dineflow_account');
+        RestaurantAccess::Personnel->authorizeAccount($actor);
         $fields = $request->validate([
             'name' => ['sometimes', 'required', 'string', 'max:150'],
             'role' => ['sometimes', Rule::in(self::ROLES)],
@@ -88,13 +95,14 @@ class AdminPersonnelController extends Controller
             'branch_ids.*' => ['required', 'string', 'max:50', 'distinct:strict', Rule::exists('branches', 'id')],
         ]);
 
-        return $this->data(DB::transaction(function () use ($user, $fields): object {
+        return $this->data(DB::transaction(function () use ($user, $fields, $actor): object {
             $account = DB::table('users')->where('id', $user);
             $profile = (clone $account)->lockForUpdate()->first();
             abort_if($profile === null, 404);
             $grants = EmployeeRoles::forUser($profile);
             abort_if(! array_intersect($grants, self::ROLES) || in_array('admin', $grants, true), 404);
             $primary = EmployeeRoles::canonical($profile->role) ?? $grants[0];
+            $before = ['role' => $primary, 'status' => $profile->status, 'branches' => EmployeeRoles::scopes($profile)];
             if (isset($fields['branch_ids']) || isset($fields['role'])) {
                 EmployeeRoles::scopeLegacyGrants($profile);
                 $target = $fields['role'] ?? $primary;
@@ -118,6 +126,16 @@ class AdminPersonnelController extends Controller
                 unset($fields['branch_ids']);
             }
             $account->update($fields + ['updated_at' => now()]);
+
+            $updated = (clone $account)->first();
+            $after = [
+                'role' => EmployeeRoles::canonical($updated->role) ?? (EmployeeRoles::forUser($updated)[0] ?? null),
+                'status' => $updated->status,
+                'branches' => EmployeeRoles::scopes($updated),
+            ];
+            if ($before != $after) {
+                AccessAudit::record($actor['id'], $profile->id, 'staff.access_changed', ['before' => $before, 'after' => $after]);
+            }
 
             return $this->profile($user);
         }, 5));

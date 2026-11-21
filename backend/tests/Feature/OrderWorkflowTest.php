@@ -152,6 +152,9 @@ class OrderWorkflowTest extends TestCase
         $this->withToken('test-admin')->getJson(self::ROOT.'/admin/branches/demo-q1/reports/revenue?from=2026-11-14&to=2026-11-14')
             ->assertOk()->assertJsonPath('data.orders_paid', 1)->assertJsonPath('data.cash_revenue', 155000)
             ->assertJsonPath('data.daily_net.0.date', '2026-11-14')->assertJsonPath('data.daily_net.0.net', 155000);
+        $this->getJson(self::ROOT.'/admin/branches/demo-q1/reports/revenue?from=2026-11-14&to=2026-11-14&weekly_trend=1')
+            ->assertOk()->assertJsonPath('data.branch_status', 'open')->assertJsonCount(7, 'data.daily_net')
+            ->assertJsonPath('data.daily_net.6.net', 155000);
         $this->getJson(self::ROOT.'/admin/branches/other/reports/revenue?from=2026-11-14&to=2026-11-14')
             ->assertOk()->assertJsonPath('data.cash_revenue', 0);
     }

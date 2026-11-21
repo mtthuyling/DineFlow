@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Auth\AccessAudit;
 use App\Auth\EmployeeRoles;
 use App\Auth\RestaurantAccess;
 use Illuminate\Http\JsonResponse;
@@ -102,6 +103,11 @@ class RegistrationController extends Controller
             }
             DB::table('workspace_applications')->where('id', $application)->update([
                 'status' => $decision, 'reviewed_by' => $actor['id'], 'reviewed_at' => now(), 'updated_at' => now(),
+            ]);
+
+            AccessAudit::record($actor['id'], $user->id, 'staff.application_reviewed', [
+                'application_id' => $row->id, 'decision' => $decision,
+                'role' => $row->requested_role, 'branch_id' => $row->branch_id,
             ]);
 
             return DB::table('workspace_applications')->find($application);
