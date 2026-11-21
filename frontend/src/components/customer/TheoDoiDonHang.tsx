@@ -414,40 +414,64 @@ export const TheoDoiDonHang: React.FC<TheoDoiDonHangProps> = ({
         </div>
       </div>
 
-      {/* Hành động nhanh */}
+      {/* Hành động nhanh (tối ưu gọn gàng không tràn viền trên màn hình điện thoại) */}
       <div
         style={{
-          display: 'grid',
-          gridTemplateColumns: order.paymentStatus === 'paid' ? '1fr 1fr' : '1fr 1.3fr',
-          gap: '12px',
+          display: 'flex',
+          flexWrap: 'wrap',
+          gap: '10px',
           marginTop: '10px',
         }}
       >
         <button
           onClick={onCallStaff}
-          className="btn btn-secondary btn-lg"
-          style={{ borderRadius: 'var(--radius-lg)' }}
+          className="btn btn-secondary"
+          style={{
+            flex: '1 1 140px',
+            minWidth: 0,
+            padding: '12px 14px',
+            fontSize: '0.88rem',
+            borderRadius: 'var(--radius-lg)',
+            whiteSpace: 'normal',
+            lineHeight: 1.25,
+          }}
         >
-          <Bell size={18} color="var(--primary)" />
+          <Bell size={16} color="var(--primary)" style={{ flexShrink: 0 }} />
           <span>Gọi nhân viên</span>
         </button>
 
         {order.paymentStatus === 'paid' ? (
           <button
             onClick={onOpenReview}
-            className="btn btn-primary btn-lg"
-            style={{ borderRadius: 'var(--radius-lg)' }}
+            className="btn btn-primary"
+            style={{
+              flex: '1.3 1 170px',
+              minWidth: 0,
+              padding: '12px 14px',
+              fontSize: '0.88rem',
+              borderRadius: 'var(--radius-lg)',
+              whiteSpace: 'normal',
+              lineHeight: 1.25,
+            }}
           >
-            <Star size={18} />
+            <Star size={16} style={{ flexShrink: 0 }} />
             <span>Đánh giá món ăn</span>
           </button>
         ) : (
           <button
             onClick={onOpenPayment}
-            className="btn btn-primary btn-lg"
-            style={{ borderRadius: 'var(--radius-lg)' }}
+            className="btn btn-primary"
+            style={{
+              flex: '1.4 1 180px',
+              minWidth: 0,
+              padding: '12px 14px',
+              fontSize: '0.88rem',
+              borderRadius: 'var(--radius-lg)',
+              whiteSpace: 'normal',
+              lineHeight: 1.25,
+            }}
           >
-            <Receipt size={18} />
+            <Receipt size={16} style={{ flexShrink: 0 }} />
             <span>Thanh toán ({formatVND(order.total)})</span>
           </button>
         )}

@@ -3,7 +3,6 @@ import { Order, PaymentMethod } from '../../types';
 import { formatVND, formatSTT } from '../../utils/dinhDang';
 import { X, QrCode, Banknote, CreditCard, CheckCircle } from 'lucide-react';
 import { useRestaurant } from '../../context/RestaurantContext';
-import confetti from 'canvas-confetti';
 
 const BANK_BIN = 'BIDV';
 const BANK_ACCOUNT_NO = '7610601622';
@@ -37,17 +36,10 @@ export const ThanhToanDonHangModal: React.FC<ThanhToanDonHangModalProps> = ({
   const handleConfirmPayment = () => {
     setIsProcessing(true);
     setTimeout(() => {
-      // Gọi payOrder kèm tableId để tự động cập nhật bàn sang trạng thái Trống (Available)
+      // Gọi payOrder kèm tableId để tự động cập nhật bàn sang trạng thái Trống (Available) realtime
       payOrder(order.id, method, order.tableId);
       setIsProcessing(false);
       setIsCompleted(true);
-
-      // Bắn pháo hoa rực rỡ ăn mừng
-      confetti({
-        particleCount: 100,
-        spread: 70,
-        origin: { y: 0.6 },
-      });
 
       if (onPaymentSuccess) {
         onPaymentSuccess();
@@ -56,7 +48,7 @@ export const ThanhToanDonHangModal: React.FC<ThanhToanDonHangModalProps> = ({
       setTimeout(() => {
         setIsCompleted(false);
         onClose();
-      }, 2600);
+      }, 2200);
     }, 1000);
   };
 
@@ -307,8 +299,21 @@ export const ThanhToanDonHangModal: React.FC<ThanhToanDonHangModalProps> = ({
         )}
 
         {!isCompleted && (
-          <div className="modal-footer">
-            <button type="button" onClick={onClose} className="btn btn-secondary">
+          <div
+            className="modal-footer"
+            style={{
+              display: 'flex',
+              flexWrap: 'wrap',
+              gap: '8px',
+              padding: '14px 16px',
+            }}
+          >
+            <button
+              type="button"
+              onClick={onClose}
+              className="btn btn-secondary"
+              style={{ flex: '1 1 90px', padding: '10px 14px', fontSize: '0.86rem' }}
+            >
               Đóng
             </button>
             <button
@@ -316,7 +321,14 @@ export const ThanhToanDonHangModal: React.FC<ThanhToanDonHangModalProps> = ({
               onClick={handleConfirmPayment}
               disabled={isProcessing}
               className="btn btn-primary"
-              style={{ padding: '10px 24px' }}
+              style={{
+                flex: '2 1 180px',
+                padding: '10px 14px',
+                fontSize: '0.86rem',
+                whiteSpace: 'normal',
+                textAlign: 'center',
+                lineHeight: 1.25,
+              }}
             >
               {isProcessing ? 'Đang xử lý...' : 'Xác nhận Đã Thanh Toán'}
             </button>
