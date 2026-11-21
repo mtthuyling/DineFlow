@@ -8,6 +8,8 @@ export const initialBranches: Branch[] = [
     phone: '028 3822 9999',
     openHours: '07:00 - 23:00',
     status: 'open',
+    latitude: 10.7743,
+    longitude: 106.7037,
   },
   {
     id: 'b-q3',
@@ -16,6 +18,8 @@ export const initialBranches: Branch[] = [
     phone: '028 3930 8888',
     openHours: '08:00 - 22:30',
     status: 'open',
+    latitude: 10.7852,
+    longitude: 106.6869,
   },
   {
     id: 'b-bt',
@@ -24,6 +28,8 @@ export const initialBranches: Branch[] = [
     phone: '028 3512 7777',
     openHours: '08:00 - 22:00',
     status: 'open',
+    latitude: 10.8012,
+    longitude: 106.7116,
   },
 ];
 

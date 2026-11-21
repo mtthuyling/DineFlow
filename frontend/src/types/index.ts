@@ -28,6 +28,8 @@ export interface Branch {
   phone: string;
   openHours: string;
   status: 'open' | 'closed' | 'maintenance';
+  latitude?: number;
+  longitude?: number;
 }
 
 export type TableStatus =

@@ -11,6 +11,7 @@ import { ThanhToanDonHangModal } from './ThanhToanDonHangModal';
 import { DanhGiaDichVuModal } from './DanhGiaDichVuModal';
 import { HoiVienModal } from './HoiVienModal';
 import { TroLyAmThucAI } from './TroLyAmThucAI';
+import { GoiYChiNhanhGanNhatModal } from './GoiYChiNhanhGanNhatModal';
 import { ChinhSuaAnhMonModal } from '../common/ChinhSuaAnhMonModal';
 import { MenuItem, OrderItem } from '../../types';
 import { formatVND, formatSTT } from '../../utils/dinhDang';
@@ -22,6 +23,8 @@ import {
   Award,
   ChevronRight,
   Search,
+  Navigation,
+  X,
 } from 'lucide-react';
 
 export const GiaoDienKhachHang: React.FC = () => {
@@ -36,7 +39,7 @@ export const GiaoDienKhachHang: React.FC = () => {
     updateMenuItem,
   } = useRestaurant();
 
-  const { activeBranchId, currentMember, currentUser } = useAuth();
+  const { activeBranchId, setActiveBranchId, currentMember, currentUser } = useAuth();
   const canEditDishImage = currentUser?.role === 'admin' || currentUser?.role === 'manager';
 
   // State cục bộ
@@ -51,7 +54,38 @@ export const GiaoDienKhachHang: React.FC = () => {
   const [isPaymentOpen, setIsPaymentOpen] = useState(false);
   const [isReviewOpen, setIsReviewOpen] = useState(false);
   const [isMemberAuthOpen, setIsMemberAuthOpen] = useState(false);
+  const [isLocationModalOpen, setIsLocationModalOpen] = useState(false);
+  const [autoRequestLocation, setAutoRequestLocation] = useState(false);
+  const [showLocationPrompt, setShowLocationPrompt] = useState(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      // Nếu khách quét QR trực tiếp tại bàn (đã có ?branch=...) thì không hiện banner gợi ý tự động
+      if (params.get('branch')) return false;
+      return sessionStorage.getItem('df_dismiss_location_prompt') !== '1';
+    } catch {
+      return true;
+    }
+  });
   const [viewMode, setViewMode] = useState<'menu' | 'tracking'>('menu');
+
+  const handleOpenNearestBranch = (autoRequest = true) => {
+    setAutoRequestLocation(autoRequest);
+    setIsLocationModalOpen(true);
+  };
+
+  const handleDismissLocationPrompt = () => {
+    setShowLocationPrompt(false);
+    try {
+      sessionStorage.setItem('df_dismiss_location_prompt', '1');
+    } catch {
+      // ignore storage errors
+    }
+  };
+
+  const handleSelectSuggestedBranch = (branchId: string) => {
+    setActiveBranchId(branchId);
+    handleDismissLocationPrompt();
+  };
 
   // Lấy bàn hiện tại
   const currentTable = tables.find(t => t.id === activeTableId) || tables[0];
@@ -177,7 +211,17 @@ export const GiaoDienKhachHang: React.FC = () => {
             </div>
 
             {/* Quick Actions Header */}
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+              <button
+                onClick={() => handleOpenNearestBranch(true)}
+                className="btn btn-secondary btn-sm"
+                style={{ borderRadius: 'var(--radius-full)', color: 'var(--primary)', borderColor: 'rgba(219, 149, 88, 0.4)' }}
+                title="Cấp quyền vị trí để tìm chi nhánh DineFlow gần bạn nhất"
+              >
+                <Navigation size={15} />
+                <span>Gần nhất</span>
+              </button>
+
               <button
                 onClick={() => setIsCallStaffOpen(true)}
                 className="btn btn-secondary btn-sm"
@@ -209,6 +253,70 @@ export const GiaoDienKhachHang: React.FC = () => {
               )}
             </div>
           </div>
+
+          {/* Banner mời cấp quyền vị trí để gợi ý chi nhánh gần nhất */}
+          {viewMode === 'menu' && showLocationPrompt && (
+            <div
+              style={{
+                marginTop: '12px',
+                padding: '10px 14px',
+                borderRadius: '14px',
+                background: 'linear-gradient(135deg, rgba(219,149,88,0.12), rgba(151,168,122,0.12))',
+                border: '1px solid rgba(219,149,88,0.32)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: '10px',
+                flexWrap: 'wrap',
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0, flex: '1 1 220px' }}>
+                <div
+                  style={{
+                    width: '32px',
+                    height: '32px',
+                    borderRadius: '10px',
+                    background: 'rgba(219,149,88,0.18)',
+                    color: 'var(--primary)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    flexShrink: 0,
+                  }}
+                >
+                  <Navigation size={16} />
+                </div>
+                <div style={{ fontSize: '0.82rem', lineHeight: 1.4, color: 'var(--text-primary)' }}>
+                  <strong>Gợi ý chi nhánh gần bạn nhất:</strong> Bật định vị để DineFlow tự động tìm nhà hàng gần vị trí của bạn.
+                </div>
+              </div>
+
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    handleDismissLocationPrompt();
+                    handleOpenNearestBranch(true);
+                  }}
+                  className="btn btn-primary btn-sm"
+                  style={{ borderRadius: 'var(--radius-full)', fontSize: '0.78rem' }}
+                >
+                  <MapPin size={14} />
+                  <span>Bật vị trí &amp; Tìm</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleDismissLocationPrompt}
+                  className="btn btn-ghost btn-icon btn-sm"
+                  style={{ width: '30px', height: '30px' }}
+                  aria-label="Ẩn gợi ý vị trí"
+                  title="Để sau"
+                >
+                  <X size={15} />
+                </button>
+              </div>
+            </div>
+          )}
         </div>
       </div>
 
@@ -444,6 +552,15 @@ export const GiaoDienKhachHang: React.FC = () => {
       <HoiVienModal
         isOpen={isMemberAuthOpen}
         onClose={() => setIsMemberAuthOpen(false)}
+      />
+
+      <GoiYChiNhanhGanNhatModal
+        isOpen={isLocationModalOpen}
+        onClose={() => setIsLocationModalOpen(false)}
+        branches={branches}
+        activeBranchId={activeBranchId}
+        onSelectBranch={handleSelectSuggestedBranch}
+        autoRequestOnOpen={autoRequestLocation}
       />
 
       {canEditDishImage && (
