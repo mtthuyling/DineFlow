@@ -31,6 +31,7 @@ import { soundEffects } from '../utils/hieuUngAmThanh';
 import {
   deleteMenuItemCloud,
   isCloudSyncAvailable,
+  isFirebaseSignedIn,
   saveMenuItemCloud,
   saveStateDocCloud,
   subscribeMenuItemsCloud,
@@ -49,7 +50,7 @@ interface RestaurantContextType {
   vouchers: Voucher[];
   reviews: Review[];
   auditLogs: AuditLog[];
-  
+
   // Quản lý Bàn
   activeTableId: string;
   setActiveTableId: (id: string) => void;
@@ -436,42 +437,42 @@ export const RestaurantProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   // Đẩy thay đổi của các state nhẹ lên Firestore khi người dùng thao tác cục bộ
   useEffect(() => {
     if (!cloudReadyRef.current || isRemoteSyncRef.current || !isCloudSyncAvailable() || !isAdminOrManagerUser) return;
-    saveStateDocCloud('branches', branches, tabClientId).catch(() => {});
+    saveStateDocCloud('branches', branches, tabClientId).catch(() => { });
   }, [branches, tabClientId, isAdminOrManagerUser]);
 
   useEffect(() => {
     if (!cloudReadyRef.current || isRemoteSyncRef.current || !isCloudSyncAvailable() || !isAdminOrManagerUser) return;
-    saveStateDocCloud('categories', categories, tabClientId).catch(() => {});
+    saveStateDocCloud('categories', categories, tabClientId).catch(() => { });
   }, [categories, tabClientId, isAdminOrManagerUser]);
 
   useEffect(() => {
     if (!cloudReadyRef.current || isRemoteSyncRef.current || !isCloudSyncAvailable() || !isAdminOrManagerUser) return;
-    saveStateDocCloud('vouchers', vouchers, tabClientId).catch(() => {});
+    saveStateDocCloud('vouchers', vouchers, tabClientId).catch(() => { });
   }, [vouchers, tabClientId, isAdminOrManagerUser]);
 
   useEffect(() => {
     if (!cloudReadyRef.current || isRemoteSyncRef.current || !isCloudSyncAvailable()) return;
-    saveStateDocCloud('tables', tables, tabClientId).catch(() => {});
+    saveStateDocCloud('tables', tables, tabClientId).catch(() => { });
   }, [tables, tabClientId]);
 
   useEffect(() => {
     if (!cloudReadyRef.current || isRemoteSyncRef.current || !isCloudSyncAvailable()) return;
-    saveStateDocCloud('orders', orders, tabClientId).catch(() => {});
+    saveStateDocCloud('orders', orders, tabClientId).catch(() => { });
   }, [orders, tabClientId]);
 
   useEffect(() => {
     if (!cloudReadyRef.current || isRemoteSyncRef.current || !isCloudSyncAvailable()) return;
-    saveStateDocCloud('staffCalls', staffCalls, tabClientId).catch(() => {});
+    saveStateDocCloud('staffCalls', staffCalls, tabClientId).catch(() => { });
   }, [staffCalls, tabClientId]);
 
   useEffect(() => {
     if (!cloudReadyRef.current || isRemoteSyncRef.current || !isCloudSyncAvailable()) return;
-    saveStateDocCloud('reviews', reviews, tabClientId).catch(() => {});
+    saveStateDocCloud('reviews', reviews, tabClientId).catch(() => { });
   }, [reviews, tabClientId]);
 
   useEffect(() => {
     if (!cloudReadyRef.current || isRemoteSyncRef.current || !isCloudSyncAvailable() || !isRestaurantStaffUser) return;
-    saveStateDocCloud('auditLogs', auditLogs, tabClientId).catch(() => {});
+    saveStateDocCloud('auditLogs', auditLogs, tabClientId).catch(() => { });
   }, [auditLogs, tabClientId, isRestaurantStaffUser]);
 
   // Nút đẩy toàn bộ thực đơn, danh mục, chi nhánh, voucher từ máy hiện tại (VD: localhost) lên Cloud Firestore
@@ -481,6 +482,12 @@ export const RestaurantProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     }
     if (!isAdminOrManagerUser) {
       return { ok: false, message: 'Vui lòng đăng nhập tài khoản Admin hoặc Quản lý để đồng bộ lên Cloud.' };
+    }
+    if (!isFirebaseSignedIn()) {
+      return {
+        ok: false,
+        message: 'Bạn đang đăng nhập bằng tài khoản demo cục bộ (chưa xác thực Firebase Auth). Hãy đăng xuất rồi đăng nhập lại bằng tài khoản Admin đã tạo trên Firebase Authentication!',
+      };
     }
     try {
       await syncAllMenuItemsCloud(menuItemsRef.current);
@@ -497,12 +504,13 @@ export const RestaurantProvider: React.FC<{ children: React.ReactNode }> = ({ ch
         message: `Đã đồng bộ thành công ${menuItemsRef.current.length} món ăn lên Cloud.`,
       };
     } catch (err) {
+      console.error('Firestore pushAllDataToCloud error:', err);
       const code = typeof err === 'object' && err !== null && 'code' in err ? String((err as { code?: unknown }).code) : '';
       if (code.includes('permission-denied')) {
         setCloudSyncStatus('permission_denied');
         return {
           ok: false,
-          message: 'Firestore đang chặn quyền ghi (permission-denied). Hãy cập nhật firestore.rules trên Firebase Console.',
+          message: 'Firestore từ chối quyền ghi (permission-denied). Hãy kiểm tra lại: (1) Đã bấm Publish firestore.rules ở tab Firestore → Rules chưa; (2) Tài khoản đang đăng nhập đã có document users/{UID} với role: "admin" và status: "active" chưa.',
         };
       }
       return { ok: false, message: 'Không thể kết nối Firebase Firestore. Vui lòng thử lại.' };
@@ -786,7 +794,7 @@ export const RestaurantProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       id: `item-${Date.now()}`,
     };
     setMenuItems(prev => [newItem, ...prev]);
-    saveMenuItemCloud(newItem).catch(() => {});
+    saveMenuItemCloud(newItem).catch(() => { });
     addAuditLog('Thêm món mới', `Thêm món "${newItem.name}" - ${newItem.price}₫`);
     broadcastSync();
   };
@@ -797,7 +805,7 @@ export const RestaurantProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     const updatedItem = target ? { ...target, ...data } : null;
     setMenuItems(prev => prev.map(m => (m.id === id ? { ...m, ...data } : m)));
     if (updatedItem) {
-      saveMenuItemCloud(updatedItem).catch(() => {});
+      saveMenuItemCloud(updatedItem).catch(() => { });
     }
     addAuditLog('Cập nhật món', `Chỉnh sửa món "${target?.name || id}"`);
     broadcastSync(`📸 Đã cập nhật thông tin/hình ảnh món "${target?.name || id}"`);
@@ -807,7 +815,7 @@ export const RestaurantProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     if (!canManageMenu) return;
     const m = menuItems.find(i => i.id === id);
     setMenuItems(prev => prev.filter(i => i.id !== id));
-    deleteMenuItemCloud(id).catch(() => {});
+    deleteMenuItemCloud(id).catch(() => { });
     if (m) addAuditLog('Xóa món', `Đã xóa món "${m.name}" khỏi thực đơn`);
     broadcastSync();
   };
@@ -826,7 +834,7 @@ export const RestaurantProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       })
     );
     if (target) {
-      updateMenuItemAvailabilityCloud(id, nextAvailable).catch(() => {});
+      updateMenuItemAvailabilityCloud(id, nextAvailable).catch(() => { });
     }
     broadcastSync();
   };
@@ -936,8 +944,8 @@ export const RestaurantProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       const mergedTotal = Math.max(0, mergedSubtotal - mergedDiscount);
       const nextStatus: OrderStatus =
         existingActiveOrder.status === 'item_completed' ||
-        existingActiveOrder.status === 'serving' ||
-        existingActiveOrder.status === 'served'
+          existingActiveOrder.status === 'serving' ||
+          existingActiveOrder.status === 'served'
           ? 'preparing'
           : existingActiveOrder.status;
 
@@ -1037,8 +1045,8 @@ export const RestaurantProvider: React.FC<{ children: React.ReactNode }> = ({ ch
             status === 'served'
               ? ord.items.map(i => ({ ...i, status: 'served' as OrderItemStatus }))
               : status === 'item_completed'
-              ? ord.items.map(i => (i.status === 'served' ? i : { ...i, status: 'ready' as OrderItemStatus, readyAt: Date.now() }))
-              : ord.items;
+                ? ord.items.map(i => (i.status === 'served' ? i : { ...i, status: 'ready' as OrderItemStatus, readyAt: Date.now() }))
+                : ord.items;
           return {
             ...ord,
             items: updatedItems,

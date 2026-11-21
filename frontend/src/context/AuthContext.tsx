@@ -263,9 +263,56 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const login = async (email: string, password: string, role: LoginRole) => {
     const cleanEmail = email.trim().toLowerCase();
-    // 1. Kiểm tra tài khoản giả lập (Demo Staff / Member) trước để hỗ trợ phân quyền ngay cả khi chưa tạo trên Firebase
     const staffAccounts = getStoredStaffAccounts();
     const matchedDemoStaff = staffAccounts.find(u => u.email.toLowerCase() === cleanEmail);
+    const matchedDemoMember = initialCustomers.find(c => c.email.toLowerCase() === cleanEmail);
+
+    // Ưu tiên đăng nhập Firebase Auth thật trước để có phiên `request.auth` ghi được vào Cloud Firestore
+    if (firebaseAuth) {
+      signingIn.current = true;
+      generation.current++;
+      setAuthError('');
+      setCurrentUser(null);
+      setCurrentRole('customer');
+      try {
+        const credential = await signInWithEmailAndPassword(firebaseAuth, email.trim(), password);
+        const user = await readUser(credential.user);
+        if (!matchesLoginRole(user.role, role)) {
+          throw new Error('Tài khoản không thuộc vai trò đã chọn. Hãy chọn đúng vai trò hoặc liên hệ quản trị viên.');
+        }
+        sessionStorage.removeItem('dineflow_demo_user');
+        sessionStorage.removeItem('dineflow_demo_member');
+        setCurrentUser(user);
+        setCurrentRole(user.role);
+        if (user.branchId) updateBranchId(user.branchId);
+        sessionStorage.removeItem('dineflow_guest');
+        navigate(false);
+        return;
+      } catch (error) {
+        await signOut(firebaseAuth).catch(() => undefined);
+        // Nếu tài khoản chưa tạo trên Firebase Auth nhưng khớp tài khoản demo cục bộ thì fallback sang demo
+        if (matchedDemoStaff && (password === DEMO_DEFAULT_PASSWORD || password === 'dineflow123')) {
+          if (matchedDemoStaff.status === 'locked') {
+            throw new Error(`Tài khoản "${matchedDemoStaff.name}" đã bị khóa quyền truy cập.`);
+          }
+          if (!matchesLoginRole(matchedDemoStaff.role, role)) {
+            throw new Error('Tài khoản không thuộc vai trò đã chọn. Hãy chọn đúng vai trò hoặc liên hệ quản trị viên.');
+          }
+          loginDemoUser(matchedDemoStaff.id);
+          return;
+        }
+        if (matchedDemoMember && role === 'customer' && (password === DEMO_DEFAULT_PASSWORD || password === 'dineflow123')) {
+          loginDemoMember(matchedDemoMember.id);
+          return;
+        }
+        throw new Error(authErrorMessage(error));
+      } finally {
+        signingIn.current = false;
+        setLoading(false);
+      }
+    }
+
+    // Fallback khi chưa cấu hình Firebase
     if (matchedDemoStaff && (password === DEMO_DEFAULT_PASSWORD || password === 'dineflow123')) {
       if (matchedDemoStaff.status === 'locked') {
         throw new Error(`Tài khoản "${matchedDemoStaff.name}" đã bị khóa quyền truy cập.`);
@@ -277,36 +324,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       return;
     }
 
-    const matchedDemoMember = initialCustomers.find(c => c.email.toLowerCase() === cleanEmail);
     if (matchedDemoMember && role === 'customer' && (password === DEMO_DEFAULT_PASSWORD || password === 'dineflow123')) {
       loginDemoMember(matchedDemoMember.id);
       return;
     }
 
-    if (!firebaseAuth) throw new Error('Dịch vụ đăng nhập Firebase chưa được thiết lập. Hãy chọn tài khoản giả lập bên dưới để trải nghiệm phân quyền.');
-    signingIn.current = true;
-    generation.current++;
-    setAuthError('');
-    setCurrentUser(null);
-    setCurrentRole('customer');
-    try {
-      const credential = await signInWithEmailAndPassword(firebaseAuth, email.trim(), password);
-      const user = await readUser(credential.user);
-      if (!matchesLoginRole(user.role, role)) {
-        throw new Error('Tài khoản không thuộc vai trò đã chọn. Hãy chọn đúng vai trò hoặc liên hệ quản trị viên.');
-      }
-      setCurrentUser(user);
-      setCurrentRole(user.role);
-      if (user.branchId) updateBranchId(user.branchId);
-      sessionStorage.removeItem('dineflow_guest');
-      navigate(false);
-    } catch (error) {
-      await signOut(firebaseAuth).catch(() => undefined);
-      throw new Error(authErrorMessage(error));
-    } finally {
-      signingIn.current = false;
-      setLoading(false);
-    }
+    throw new Error('Dịch vụ đăng nhập Firebase chưa được thiết lập.');
   };
 
   // Tự đăng ký chỉ dành cho khách hàng/thành viên.

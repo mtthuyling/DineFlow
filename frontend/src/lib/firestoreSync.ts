@@ -9,8 +9,46 @@ import {
   writeBatch,
   type Unsubscribe,
 } from 'firebase/firestore';
-import { firebaseDb, isFirebaseConfigured } from './firebase';
+import { firebaseAuth, firebaseDb, isFirebaseConfigured } from './firebase';
 import type { MenuItem } from '../types';
+
+export function isFirebaseSignedIn(): boolean {
+  return Boolean(firebaseAuth?.currentUser);
+}
+
+/**
+ * Chuẩn hóa đối tượng MenuItem đúng schema được phép trong firestore.rules
+ * (loại bỏ các trường lạ từ localStorage cũ và đảm bảo đúng kiểu dữ liệu).
+ */
+export function sanitizeMenuItemForCloud(item: MenuItem, now = Date.now()): Record<string, unknown> {
+  const payload: Record<string, unknown> = {
+    id: String(item.id || `item-${now}`).slice(0, 128),
+    categoryId: String(item.categoryId || 'cat-main').slice(0, 128),
+    name: String(item.name || 'Món ăn').slice(0, 200),
+    price: Math.max(0, Math.min(100000000, Number(item.price) || 0)),
+    isAvailable: Boolean(item.isAvailable),
+    updatedAt: now,
+  };
+
+  if (typeof item.description === 'string') payload.description = item.description.slice(0, 2000);
+  if (typeof item.image === 'string') payload.image = item.image.slice(0, 500000);
+  if (Array.isArray(item.ingredients)) payload.ingredients = item.ingredients.slice(0, 100);
+  if (Array.isArray(item.sizes)) payload.sizes = item.sizes.slice(0, 30);
+  if (Array.isArray(item.toppings)) payload.toppings = item.toppings.slice(0, 50);
+  if (typeof item.isBestSeller === 'boolean') payload.isBestSeller = item.isBestSeller;
+  if (typeof item.isNew === 'boolean') payload.isNew = item.isNew;
+  if (typeof item.discountPercent === 'number' && !Number.isNaN(item.discountPercent)) {
+    payload.discountPercent = Math.max(0, Math.min(100, item.discountPercent));
+  }
+  if (Array.isArray(item.allergens)) payload.allergens = item.allergens.slice(0, 50);
+  if (typeof item.allergyNote === 'string' && item.allergyNote.trim() !== '') {
+    payload.allergyNote = item.allergyNote.slice(0, 500);
+  }
+  if (typeof item.isCombo === 'boolean') payload.isCombo = item.isCombo;
+  if (Array.isArray(item.comboItems)) payload.comboItems = item.comboItems.slice(0, 50);
+
+  return stripUndefined(payload);
+}
 
 export type RestaurantStateKey =
   | 'branches'
@@ -75,8 +113,9 @@ export function subscribeMenuItemsCloud(
 
 export async function saveMenuItemCloud(item: MenuItem): Promise<void> {
   if (!firebaseDb) return;
-  const docRef = doc(firebaseDb, 'menuItems', item.id);
-  await setDoc(docRef, stripUndefined({ ...item, updatedAt: Date.now() }));
+  const clean = sanitizeMenuItemForCloud(item);
+  const docRef = doc(firebaseDb, 'menuItems', String(clean.id));
+  await setDoc(docRef, clean);
 }
 
 export async function updateMenuItemAvailabilityCloud(
@@ -102,8 +141,9 @@ export async function syncAllMenuItemsCloud(items: MenuItem[]): Promise<void> {
   const batch = writeBatch(firebaseDb);
   const now = Date.now();
   for (const item of items) {
-    const docRef = doc(firebaseDb, 'menuItems', item.id);
-    batch.set(docRef, stripUndefined({ ...item, updatedAt: now }));
+    const clean = sanitizeMenuItemForCloud(item, now);
+    const docRef = doc(firebaseDb, 'menuItems', String(clean.id));
+    batch.set(docRef, clean);
   }
   await batch.commit();
 }
