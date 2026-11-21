@@ -1,16 +1,22 @@
 # Hợp đồng Laravel API cho Flutter
 
+## Cập nhật QR và thanh toán ngày 21/11/2026
+
+Các API đặt món và theo dõi yêu cầu Firebase ID token cùng quyền thành viên đã duyệt. Cách dùng QR phiên ẩn danh và vai trò Customer trong các mốc cũ đã được thay thế. [Luồng API hiện hành](architecture/TECHNICAL_ARCHITECTURE.md)
+
 Mọi đường dẫn bên dưới bắt đầu bằng `/api/v1`. Flutter dùng Dio, `Accept: application/json` và `Content-Type: application/json` khi gửi JSON. Các ví dụ dùng ID và dữ liệu mẫu. API bảo vệ dữ liệu trả `Cache-Control: no-store`.
 
 ## Xác thực và chọn workspace
 
-`GET /auth/me` kèm `Authorization: Bearer <Firebase ID token>`. Không có body. Flutter đọc `role`, `status` và `branch_ids` từ Laravel.
+`GET /auth/me` kèm `Authorization: Bearer <Firebase ID token>`. Flutter dùng request khám phá hồ sơ để đọc vai trò chính `role`, các vai trò được cấp `roles`, vai trò dùng cho request `active_role`, trạng thái và chi nhánh.
 
 ```json
-{"data":{"id":42,"role":"staff","status":"active","branch_ids":["b-q1"]}}
+{"data":{"id":42,"role":"staff","roles":["staff","kitchen"],"active_role":"staff","status":"active","branch_ids":["b-q1"]}}
 ```
 
-Giữ phiên Firebase khi Admin chuyển giữa Admin, Staff và Kitchen. UI giữ chi nhánh được chọn và gửi ID trong URL. Dùng `GET /admin/branches` để lấy cả chi nhánh đóng/bảo trì. Staff và Kitchen chỉ chọn ID trong `branch_ids`. Backend lấy role và phạm vi theo UID mỗi request. Admin toàn hệ thống có thể nhận `branch_ids: []`.
+Tài khoản một vai trò vào thẳng workspace. Tài khoản nhiều vai trò chọn một vai trò đã cấp và có thể chuyển trong AppBar cùng phiên Firebase. Client gửi `X-DineFlow-Role: kitchen` trên mọi request nghiệp vụ có Bearer, kể cả khi làm mới token và gửi lại. Có thể dùng header với `/auth/me` để xem `active_role` của request. Header bị thiếu dùng vai trò chính theo contract cũ. Header sai, có nhiều giá trị hoặc chưa được cấp trả 403 với `code: role_not_granted`.
+
+Laravel kiểm tra một vai trò cho từng request và đọc grants/chi nhánh theo UID. Chỉ `active_role=admin` có phạm vi mọi chi nhánh và dùng được `GET /admin/branches`. Vai trò vận hành còn lại dùng `branch_ids`. Hồ sơ khám phá có thể trả cả vai trò cần chi nhánh để UI hiển thị như mục chưa thể dùng. API công khai của khách và quyền phiên bàn tiếp tục đi theo hợp đồng bên dưới.
 
 ## Danh mục công khai
 
@@ -24,6 +30,8 @@ Giữ phiên Firebase khi Admin chuyển giữa Admin, Staff và Kitchen. UI gi�
 Danh sách công khai trả `meta: {current_page,last_page,total}`. Chi nhánh phải mở và món đang phục vụ tại chi nhánh. Giá cơ sở lấy giá chi nhánh nếu có, rồi giá danh mục. `discount_percent` là metadata hiển thị; dùng giá API và quote làm giá tính tiền.
 
 ## Khách tại bàn
+
+Luồng chính dùng QR động. `POST /branches/{branch}/tables/{table}/sessions/{session}/qr` cần Bearer Staff/Admin, trả `{"data":{"code":"qr1.<session>.<signature>","expires_at":"…"}}`. Gửi code trong `X-Table-Session`. `GET /table-session?branch_id=b-q1` trả `data.branch_id`, `data.table_name` và `data.expires_at`. Cả QR và mã hex cũ đều bị từ chối khi phiên hết hạn, đóng hoặc sai chi nhánh.
 
 Cả ba endpoint cần `X-Table-Session: <mã phiên>`. Mã hết hiệu lực khi đóng phiên hoặc hết hạn. Khi mở từ QR, QR chỉ cung cấp thông tin đi vào luồng. Ứng dụng nhận mã phiên qua quy trình của nhân viên.
 
@@ -65,7 +73,7 @@ Tiền tố `/branches/{branch}`. Tất cả cần Bearer. Admin/Manager tạo v
 | `POST /tables/{table}/sessions` | Không body | 201, `{"data":{"id":"<session ULID>","code":"<48 ký tự hex>","expires_at":"2026-11-14T11:00:00+00:00"}}` |
 | `POST /tables/{table}/sessions/{session}/close` | Không body | 200, `{"data":{"id":"<session ULID>","closed":true}}` |
 
-Mã phiên chỉ trả khi mở. Đóng phiên kiểm tra các đơn thuộc phiên, yêu cầu hoàn tất phục vụ hoặc hủy đơn trước. Đóng lại phiên đã đóng trả 200. Bàn đang có phiên phải đóng phiên trước khi ngừng hoạt động.
+Mã hex cũ chỉ trả khi mở. Staff/Admin dùng endpoint QR cho phiên còn hiệu lực. Danh sách bàn trả thêm `needs_payment` khi phiên đang mở có đơn đã phục vụ, chưa thu tiền. Đóng phiên yêu cầu tất cả đơn đã xác nhận thanh toán hoặc đã hủy. Đóng lại phiên đã đóng trả 200. Bàn đang có phiên phải đóng phiên trước khi ngừng hoạt động.
 
 ## Staff, KDS và xác nhận tiền mặt
 
@@ -73,7 +81,7 @@ Tiền tố `/branches/{branch}`. Các danh sách phân trang bằng `page`, tr�
 
 | Role | Phương thức và path | Body hoặc query | Response `data` mẫu |
 | --- | --- | --- | --- |
-| Staff, Admin | `GET /orders` | `?status=all&page=1`; mặc định `pending_confirm`, có thể lọc từng trạng thái | Mảng receipt |
+| Staff, Admin | `GET /orders` | `?status=all&page=1`; mặc định `pending_confirm`, có thể lọc từng trạng thái. `table_id` lọc phiên đang hoạt động của bàn | Mảng receipt |
 | Staff, Admin | `POST /orders/{order}/receive` | Không body | `{"id":"<order ULID>","status":"received"}` |
 | Staff, Admin | `POST /orders/{order}/dispatch` | Không body | `{"id":"<order ULID>","status":"serving"}` |
 | Staff, Admin | `POST /orders/{order}/serve` | Không body | `{"id":"<order ULID>","status":"served"}` |
@@ -81,6 +89,7 @@ Tiền tố `/branches/{branch}`. Các danh sách phân trang bằng `page`, tr�
 | Kitchen, Admin | `GET /kitchen/orders` | `?status=working&page=1`; `completed` cho lịch sử. Mặc định `all` gồm phiếu mới nhận, đang nấu và vừa hoàn tất | `[{"id":"<order ULID>","table_name":"Bàn 01","status":"received","created_at":"2026-11-14 07:00:00","items":[{"id":42,"name":"Trà đào","quantity":2,"status":"pending","options":null}]}]` |
 | Kitchen, Admin | `PATCH /kitchen/orders/{order}/items/{item}` | `{"status":"preparing"}` hoặc `{"status":"ready"}`. Item ID là số nguyên | `{"id":42,"status":"preparing","order_status":"preparing"}` |
 | Cashier, Admin | `POST /orders/{order}/payment` | `{"method":"cash"}`, sau khi đơn đã phục vụ | `{"id":"<order ULID>","status":"paid"}` |
+| Cashier, Admin | `GET /orders/awaiting-payment` | `?page=1`; lọc đơn đã phục vụ và chưa xác nhận thanh toán | Mảng receipt |
 
 Đơn mới `pending_confirm → received → preparing → item_completed → serving → served`. Có thể xác nhận đã phục vụ trực tiếp từ `item_completed`. Đơn chuyển `item_completed` khi toàn bộ món là `ready`. Khi phục vụ xong, các món chuyển `served`. Lặp cùng trạng thái hiện tại trả 200, chuyển sai thứ tự trả 409. KDS nhận thông tin chế biến và không nhận giá. API tiền mặt ghi nhận việc thu ngân/Admin đã nhận tiền và giữ thời điểm xác nhận đầu tiên.
 
@@ -122,4 +131,51 @@ Tạo tài nguyên trả 201, cập nhật trả 200. Chi nhánh, danh mục, m�
 {"message":"The branch id field is required.","errors":{"branch_id":["The branch id field is required."]}}
 ```
 
-Firebase ID token chỉ dùng trong header Authorization. Mã phiên và idempotency key giữ trong phạm vi luồng cần thiết. Tránh log request header, token hoặc mật khẩu. ID bàn, phiên và đơn là ULID; ID mục chế biến và hồ sơ nhân sự là số. Flutter hiện gọi các API cũ, phần nối các API mới vào giao diện thuộc đợt tích hợp tiếp theo.
+Firebase ID token chỉ dùng trong header Authorization. Mã phiên và idempotency key giữ trong phạm vi luồng cần thiết. Tránh log request header, token hoặc mật khẩu. ID bàn, phiên và đơn là ULID; ID mục chế biến và hồ sơ nhân sự là số. Xem màn hình và các endpoint Flutter thực sự dùng trong [báo cáo tích hợp giai đoạn 2](DINEFLOW_FLUTTER_INTEGRATION_REPORT.md).
+
+## LIVE ORDER QUEUE · 20/11/2026
+
+`POST /branches/{branch}/orders/{order}/receive` tiếp tục nhận đơn theo contract cũ và trả thêm `queue`. Body có thể chứa `scheduled_for` là ISO timestamp có timezone để hẹn giờ chế biến. Staff/Admin được thực hiện. Số được cấp theo chi nhánh/ngày phục vụ ở `Asia/Ho_Chi_Minh`, từ 001, giữ số khi hủy và không đổi ULID.
+
+`GET /orders/{order}?branch_id=...` vẫn yêu cầu `X-Table-Session` đúng phiên của đơn. Receipt có thêm đối tượng sau.
+
+```json
+{
+  "queue": {
+    "number": 7,
+    "label": "007",
+    "business_day": "2026-11-20",
+    "timezone": "Asia/Ho_Chi_Minh",
+    "scheduled_for": "2026-11-20T10:00:00+00:00",
+    "orders_ahead": 2,
+    "estimated_wait_minutes": 12,
+    "estimate_samples": 3,
+    "estimate_basis": "branch_preparation_and_completion_intervals_7d",
+    "is_scheduled": false,
+    "near_turn": true,
+    "ready": false,
+    "updated_at": "2026-11-20T10:00:00+00:00"
+  }
+}
+```
+
+`orders_ahead` là null khi chưa nhận, chưa tới giờ hẹn hoặc đã rời queue. ETA null khi chưa đủ mẫu. Đơn cũ có number/label null. Thời gian có timezone rõ ràng. Poll ở client 10 giây. Endpoint theo dõi có giới hạn riêng 60 lượt/phút theo cặp capability phiên/mã đơn và 600 lượt/phút theo IP, hỗ trợ nhiều khách trong cùng mạng.
+
+`GET /branches/{branch}/queue?page=1` trả `data` là receipt các đơn đang chờ/chế biến đã đến giờ, theo thứ tự queue, cùng `meta.last_page`. Staff/Admin được phép, các role khác nhận 403. Scope chi nhánh áp dụng theo activeRole. Phiếu KDS cũng có metadata queue, dữ liệu giá vẫn được lọc theo contract bếp.
+
+`POST /orders/{order}/push` nhận `{"branch_id":"demo-q1","token":"<FCM registration token>"}`, yêu cầu capability đúng phiên đơn và trả `{"data":{"subscribed":true}}`. Token được mã hóa trong DB, đăng ký lại dùng upsert. Scheduler gửi near_turn/ready qua outbox duy nhất event/subscription.
+
+Đơn có số queue và còn ở received/preparing/item_completed/serving được đọc bằng capability cũ khi phiên bàn hết hạn, để hỗ trợ hẹn giờ. Đặt thêm món/báo giá vẫn cần phiên còn hiệu lực. Receipt cũ đã kết thúc vẫn theo kiểm tra phiên trước đây.
+
+## Đăng ký và duyệt workspace
+
+Các endpoint đăng ký xác minh Firebase UID/email, hoạt động trước khi có role Laravel.
+
+| Endpoint | Nội dung | Kết quả |
+| --- | --- | --- |
+| `GET /auth/registration` | Bearer token email verified | Các lần đăng ký của chính UID |
+| `POST /auth/register` | Body rỗng cho Customer, hoặc `requested_role` và `branch_id` cho nhân sự | Customer active hoặc đơn đăng ký pending |
+| `GET /admin/registrations?page=1` | activeRole Admin | Các đăng ký đang chờ, có pagination |
+| `PATCH /admin/registrations/{id}` | `{"decision":"approved"}` hoặc `rejected`, activeRole Admin | Thêm quyền và scope đã yêu cầu khi được duyệt |
+
+Đăng ký không cấp Admin. Yêu cầu được khóa và kiểm tra lại trong transaction. Tài khoản locked bị chặn. API nghiệp vụ tiếp tục yêu cầu role đã được cấp và header activeRole. App Check bổ sung header `X-Firebase-AppCheck` khi client được cấu hình, mode backend mặc định off.

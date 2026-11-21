@@ -1,5 +1,11 @@
 # Firebase checklist
 
+## Mốc 21/11/2026
+
+Project hiện hành là `dineflow-676d8`. Trên Flutter, khách đăng nhập bằng Firebase, xác minh email rồi xin tham gia đúng bàn. Tài khoản thử đã có grant Admin có thể chuyển Admin, Staff và Kitchen trong một lần đăng nhập. Quyền Staff/Kitchen phụ thuộc chi nhánh. Trình duyệt gửi workspace đang chọn và Laravel kiểm tra lại quyền.
+
+Bản hiện hành đã kiểm thử khóa tài khoản, truy cập sai chi nhánh, email chưa xác minh và chống tự cấp Admin trong Laravel. Ca dùng ID token mới của người thật có `email_verified=true` rồi vào `/auth/me` trên bản này còn **BLOCKED**. Dùng luồng tương tác hoặc lệnh nhập mật khẩu ẩn bên dưới. App Check enforcement ở production vẫn tắt. [Báo cáo Firebase](../firebase-integration-audit.md) · [Hướng dẫn nghiệm thu từ thiết bị](../release/PRODUCTION_READINESS.md)
+
 Dự án hiện có `dineflow-676d8`. Ứng dụng Android `DineFlow Mobile`, package `com.dineflow.mobile`. Cấu hình chỉ tải bằng CLI vào `mobile/android/app/google-services.json` và tệp này được Git ignore.
 
 | Trạng thái | Dịch vụ | Kiểm tra hoặc bước tiếp theo |
@@ -90,3 +96,8 @@ php artisan dineflow:import-firebase-profiles storage/app/private/staff-smoke.lo
 4. Đăng nhập Chrome. Kỳ vọng màn hình Phục vụ chỉ hiển thị `b-q1`. Dùng lệnh trong RAM để kiểm thử locked. Firebase Console chỉ dùng để chuẩn bị danh tính thử trong quy trình này.
 
 Đã quan sát với Firebase thật. Thiếu token hoặc token bị sửa trả `401`. Token thật của tài khoản chưa xác minh trả `403` từ kiểm tra email của Laravel.
+## Ca thử vai trò sau khi bổ sung QR
+
+- Kiểm tra chỉ đọc ngày 15/11/2026. UID Staff đã xác minh email và đang bật trên Firebase. MySQL `dineflow_v2` có role `staff`, trạng thái `active`, gán `demo-q1` đang mở. Chi nhánh `b-q1` chưa tồn tại trong schema này. Dùng `demo-q1` cho ca thử hiện có. Nếu cần nghiệm thu riêng `b-q1`, người quản trị xác nhận và tạo đúng chi nhánh rồi gán lại qua **Admin → Nhân sự**.
+- Với Kitchen và Cashier, dùng tài khoản Firebase thử riêng có hộp thư đã xác minh. Trong Flutter, Admin đã có quyền chọn chi nhánh → **Nhân sự → Thêm mới**, điền UID, tên và vai trò tương ứng. Với hồ sơ vận hành đã tồn tại, chọn dòng để cập nhật vai trò/trạng thái/chi nhánh. Đăng nhập lại để kiểm tra workspace cần nghiệm thu.
+- Admin mới cần quy trình cấp quyền của quản trị viên DineFlow. API Nhân sự chặn cấp Admin, và đăng ký khách vẫn theo luồng Customer hiện có. Đừng đưa mật khẩu, ID token hay ADC vào terminal output của ca thử.

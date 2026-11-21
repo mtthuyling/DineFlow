@@ -1,10 +1,14 @@
 # Đối chiếu giao diện DineFlow React và Flutter Web
 
+## Bản thiết kế thương mại ngày 21/11/2026
+
+Yêu cầu thiết kế thương mại mới đưa xanh #17765A vào hành động chính, bổ sung thanh điều hướng cố định và ảnh demo riêng. Bố cục đăng nhập khách/bên quán, danh mục, thẻ món, thông tin bàn và phiếu bếp vẫn có điểm đối chiếu với React trong các mục lịch sử bên dưới. Flutter triển khai QR theo phiên, tab Đơn của bàn, Thanh toán, Hỗ trợ và các workspace dùng dữ liệu Laravel thật. Nguồn thiết kế và phạm vi kiểm chứng hiện hành có trong [kiến trúc trải nghiệm](../product/UX_ARCHITECTURE.md), [hệ thống thiết kế](../design/DESIGN_SYSTEM.md) và [nghiệm thu UI](../testing/UI_UX_ACCEPTANCE.md).
+
 ## Nguồn tham chiếu
 
 React tại commit `77ef2ae` là mốc đối chiếu. Dùng [CSS chung](../../src/index.css), [màn hình đăng nhập](../../src/components/auth/TrangDangNhap.tsx), [CSS đăng nhập](../../src/components/auth/TrangDangNhap.css), [thanh điều hướng](../../src/components/common/ThanhDieuHuong.tsx) và các màn hình theo vai trò. Khi đối chiếu bố cục, dùng cùng kích thước viewport và cùng trạng thái dữ liệu. Tài liệu này đối chiếu mã nguồn và luồng giao diện hiện có.
 
-Git diff từ mốc trên chỉ có hai tệp trong React. `TrangDangNhap.tsx` đổi lời trên thẻ minh họa từ “Bàn 08” thành “Bàn ăn” và bỏ nút Google ở màn chào khách. Nút Google trong form đăng nhập vẫn có. `src/lib/firebase.ts` có thay đổi Analytics, liên quan đến khởi tạo Firebase. Hai chỉnh sửa đã có trước đợt rebuild. CSS, kiểu chữ, navbar và các màn hình React còn lại khớp mốc đã chọn. Giữ nguyên hai thay đổi cục bộ. Mốc React đã commit dùng để tham chiếu bố cục và nhận diện.
+Ở lần audit đầu, `TrangDangNhap.tsx` đã có thay đổi lời trên thẻ minh họa và nút Google ở màn chào khách, còn `src/lib/firebase.ts` có thay đổi Analytics. Giai đoạn 2 sử dụng React tại mốc `77ef2ae` để tham chiếu bố cục và nhận diện. Working tree React giữ nguyên so với commit `9350244` trong đợt Flutter này.
 
 ## Phần giữ theo thiết kế gốc
 
@@ -38,4 +42,27 @@ Git diff từ mốc trên chỉ có hai tệp trong React. `TrangDangNhap.tsx` �
 3. Tái hiện **KDS và các khu quản trị tiếp theo** cùng API của từng màn. Dùng mốc React để đối chiếu trạng thái thực tế.
 4. Sau mỗi phần chạy Flutter analyze/test, Web build và Laravel feature tests. Trên Chrome đối chiếu đăng nhập, menu, giỏ và phiên bàn, rồi kiểm tra thao tác bàn phím, cỡ chữ và cuộn ở hai kích thước chính.
 
-Phương án đã được duyệt theo từng đợt. Đã bắt đầu cập nhật theme và màn đăng nhập trước khi chuyển trọng tâm sang backend theo yêu cầu mới. Bản đối chiếu ở trên mô tả mốc trước khi chỉnh. Nghiệm thu giao diện và nối các API mới vào Flutter sẽ tiếp tục ở đợt giao diện.
+## Kết quả giai đoạn 2 · 15/11/2026
+
+Bảng phía trên ghi lại chênh lệch ở mốc trước tích hợp. Giai đoạn 2 giữ Outfit, Plus Jakarta Sans, Lucide, cam gradient và nền bề mặt của React. Đăng nhập tiếp tục dùng bố cục xanh/kem, hai cột hoặc một cột theo chiều rộng. Hợp đồng nghiệp vụ và sơ đồ màn hình nằm trong [báo cáo tích hợp](../DINEFLOW_FLUTTER_INTEGRATION_REPORT.md).
+
+| Màn hình | Đã tái hiện trong Flutter | Điều chỉnh trên mobile và giới hạn API |
+| --- | --- | --- |
+| E‑Menu | Header DineFlow, chọn chi nhánh, tìm kiếm, pill danh mục, lưới thẻ món, nhãn, giá cam, giỏ cố định đáy | Một cột ở viewport nhỏ, điều chỉnh thanh giỏ cho nhãn dài. Chi tiết món và theo dõi đơn qua sheet. Thiếu ảnh dùng placeholder. Lọc giá và voucher chờ API. |
+| Phục vụ | Nền kem, sơ đồ bàn, trạng thái màu và tab đơn | Chạm cả thẻ bàn để mở thao tác. Các trạng thái bàn nâng cao, khu vực, chuyển/gộp và gọi phục vụ chờ API. |
+| Bếp | Nền xanh đậm, phiếu slate, nhóm chờ/đang/xong, tab lịch sử, nút xanh lam và xanh lục | Các nhóm xếp theo cột ở desktop và xếp dọc ở mobile. Dữ liệu làm mới qua REST. |
+| Admin | Sidebar xanh, mục chọn cam, thẻ số liệu, nhóm quản trị và báo cáo | Mobile thay sidebar bằng bộ chọn mục. Form cuộn; số liệu dashboard là doanh thu tiền mặt, đơn đã trả và trạng thái bàn từ API, theo chi nhánh. |
+
+Kiểm tra bố cục bằng widget test 360px và kiểm tra thực đơn/chi tiết món trên Chrome ở 1440px và 390px. Đối chiếu React dựa trên mã nguồn và token thiết kế. Nghiệm thu trực quan các workspace đăng nhập trên thiết bị thật còn cần dữ liệu và tài khoản test.
+## Đối chiếu Chrome và QR · 15/11/2026
+
+Phần [báo cáo chỉnh giao diện](../DINEFLOW_UX_REDESIGN_REPORT.md) ghi lại logo JSX, màu đối chiếu và ảnh Chrome. E‑Menu dùng nền sáng như React, KDS dùng nền tối riêng. CTA đăng nhập dùng màu `#ED873E` như CSS gốc, sidebar Admin 260 px, thẻ món có ảnh cao 170 px. Luồng bàn dùng QR phiên và Thu ngân có danh sách chờ tiền.
+
+## Điều chỉnh UX theo yêu cầu ngày 20/11/2026
+
+Yêu cầu mới cho phép cải thiện trải nghiệm theo tham khảo ShopeeFood, Uber Eats và danh sách phần mềm FPT, ưu tiên LIVE ORDER QUEUE. Nhận diện cam/xanh, font và icon đang có được sử dụng trong các màn cập nhật.
+
+- E‑Menu điện thoại có list card với ảnh, giá và nút thêm để xem nhiều món hơn trong cùng màn hình. Màn rộng vẫn dùng grid, Remote Config có thể đổi biến thể trên điện thoại sau khi nghiệm thu.
+- Chọn workspace có mô tả chức năng, card responsive và nút đổi workspace dễ thấy trên desktop.
+- Tracking hiển thị số thứ tự nổi bật, số đơn phía trước, ETA, giờ cập nhật, trạng thái và đăng ký push. Có danh sách mở lại đơn trên cùng thiết bị.
+- Staff có tab queue và hẹn giờ chế biến, KDS có số trên phiếu, Admin có mục duyệt nhân sự.
