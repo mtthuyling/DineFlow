@@ -16,6 +16,7 @@ import '../../operations/presentation/order_boards.dart';
 import '../../../core/app_theme.dart';
 import '../../../core/dine_widgets.dart';
 import '../data/tables_api.dart';
+import 'print_table_qr.dart';
 
 class TablesPage extends ConsumerStatefulWidget {
   const TablesPage({super.key, required this.branch, required this.workspace});
@@ -387,6 +388,22 @@ class _TablesPageState extends ConsumerState<TablesPage> {
                 ],
               ),
         actions: [
+          if (canPrintTableQr && url != null && entry.code.startsWith('tqr1.'))
+            TextButton.icon(
+              icon: const Icon(Icons.print_outlined),
+              label: Text(strings.printTableQr),
+              onPressed: () async {
+                try {
+                  await printTableQr(table.name, url);
+                } catch (_) {
+                  if (dialog.mounted) {
+                    ScaffoldMessenger.of(dialog).showSnackBar(
+                      SnackBar(content: Text(strings.printQrFailed)),
+                    );
+                  }
+                }
+              },
+            ),
           if (url != null)
             TextButton(
               onPressed: () async {

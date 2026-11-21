@@ -190,6 +190,8 @@
   "legacyTableCode": "Tôi có mã phiên cũ",
   "tableNeedsPayment": "Cần thanh toán",
   "newTableOrder": "Gọi món cho bàn",
+  "printTableQr": "In QR của bàn",
+  "printQrFailed": "Chưa mở được bản in. Cho phép cửa sổ in rồi thử lại.",
   "showTableQr": "QR phiên bàn",
   "tableOrders": "Đơn tại bàn",
   "copyTableLink": "Sao chép liên kết bàn",

@@ -55,12 +55,16 @@ class OperationalItem {
     : id = json['id'] as int,
       name = json['name'] as String,
       quantity = json['quantity'] as int,
+      unitPrice = json['unit_price'] as int?,
+      total = json['total'] as int?,
       status = json['status'] as String,
       options = json['options'] as Json?;
 
   final int id;
   final String name;
   final int quantity;
+  final int? unitPrice;
+  final int? total;
   final String status;
   final Json? options;
 

@@ -57,7 +57,16 @@ void main() {
                     'id': 'order-08',
                     'table_name': 'Bàn 08',
                     'status': 'preparing',
-                    'items': [],
+                    'items': [
+                      {
+                        'id': 1,
+                        'name': 'Trà đào',
+                        'quantity': 2,
+                        'unit_price': 22500,
+                        'total': 45000,
+                        'status': 'preparing',
+                      },
+                    ],
                     'total': 45000,
                     'queue': {
                       'label': '008',
@@ -102,6 +111,13 @@ void main() {
       await tester.tap(find.byIcon(Icons.account_balance_wallet_outlined));
       await tester.pumpAndSettle();
       expect(find.text('Đang chờ nhân viên xác nhận'), findsOneWidget);
+      final invoice = find.text('Chi tiết hóa đơn');
+      await tester.ensureVisible(invoice);
+      await tester.tap(invoice);
+      await tester.pumpAndSettle();
+      expect(find.text('Trà đào'), findsOneWidget);
+      await tester.tap(invoice);
+      await tester.pumpAndSettle();
       expect(find.textContaining('Không chuyển tiền thật'), findsOneWidget);
       expect(find.byType(NavigationBar), findsOneWidget);
       expect(tester.takeException(), isNull);

@@ -247,7 +247,12 @@ class _RevenuePaneState extends ConsumerState<_RevenuePane> {
   @override
   Widget build(BuildContext context) {
     final s = AppLocalizations.of(context);
-    final query = (branch: widget.branch, from: _date(_from), to: _date(_to));
+    final query = (
+      branch: widget.branch,
+      from: _date(_from),
+      to: _date(_to),
+      weeklyTrend: widget.dashboard,
+    );
     final source = revenueProvider(query);
     return ListView(
       padding: const EdgeInsets.all(16),
@@ -324,8 +329,20 @@ class _RevenuePaneState extends ConsumerState<_RevenuePane> {
                       Icons.currency_exchange,
                       dineGreen,
                     ),
-                    if (data.days.isNotEmpty) _DailyRevenue(days: data.days),
                   ],
+                  if (data.branchStatus case final status?)
+                    _Metric(
+                      'Chi nhánh',
+                      switch (status) {
+                        'open' => s.branchOpen,
+                        'closed' => 'Đã đóng',
+                        'maintenance' => 'Bảo trì',
+                        _ => status,
+                      },
+                      Icons.storefront,
+                      dineGreen,
+                    ),
+                  if (data.days.isNotEmpty) _DailyRevenue(days: data.days),
                   for (final item in data.top)
                     _Metric(
                       item['name'] as String,

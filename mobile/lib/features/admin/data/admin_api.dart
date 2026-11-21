@@ -25,7 +25,12 @@ String catalogPath(AdminSection section) => switch (section) {
 };
 
 typedef AdminQuery = ({AdminSection section, String branch, int page});
-typedef RevenueQuery = ({String branch, String from, String to});
+typedef RevenueQuery = ({
+  String branch,
+  String from,
+  String to,
+  bool weeklyTrend,
+});
 
 final adminRecordsProvider = FutureProvider.autoDispose
     .family<ApiPage<Json>, AdminQuery>((ref, query) async {
@@ -51,6 +56,7 @@ final revenueProvider = FutureProvider.autoDispose
         int cash,
         int bank,
         int refunds,
+        String? branchStatus,
         List<Json> days,
         List<Json> top,
       }),
@@ -63,7 +69,11 @@ final revenueProvider = FutureProvider.autoDispose
           .request(
             'GET',
             'admin/branches/${pathId(query.branch)}/reports/revenue',
-            query: {'from': query.from, 'to': query.to},
+            query: {
+              'from': query.from,
+              'to': query.to,
+              if (query.weeklyTrend) 'weekly_trend': 1,
+            },
             cancel: cancel,
           );
       final row = response['data'] as Json;
@@ -74,6 +84,7 @@ final revenueProvider = FutureProvider.autoDispose
         top: (row['top_items'] as List? ?? []).cast<Json>(),
         days: (row['daily_net'] as List? ?? []).cast<Json>(),
         cash: row['cash_revenue'] as int,
+        branchStatus: row['branch_status'] as String?,
         bank: row['bank_revenue'] as int? ?? 0,
         refunds: row['refunds'] as int? ?? 0,
         paid: row['orders_paid'] as int,

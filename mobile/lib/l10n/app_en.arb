@@ -190,6 +190,8 @@
   "legacyTableCode": "I have an older table code",
   "tableNeedsPayment": "Awaiting payment",
   "newTableOrder": "Order for this table",
+  "printTableQr": "Print table QR",
+  "printQrFailed": "Could not open the print preview. Allow the print window and try again.",
   "showTableQr": "Table QR",
   "tableOrders": "Orders at this table",
   "copyTableLink": "Copy table link",

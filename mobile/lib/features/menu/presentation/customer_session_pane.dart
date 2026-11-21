@@ -174,7 +174,40 @@ class _CustomerSessionPaneState extends ConsumerState<CustomerSessionPane> {
                           'Còn phải trả  ${money(context, unpaid)}',
                           style: Theme.of(context).textTheme.titleLarge,
                         ),
+                        if (orders.any((order) => order.status != 'cancelled'))
+                          ExpansionTile(
+                            tilePadding: EdgeInsets.zero,
+                            title: const Text('Chi tiết hóa đơn'),
+                            children: [
+                              for (final order in orders)
+                                if (order.status != 'cancelled')
+                                  for (final item in order.items)
+                                    if (item.status != 'cancelled' &&
+                                        item.unitPrice != null &&
+                                        item.total != null)
+                                      ListTile(
+                                        contentPadding: EdgeInsets.zero,
+                                        title: Text(item.name),
+                                        subtitle: Text(
+                                          [
+                                            '${item.quantity} × ${money(context, item.unitPrice!)}',
+                                            if (item.description(s).isNotEmpty)
+                                              item.description(s),
+                                          ].join(' · '),
+                                        ),
+                                        trailing: Text(
+                                          money(context, item.total!),
+                                        ),
+                                      ),
+                            ],
+                          ),
                         if (payment == null) ...[
+                          if (unpaid > 0)
+                            const Text('Chưa thanh toán')
+                          else if (orders.any(
+                            (order) => order.status == 'paid',
+                          ))
+                            const Text('Đã thanh toán'),
                           if (unpaid > 0 && !settled)
                             const Text(
                               'Bạn có thể thanh toán sau khi nhân viên đã phục vụ đủ món.',
