@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Auth\FirebaseTokenVerifier;
+use App\Orders\TableQr;
 use Database\Seeders\DemoMenuSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -34,7 +35,7 @@ class TableOrderingTest extends TestCase
 
     public function test_table_lifecycle_and_quote_require_an_active_session(): void
     {
-        $this->identity('manager');
+        $this->identity('admin');
         $path = '/api/v1/branches/demo-q1/tables';
         $this->postJson($path, ['name' => 'Bàn 01', 'capacity' => 0])->assertUnprocessable();
         $id = $this->postJson($path, ['name' => 'Bàn 01', 'capacity' => 4])->assertCreated()->json('data.id');
@@ -52,7 +53,8 @@ class TableOrderingTest extends TestCase
         DB::table('branch_menu_items')->where('branch_id', 'demo-q1')->update(['price' => 49000]);
         $quote = '/api/v1/order-quotes';
         $items = ['branch_id' => 'demo-q1', 'items' => [['menu_item_id' => 'demo-tra-dao', 'quantity' => 2]]];
-        $this->postJson($quote, $items)->assertUnauthorized();
+        $this->postJson($quote, $items)->assertForbidden();
+        $code = $this->postJson('/api/v1/customer/join', ['branch_id' => 'demo-q1', 'code' => TableQr::issue($session, 'demo-q1')])->assertOk()->json('data.code');
         $this->withHeader('X-Table-Session', $code)->postJson($quote, $items)
             ->assertOk()->assertJsonPath('data.total', 98000)->assertJsonPath('data.table_name', 'Bàn 01');
         $this->postJson($quote, ['branch_id' => 'other'] + $items)->assertUnauthorized();
@@ -103,10 +105,11 @@ class TableOrderingTest extends TestCase
         $this->getJson('/api/v1/menu-items?branch_id=demo-q1&category_id=unknown')
             ->assertOk()->assertJsonCount(0, 'data');
 
-        $this->identity('manager');
+        $this->identity('admin');
         $path = '/api/v1/branches/demo-q1/tables';
         $id = $this->postJson($path, ['name' => 'Bàn 01', 'capacity' => 4])->assertCreated()->json('data.id');
         $session = $this->postJson("$path/$id/sessions")->assertCreated()->json('data');
+        $session['code'] = $this->postJson('/api/v1/customer/join', ['branch_id' => 'demo-q1', 'code' => TableQr::issue($session['id'], 'demo-q1')])->assertOk()->json('data.code');
         $this->travel(5)->hours();
         $this->withHeader('X-Table-Session', $session['code'])
             ->postJson('/api/v1/order-quotes', [
@@ -127,9 +130,10 @@ class TableOrderingTest extends TestCase
         $this->assertStringContainsString('idempotency-key', strtolower($allowed->headers->get('Access-Control-Allow-Headers', '')));
         $admin = $this->options('/api/v1/admin/branches/demo-q1/menu-items/demo-tra-dao', [], [
             'Origin' => 'http://localhost:7357', 'Access-Control-Request-Method' => 'PUT',
-            'Access-Control-Request-Headers' => 'authorization,content-type',
+            'Access-Control-Request-Headers' => 'authorization,content-type,x-dineflow-role',
         ])->assertNoContent()->assertHeader('Access-Control-Allow-Origin', 'http://localhost:7357');
         $this->assertContains('PUT', array_map('trim', explode(',', $admin->headers->get('Access-Control-Allow-Methods', ''))));
+        $this->assertStringContainsString('x-dineflow-role', strtolower($admin->headers->get('Access-Control-Allow-Headers', '')));
         $this->flushHeaders();
         $denied = $this->options('/api/v1/orders', [], array_replace($headers, ['Origin' => 'https://example.test']));
         $this->assertNotContains($denied->headers->get('Access-Control-Allow-Origin'), ['https://example.test', '*']);

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Auth\EmployeeRoles;
 use App\Auth\RestaurantAccess;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
@@ -14,19 +15,28 @@ use Kreait\Firebase\Exception\FirebaseException;
 
 class AdminPersonnelController extends Controller
 {
-    private const ROLES = ['staff', 'kitchen', 'cashier', 'manager'];
+    private const ROLES = ['staff', 'kitchen'];
 
     public function index(Request $request, string $branch): JsonResponse
     {
         RestaurantAccess::Personnel->authorize($request->attributes->get('dineflow_account'), $branch);
         $filters = $request->validate(['page' => ['sometimes', 'integer', 'min:1', 'max:10000']]);
         $page = DB::table('users')->join('user_branches', 'users.id', '=', 'user_branches.user_id')
-            ->where('branch_id', $branch)->whereIn('role', self::ROLES)->orderBy('users.name')->orderBy('users.id')
-            ->paginate(30, ['users.id', 'users.name', 'users.email', 'users.role', 'users.status'], page: $filters['page'] ?? 1);
+            ->where('branch_id', $branch)->where(fn ($q) => $q->whereIn('users.role', ['cashier', 'manager', ...self::ROLES])->orWhereIn('users.id', DB::table('user_roles')->select('user_id')->whereIn('role', self::ROLES)))
+            ->where(fn ($q) => $q->whereNull('users.role')->orWhere('users.role', '!=', 'admin'))
+            ->whereNotIn('users.id', DB::table('user_roles')->select('user_id')->where('role', 'admin'))->orderBy('users.name')->orderBy('users.id')
+            ->paginate(30, ['users.id', 'users.name', 'users.email', 'users.role', 'users.status', 'users.branch_grants_scoped'], page: $filters['page'] ?? 1);
         $assignments = DB::table('user_branches')->whereIn('user_id', $page->getCollection()->pluck('id'))
             ->orderBy('branch_id')->get(['user_id', 'branch_id'])->groupBy('user_id');
-        $page->through(function (object $user) use ($assignments): object {
-            $user->branch_ids = $assignments->get($user->id, collect())->pluck('branch_id')->all();
+        $scoped = DB::table('workspace_branch_grants')->whereIn('user_id', $page->getCollection()->pluck('id'))
+            ->orderBy('branch_id')->get(['user_id', 'role', 'branch_id'])->groupBy('user_id');
+        $page->through(function (object $user) use ($assignments, $scoped): object {
+            $user->role = EmployeeRoles::canonical($user->role) ?? (EmployeeRoles::forUser($user)[0] ?? null);
+            $grants = $user->branch_grants_scoped
+                ? $scoped->get($user->id, collect())->where('role', $user->role)
+                : $assignments->get($user->id, collect());
+            $user->branch_ids = $grants->pluck('branch_id')->all();
+            unset($user->branch_grants_scoped);
 
             return $user;
         });
@@ -69,7 +79,7 @@ class AdminPersonnelController extends Controller
 
     public function update(Request $request, string $user): JsonResponse
     {
-        abort_unless(RestaurantAccess::Personnel->allows($request->attributes->get('dineflow_account')['role']), 403);
+        RestaurantAccess::Personnel->authorizeAccount($request->attributes->get('dineflow_account'));
         $fields = $request->validate([
             'name' => ['sometimes', 'required', 'string', 'max:150'],
             'role' => ['sometimes', Rule::in(self::ROLES)],
@@ -79,8 +89,26 @@ class AdminPersonnelController extends Controller
         ]);
 
         return $this->data(DB::transaction(function () use ($user, $fields): object {
-            $account = DB::table('users')->where('id', $user)->whereIn('role', self::ROLES);
-            abort_if((clone $account)->lockForUpdate()->first(['id']) === null, 404);
+            $account = DB::table('users')->where('id', $user);
+            $profile = (clone $account)->lockForUpdate()->first();
+            abort_if($profile === null, 404);
+            $grants = EmployeeRoles::forUser($profile);
+            abort_if(! array_intersect($grants, self::ROLES) || in_array('admin', $grants, true), 404);
+            $primary = EmployeeRoles::canonical($profile->role) ?? $grants[0];
+            if (isset($fields['branch_ids']) || isset($fields['role'])) {
+                EmployeeRoles::scopeLegacyGrants($profile);
+                $target = $fields['role'] ?? $primary;
+                $scoped = DB::table('workspace_branch_grants')->where('user_id', $user);
+                $assigned = $fields['branch_ids'] ?? (clone $scoped)->where('role', $primary)->pluck('branch_id')->all();
+                (clone $scoped)->where('role', $primary)->delete();
+                foreach ($assigned as $branch) {
+                    DB::table('workspace_branch_grants')->insertOrIgnore(['user_id' => $user, 'role' => $target, 'branch_id' => $branch]);
+                }
+                if ($primary !== $target) {
+                    DB::table('user_roles')->where('user_id', $user)->where('role', $primary)->delete();
+                }
+                $fields['branch_ids'] = (clone $scoped)->distinct()->pluck('branch_id')->all();
+            }
             if (isset($fields['branch_ids'])) {
                 $existing = DB::table('user_branches')->where('user_id', $user);
                 (clone $existing)->whereNotIn('branch_id', $fields['branch_ids'])->delete();
@@ -97,8 +125,10 @@ class AdminPersonnelController extends Controller
 
     private function profile(int|string $id): object
     {
-        $user = DB::table('users')->where('id', $id)->first(['id', 'name', 'email', 'role', 'status']);
-        $user->branch_ids = DB::table('user_branches')->where('user_id', $id)->orderBy('branch_id')->pluck('branch_id');
+        $user = DB::table('users')->where('id', $id)->first(['id', 'name', 'email', 'role', 'status', 'branch_grants_scoped']);
+        $user->role = EmployeeRoles::canonical($user->role) ?? (EmployeeRoles::forUser($user)[0] ?? null);
+        $user->branch_ids = EmployeeRoles::scopes($user)[$user->role] ?? [];
+        unset($user->branch_grants_scoped);
 
         return $user;
     }

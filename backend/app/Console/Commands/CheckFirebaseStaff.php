@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use App\Auth\FirebaseTokenVerifier;
 use Illuminate\Console\Command;
 use Illuminate\Contracts\Http\Kernel;
+use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
@@ -76,6 +77,10 @@ class CheckFirebaseStaff extends Command
             $this->info('Firebase ID token, ADC lookup and verified email: PASS');
             $this->fixtures($identity);
             $this->checkRoutes($token);
+        } catch (HttpResponseException $error) {
+            $this->error('Laravel access denied (HTTP '.$error->getResponse()->getStatusCode().').');
+
+            return self::FAILURE;
         } catch (HttpExceptionInterface $error) {
             $this->error('Firebase verification rejected the account (HTTP '.$error->getStatusCode().'). Verify the test email and retry.');
 

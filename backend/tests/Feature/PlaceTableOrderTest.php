@@ -2,6 +2,9 @@
 
 namespace Tests\Feature;
 
+use App\Auth\FirebaseTokenVerifier;
+use App\Orders\TableParticipation;
+use App\Orders\TableQr;
 use Database\Seeders\DemoMenuSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -124,7 +127,12 @@ class PlaceTableOrderTest extends TestCase
             'id' => $session, 'table_id' => $table, 'opened_by' => $staff, 'token_hash' => hash('sha256', $code),
             'opened_at' => now(), 'expires_at' => now()->addHour(),
         ]);
-        $this->withHeader('X-Table-Session', $code);
+        $identity = ['uid' => $session, 'email' => 'operator@example.test', 'name' => 'Operator'];
+        $this->mock(FirebaseTokenVerifier::class)->shouldReceive('verify')->with('test-user')->andReturn($identity);
+        DB::table('user_branches')->insert(['user_id' => $staff, 'branch_id' => 'demo-q1']);
+        $qr = TableQr::issue($session, 'demo-q1');
+        $member = app(TableParticipation::class)->join($identity, 'demo-q1', $qr);
+        $this->withToken('test-user')->withHeader('X-Table-Session', $member['code']);
 
         return $session;
     }
