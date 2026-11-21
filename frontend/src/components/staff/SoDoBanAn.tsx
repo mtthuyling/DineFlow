@@ -194,8 +194,13 @@ export const SoDoBanAn: React.FC<SoDoBanAnProps> = ({
           {/* Lưới bàn */}
           <div className="df-tables-grid">
             {filteredTables.map((table) => {
-              const statusCfg = getStatusColor(table.status);
               const order = orders.find(o => o.tableId === table.id && o.status !== 'paid' && o.status !== 'cancelled');
+              const linkedOrder = table.currentOrderId ? orders.find(o => o.id === table.currentOrderId) : undefined;
+              const effectiveStatus: TableStatus =
+                !order && linkedOrder && (linkedOrder.status === 'paid' || linkedOrder.status === 'cancelled')
+                  ? 'available'
+                  : table.status;
+              const statusCfg = getStatusColor(effectiveStatus);
               const isSelected = selectedTableId === table.id;
 
               return (

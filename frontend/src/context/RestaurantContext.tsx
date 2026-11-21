@@ -235,11 +235,13 @@ export const RestaurantProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   const categoriesRef = useRef(categories);
   const branchesRef = useRef(branches);
   const vouchersRef = useRef(vouchers);
+  const ordersRef = useRef(orders);
   const tablesRef = useRef(tables);
   menuItemsRef.current = menuItems;
   categoriesRef.current = categories;
   branchesRef.current = branches;
   vouchersRef.current = vouchers;
+  ordersRef.current = orders;
   tablesRef.current = tables;
 
   const [realtimeBanner, setRealtimeBanner] = useState<string | null>(null);
@@ -1311,17 +1313,14 @@ export const RestaurantProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   };
 
   const payOrder = (orderId: string, paymentMethod: PaymentMethod, explicitTableId?: string) => {
-    let resolvedTableId = explicitTableId;
-    let orderTableName = '';
-    let orderTotal = 0;
+    const now = Date.now();
+    const currentOrdersList = ordersRef.current;
+    const currentTablesList = tablesRef.current;
 
-    // Tìm trong state orders hiện tại
-    const currentOrder = orders.find(o => o.id === orderId);
-    if (currentOrder) {
-      if (!resolvedTableId) resolvedTableId = currentOrder.tableId;
-      orderTableName = currentOrder.tableName;
-      orderTotal = currentOrder.total;
-    }
+    const currentOrder = currentOrdersList.find(o => o.id === orderId);
+    const resolvedTableId = explicitTableId || currentOrder?.tableId;
+    const orderTableName = currentOrder?.tableName || currentTablesList.find(t => t.id === resolvedTableId)?.name || 'Bàn khách';
+    const orderTotal = currentOrder?.total || 0;
 
     const paidOrderObj: Order | null = currentOrder
       ? {
@@ -1329,62 +1328,70 @@ export const RestaurantProvider: React.FC<{ children: React.ReactNode }> = ({ ch
           status: 'paid',
           paymentStatus: 'paid',
           paymentMethod,
-          completedAt: Date.now(),
-          updatedAt: Date.now(),
+          completedAt: now,
+          updatedAt: now,
         }
       : null;
 
-    // 1. Cập nhật trạng thái đơn hàng sang paid
+    // 1. Cập nhật trạng thái đơn hàng sang paid (và các đơn chưa thanh toán khác của cùng bàn nếu có)
+    const otherActiveTableOrders = resolvedTableId
+      ? currentOrdersList.filter(
+          o => o.id !== orderId && o.tableId === resolvedTableId && o.status !== 'paid' && o.status !== 'cancelled'
+        )
+      : [];
+
     setOrders(prev =>
       prev.map(o => {
         if (o.id === orderId) {
-          if (!resolvedTableId) resolvedTableId = o.tableId;
-          if (!orderTableName) orderTableName = o.tableName;
-          if (!orderTotal) orderTotal = o.total;
           return {
             ...o,
             status: 'paid',
             paymentStatus: 'paid',
             paymentMethod,
-            completedAt: Date.now(),
-            updatedAt: Date.now(),
+            completedAt: now,
+            updatedAt: now,
           };
         }
         return o;
       })
     );
     if (paidOrderObj) {
-      saveOrderCloud(paidOrderObj).catch(() => { });
+      saveOrderCloud(paidOrderObj).catch(err => console.warn('[payOrder] saveOrderCloud error:', err));
     }
 
-    // 2. TỰ ĐỘNG CẬP NHẬT TRẠNG THÁI BÀN THÀNH TRỐNG (AVAILABLE)
-    const affectedTables = tables.filter(
-      t => (resolvedTableId && t.id === resolvedTableId) || t.currentOrderId === orderId
-    );
-    setTables(prev =>
-      prev.map(t => {
-        const isTargetTable = (resolvedTableId && t.id === resolvedTableId) || t.currentOrderId === orderId;
-        if (isTargetTable) {
-          return {
-            ...t,
-            status: 'available',
-            currentOrderId: undefined,
-          };
-        }
-        return t;
-      })
-    );
-    affectedTables.forEach(t => {
-      saveTableCloud({ ...t, status: 'available', currentOrderId: undefined }).catch(() => { });
-    });
+    // 2. TỰ ĐỘNG CẬP NHẬT TRẠNG THÁI BÀN THÀNH TRỐNG (AVAILABLE) REALTIME LÊN FIRESTORE (khi không còn đơn mở khác)
+    const shouldFreeTable = otherActiveTableOrders.length === 0;
+    if (shouldFreeTable) {
+      const affectedTables = currentTablesList.filter(
+        t => (resolvedTableId && t.id === resolvedTableId) || t.currentOrderId === orderId
+      );
+      setTables(prev =>
+        prev.map(t => {
+          const isTargetTable = (resolvedTableId && t.id === resolvedTableId) || t.currentOrderId === orderId;
+          if (isTargetTable) {
+            return {
+              ...t,
+              status: 'available',
+              currentOrderId: undefined,
+            };
+          }
+          return t;
+        })
+      );
+      affectedTables.forEach(t => {
+        saveTableCloud({ ...t, status: 'available', currentOrderId: undefined }).catch(err =>
+          console.warn('[payOrder] saveTableCloud error:', err)
+        );
+      });
+    }
 
     addAuditLog(
       'Thanh toán hoàn tất',
-      `Đơn ${orderId} (${orderTableName || 'Bàn khách'}) thanh toán thành công qua ${paymentMethod} (${orderTotal.toLocaleString('vi-VN')}₫). Bàn đã tự động cập nhật sang trạng thái TRỐNG.`
+      `Đơn ${orderId} (${orderTableName}) thanh toán thành công qua ${paymentMethod} (${orderTotal.toLocaleString('vi-VN')}₫). Bàn đã tự động cập nhật sang trạng thái TRỐNG.`
     );
 
     soundEffects.playPaymentSuccess();
-    broadcastSync();
+    broadcastSync(`✅ [Realtime] ${orderTableName} đã thanh toán xong — Bàn đã chuyển sang TRỐNG!`);
   };
 
   // --- Gọi Nhân Viên ---
