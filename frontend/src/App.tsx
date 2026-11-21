@@ -25,8 +25,10 @@ const MainContent: React.FC = () => {
         position: 'relative',
       }}
     >
-      {/* Navbar toàn hệ thống */}
-      <ThanhDieuHuong onOpenCallInbox={() => setIsCallInboxOpen(true)} />
+      {/* Navbar toàn hệ thống (ẩn trong không gian Quản trị Admin/Manager để gọn gàng) */}
+      {currentRole !== 'admin' && currentRole !== 'manager' && (
+        <ThanhDieuHuong onOpenCallInbox={() => setIsCallInboxOpen(true)} />
+      )}
 
       {/* Body nội dung theo vai trò */}
       <div style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>

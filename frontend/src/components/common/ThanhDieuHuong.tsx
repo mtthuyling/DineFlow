@@ -2,7 +2,6 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { useRestaurant } from '../../context/RestaurantContext';
 import {
-  Utensils,
   LayoutGrid,
   ChefHat,
   BarChart3,
@@ -13,6 +12,7 @@ import {
   ChevronDown,
   CheckCircle,
 } from 'lucide-react';
+import { DineFlowLogo } from './DineFlowLogo';
 import { UserRole } from '../../types';
 import { canOpenWorkspace } from '../../lib/authProfile';
 
@@ -106,22 +106,7 @@ export const ThanhDieuHuong: React.FC<ThanhDieuHuongProps> = ({ onOpenCallInbox 
             }}
             onClick={() => switchRole('customer')}
           >
-            <div
-              style={{
-                width: '36px',
-                height: '36px',
-                borderRadius: '10px',
-                background: 'linear-gradient(135deg, #DB9558 0%, #DB9558 100%)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                color: '#ffffff',
-                boxShadow: '0 3px 10px rgba(219, 149, 88, 0.35)',
-                flexShrink: 0,
-              }}
-            >
-              <Utensils size={18} />
-            </div>
+            <DineFlowLogo size={38} rounded="rounded" />
             <span style={{ fontSize: '1.15rem', fontWeight: 800, letterSpacing: '-0.02em', color: '#533416' }}>
               Dine<span style={{ color: 'var(--primary)' }}>Flow</span>
             </span>

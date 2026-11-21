@@ -29,14 +29,24 @@ import {
 } from '../data/duLieuKhoiTao';
 import { soundEffects } from '../utils/hieuUngAmThanh';
 import {
+  deleteAllOrdersCloud,
+  deleteAllStaffCallsCloud,
   deleteMenuItemCloud,
+  deleteTableCloud,
   isCloudSyncAvailable,
   isFirebaseSignedIn,
   saveMenuItemCloud,
+  saveOrderCloud,
+  saveStaffCallCloud,
   saveStateDocCloud,
+  saveTableCloud,
   subscribeMenuItemsCloud,
+  subscribeOrdersCloud,
+  subscribeStaffCallsCloud,
   subscribeStateDocCloud,
+  subscribeTablesCloud,
   syncAllMenuItemsCloud,
+  syncAllTablesCloud,
   updateMenuItemAvailabilityCloud,
 } from '../lib/firestoreSync';
 
@@ -224,10 +234,12 @@ export const RestaurantProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   const categoriesRef = useRef(categories);
   const branchesRef = useRef(branches);
   const vouchersRef = useRef(vouchers);
+  const tablesRef = useRef(tables);
   menuItemsRef.current = menuItems;
   categoriesRef.current = categories;
   branchesRef.current = branches;
   vouchersRef.current = vouchers;
+  tablesRef.current = tables;
 
   const [realtimeBanner, setRealtimeBanner] = useState<string | null>(null);
   const [lastSyncedAt, setLastSyncedAt] = useState<number>(() => Date.now());
@@ -421,20 +433,71 @@ export const RestaurantProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     bindState('branches', setBranches, branchesRef, isAdminOrManagerUser);
     bindState('categories', setCategories, categoriesRef, isAdminOrManagerUser);
     bindState('vouchers', setVouchers, vouchersRef, isAdminOrManagerUser);
-    bindState('tables', setTables);
-    bindState('orders', setOrders);
-    bindState('staffCalls', setStaffCalls);
     bindState('reviews', setReviews);
     if (isRestaurantStaffUser) {
       bindState('auditLogs', setAuditLogs);
     }
+
+    // 3. Lắng nghe theo từng document riêng lẻ cho `orders`, `tables`, `staffCalls`
+    // -> Cho phép 10+ bàn đặt món, cập nhật bàn và gọi phục vụ CÙNG LÚC mà không bao giờ ghi đè nhau!
+    unsubs.push(
+      subscribeOrdersCloud(
+        (cloudOrders) => {
+          setCloudSyncStatus('connected');
+          setLastSyncedAt(Date.now());
+          setOrders(prev => {
+            if (JSON.stringify(prev) === JSON.stringify(cloudOrders)) return prev;
+            isRemoteSyncRef.current = true;
+            return cloudOrders;
+          });
+        },
+        handleCloudErr,
+      ),
+    );
+
+    unsubs.push(
+      subscribeTablesCloud(
+        (cloudTables, isEmpty) => {
+          setCloudSyncStatus('connected');
+          setLastSyncedAt(Date.now());
+          if (isEmpty) {
+            if (tablesRef.current.length > 0) {
+              syncAllTablesCloud(tablesRef.current).catch(handleCloudErr);
+            }
+            return;
+          }
+          setTables(prev => {
+            if (JSON.stringify(prev) === JSON.stringify(cloudTables)) return prev;
+            isRemoteSyncRef.current = true;
+            return cloudTables;
+          });
+        },
+        handleCloudErr,
+      ),
+    );
+
+    unsubs.push(
+      subscribeStaffCallsCloud(
+        (cloudCalls) => {
+          setCloudSyncStatus('connected');
+          setLastSyncedAt(Date.now());
+          setStaffCalls(prev => {
+            if (JSON.stringify(prev) === JSON.stringify(cloudCalls)) return prev;
+            isRemoteSyncRef.current = true;
+            return cloudCalls;
+          });
+        },
+        handleCloudErr,
+      ),
+    );
 
     return () => {
       unsubs.forEach(u => u());
     };
   }, [tabClientId, isAdminOrManagerUser, isRestaurantStaffUser]);
 
-  // Đẩy thay đổi của các state nhẹ lên Firestore khi người dùng thao tác cục bộ
+  // Đẩy thay đổi của các state cấu hình nhẹ lên Firestore khi người dùng thao tác cục bộ
+  // (LƯU Ý: `orders`, `tables`, `staffCalls` được ghi riêng từng document trong từng action để 10+ bàn đặt cùng lúc không ghi đè nhau)
   useEffect(() => {
     if (!cloudReadyRef.current || isRemoteSyncRef.current || !isCloudSyncAvailable() || !isAdminOrManagerUser) return;
     saveStateDocCloud('branches', branches, tabClientId).catch(() => { });
@@ -452,21 +515,6 @@ export const RestaurantProvider: React.FC<{ children: React.ReactNode }> = ({ ch
 
   useEffect(() => {
     if (!cloudReadyRef.current || isRemoteSyncRef.current || !isCloudSyncAvailable()) return;
-    saveStateDocCloud('tables', tables, tabClientId).catch(() => { });
-  }, [tables, tabClientId]);
-
-  useEffect(() => {
-    if (!cloudReadyRef.current || isRemoteSyncRef.current || !isCloudSyncAvailable()) return;
-    saveStateDocCloud('orders', orders, tabClientId).catch(() => { });
-  }, [orders, tabClientId]);
-
-  useEffect(() => {
-    if (!cloudReadyRef.current || isRemoteSyncRef.current || !isCloudSyncAvailable()) return;
-    saveStateDocCloud('staffCalls', staffCalls, tabClientId).catch(() => { });
-  }, [staffCalls, tabClientId]);
-
-  useEffect(() => {
-    if (!cloudReadyRef.current || isRemoteSyncRef.current || !isCloudSyncAvailable()) return;
     saveStateDocCloud('reviews', reviews, tabClientId).catch(() => { });
   }, [reviews, tabClientId]);
 
@@ -475,7 +523,7 @@ export const RestaurantProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     saveStateDocCloud('auditLogs', auditLogs, tabClientId).catch(() => { });
   }, [auditLogs, tabClientId, isRestaurantStaffUser]);
 
-  // Nút đẩy toàn bộ thực đơn, danh mục, chi nhánh, voucher từ máy hiện tại (VD: localhost) lên Cloud Firestore
+  // Nút đẩy toàn bộ thực đơn, danh mục, chi nhánh, voucher, bàn từ máy hiện tại (VD: localhost) lên Cloud Firestore
   const pushAllDataToCloud = useCallback(async (): Promise<{ ok: boolean; message: string }> => {
     if (!isCloudSyncAvailable()) {
       return { ok: false, message: 'Chưa cấu hình Firebase Firestore.' };
@@ -491,6 +539,7 @@ export const RestaurantProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     }
     try {
       await syncAllMenuItemsCloud(menuItemsRef.current);
+      await syncAllTablesCloud(tablesRef.current);
       await Promise.all([
         saveStateDocCloud('categories', categoriesRef.current, tabClientId),
         saveStateDocCloud('branches', branchesRef.current, tabClientId),
@@ -641,6 +690,11 @@ export const RestaurantProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     localStorage.setItem('df_vouchers', JSON.stringify(cleanVouchers));
     setLastSyncedAt(Date.now());
 
+    // Xóa sạch orders & staffCalls cũ trên Firestore và đặt toàn bộ bàn về trạng thái trống
+    deleteAllOrdersCloud().catch(() => { });
+    deleteAllStaffCallsCloud().catch(() => { });
+    syncAllTablesCloud(cleanTables).catch(() => { });
+
     showRealtimeBanner('🔄 Đã reset toàn bộ dữ liệu vận hành realtime về 0 — Bắt đầu ghi nhận mới từ bây giờ!');
     setTimeout(() => emitRealtimeSync('🔄 Hệ thống vừa reset dữ liệu realtime về trạng thái mới!'), 0);
   }, [emitRealtimeSync, showRealtimeBanner]);
@@ -662,9 +716,13 @@ export const RestaurantProvider: React.FC<{ children: React.ReactNode }> = ({ ch
 
   // --- Quản lý Bàn ---
   const updateTableStatus = (tableId: string, status: TableStatus) => {
+    const existing = tables.find(t => t.id === tableId);
     setTables(prev =>
       prev.map(t => (t.id === tableId ? { ...t, status } : t))
     );
+    if (existing) {
+      saveTableCloud({ ...existing, status }).catch(() => { });
+    }
     addAuditLog('Cập nhật trạng thái bàn', `Bàn ${tableId} đổi trạng thái thành ${status}`);
     broadcastSync();
   };
@@ -674,27 +732,32 @@ export const RestaurantProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     const toTable = tables.find(t => t.id === toTableId);
     if (!fromTable || !toTable || toTable.status !== 'available') return false;
 
+    const updatedFrom: Table = { ...fromTable, status: 'available', currentOrderId: undefined };
+    const updatedTo: Table = { ...toTable, status: fromTable.status, currentOrderId: fromTable.currentOrderId };
+
     setTables(prev =>
       prev.map(t => {
-        if (t.id === fromTableId) {
-          return { ...t, status: 'available', currentOrderId: undefined };
-        }
-        if (t.id === toTableId) {
-          return { ...t, status: fromTable.status, currentOrderId: fromTable.currentOrderId };
-        }
+        if (t.id === fromTableId) return updatedFrom;
+        if (t.id === toTableId) return updatedTo;
         return t;
       })
     );
+    saveTableCloud(updatedFrom).catch(() => { });
+    saveTableCloud(updatedTo).catch(() => { });
 
     // Cập nhật tableName trong Order
     if (fromTable.currentOrderId) {
+      const targetOrd = orders.find(o => o.id === fromTable.currentOrderId);
       setOrders(prev =>
         prev.map(ord =>
           ord.id === fromTable.currentOrderId
-            ? { ...ord, tableId: toTableId, tableName: toTable.name }
+            ? { ...ord, tableId: toTableId, tableName: toTable.name, updatedAt: Date.now() }
             : ord
         )
       );
+      if (targetOrd) {
+        saveOrderCloud({ ...targetOrd, tableId: toTableId, tableName: toTable.name, updatedAt: Date.now() }).catch(() => { });
+      }
     }
 
     addAuditLog('Chuyển bàn', `Chuyển từ ${fromTable.name} sang ${toTable.name}`);
@@ -710,34 +773,33 @@ export const RestaurantProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     // Gộp đơn hàng nếu cả 2 đều có
     if (sourceTable.currentOrderId && targetTable.currentOrderId && sourceTable.currentOrderId !== targetTable.currentOrderId) {
       const sourceOrder = orders.find(o => o.id === sourceTable.currentOrderId);
-      if (sourceOrder) {
+      const targetOrder = orders.find(o => o.id === targetTable.currentOrderId);
+      if (sourceOrder && targetOrder) {
+        const mergedTarget: Order = {
+          ...targetOrder,
+          items: [...targetOrder.items, ...sourceOrder.items],
+          subtotal: targetOrder.subtotal + sourceOrder.subtotal,
+          total: targetOrder.total + sourceOrder.total,
+          updatedAt: Date.now(),
+        };
+        const cancelledSource: Order = { ...sourceOrder, status: 'cancelled', updatedAt: Date.now() };
         setOrders(prev =>
           prev.map(o => {
-            if (o.id === targetTable.currentOrderId) {
-              return {
-                ...o,
-                items: [...o.items, ...sourceOrder.items],
-                subtotal: o.subtotal + sourceOrder.subtotal,
-                total: o.total + sourceOrder.total,
-              };
-            }
-            if (o.id === sourceTable.currentOrderId) {
-              return { ...o, status: 'cancelled' };
-            }
+            if (o.id === targetOrder.id) return mergedTarget;
+            if (o.id === sourceOrder.id) return cancelledSource;
             return o;
           })
         );
+        saveOrderCloud(mergedTarget).catch(() => { });
+        saveOrderCloud(cancelledSource).catch(() => { });
       }
     }
 
+    const clearedSource: Table = { ...sourceTable, status: 'available', currentOrderId: undefined };
     setTables(prev =>
-      prev.map(t => {
-        if (t.id === sourceTableId) {
-          return { ...t, status: 'available', currentOrderId: undefined };
-        }
-        return t;
-      })
+      prev.map(t => (t.id === sourceTableId ? clearedSource : t))
     );
+    saveTableCloud(clearedSource).catch(() => { });
 
     addAuditLog('Gộp bàn', `Gộp bàn ${sourceTable.name} vào ${targetTable.name}`);
     broadcastSync();
@@ -750,17 +812,23 @@ export const RestaurantProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       id: `t-${Date.now()}`,
     };
     setTables(prev => [...prev, newT]);
+    saveTableCloud(newT).catch(() => { });
     addAuditLog('Thêm bàn mới', `Thêm ${newT.name} (${newT.capacity} chỗ)`);
   };
 
   const updateTable = (id: string, data: Partial<Table>) => {
+    const existing = tables.find(t => t.id === id);
     setTables(prev => prev.map(t => (t.id === id ? { ...t, ...data } : t)));
+    if (existing) {
+      saveTableCloud({ ...existing, ...data }).catch(() => { });
+    }
     addAuditLog('Chỉnh sửa bàn', `Cập nhật thông tin bàn ${id}`);
   };
 
   const deleteTable = (id: string) => {
     const t = tables.find(item => item.id === id);
     setTables(prev => prev.filter(item => item.id !== id));
+    deleteTableCloud(id).catch(() => { });
     if (t) addAuditLog('Xóa bàn', `Đã xóa bàn ${t.name}`);
   };
 
@@ -964,6 +1032,10 @@ export const RestaurantProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       setTables(prev =>
         prev.map(t => (t.id === tableId ? { ...t, status: 'occupied', currentOrderId: existingActiveOrder.id } : t))
       );
+      saveOrderCloud(updatedOrder).catch(() => { });
+      if (table) {
+        saveTableCloud({ ...table, status: 'occupied', currentOrderId: existingActiveOrder.id }).catch(() => { });
+      }
       soundEffects.playOrderPlaced();
       addAuditLog(
         'Gọi thêm món',
@@ -973,9 +1045,9 @@ export const RestaurantProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       return updatedOrder;
     }
 
-    // Tạo số thứ tự STT tuần tự
+    // Tạo mã đơn hàng duy nhất theo từng bàn + thời gian + chuỗi ngẫu nhiên để 10+ bàn đặt cùng 1 giây KHÔNG BAO GIỜ trùng ID hay ghi đè nhau
     const nextSeq = (orders.length > 0 ? Math.max(...orders.map(o => o.sequenceNumber)) : 0) + 1;
-    const orderId = `ord-${nextSeq.toString().padStart(3, '0')}`;
+    const orderId = `ord-${tableId}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
 
     const subtotal = items.reduce((sum, item) => sum + item.price * item.quantity, 0);
     let discountAmount = 0;
@@ -1021,6 +1093,12 @@ export const RestaurantProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       )
     );
 
+    // Ghi trực tiếp từng document riêng lẻ lên Cloud Firestore (an toàn 100% khi 10+ bàn đặt đồng thời)
+    saveOrderCloud(newOrder).catch(() => { });
+    if (table) {
+      saveTableCloud({ ...table, status: 'occupied', currentOrderId: orderId }).catch(() => { });
+    }
+
     // Phát âm thanh báo đặt món
     soundEffects.playOrderPlaced();
 
@@ -1037,27 +1115,25 @@ export const RestaurantProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     if (effectiveRole !== 'admin' && targetOrder.branchId !== activeBranchId) return;
     if (!canUpdateOrderStatus(effectiveRole, status) && !canUpdateOrderStatus(currentRole, status)) return;
 
+    const isFinished = status === 'paid' || status === 'cancelled';
+    const updatedItemsForStatus =
+      status === 'served'
+        ? targetOrder.items.map(i => ({ ...i, status: 'served' as OrderItemStatus }))
+        : status === 'item_completed'
+          ? targetOrder.items.map(i => (i.status === 'served' ? i : { ...i, status: 'ready' as OrderItemStatus, readyAt: Date.now() }))
+          : targetOrder.items;
+    const nextOrderObj: Order = {
+      ...targetOrder,
+      items: updatedItemsForStatus,
+      status,
+      updatedAt: Date.now(),
+      completedAt: isFinished ? Date.now() : targetOrder.completedAt,
+    };
+
     setOrders(prev =>
-      prev.map(ord => {
-        if (ord.id === orderId) {
-          const isFinished = status === 'paid' || status === 'cancelled';
-          const updatedItems =
-            status === 'served'
-              ? ord.items.map(i => ({ ...i, status: 'served' as OrderItemStatus }))
-              : status === 'item_completed'
-                ? ord.items.map(i => (i.status === 'served' ? i : { ...i, status: 'ready' as OrderItemStatus, readyAt: Date.now() }))
-                : ord.items;
-          return {
-            ...ord,
-            items: updatedItems,
-            status,
-            updatedAt: Date.now(),
-            completedAt: isFinished ? Date.now() : ord.completedAt,
-          };
-        }
-        return ord;
-      })
+      prev.map(ord => (ord.id === orderId ? nextOrderObj : ord))
     );
+    saveOrderCloud(nextOrderObj).catch(() => { });
 
     // Cập nhật trạng thái bàn tương ứng
     if (status === 'preparing' || status === 'received') {
@@ -1067,9 +1143,13 @@ export const RestaurantProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     } else if (status === 'pending_payment') {
       updateTableStatus(targetOrder.tableId, 'pending_payment');
     } else if (status === 'paid') {
+      const targetTableObj = tables.find(t => t.id === targetOrder.tableId);
       setTables(prev =>
         prev.map(t => (t.id === targetOrder.tableId ? { ...t, status: 'available', currentOrderId: undefined } : t))
       );
+      if (targetTableObj) {
+        saveTableCloud({ ...targetTableObj, status: 'available', currentOrderId: undefined }).catch(() => { });
+      }
     }
 
     if (status === 'item_completed' || status === 'serving') {
@@ -1088,44 +1168,40 @@ export const RestaurantProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     if (!canUpdateOrderItemStatus(effectiveRole, itemStatus) && !canUpdateOrderItemStatus(currentRole, itemStatus)) return;
 
     const targetItem = targetOrder.items.find(i => i.id === orderItemId);
-    setOrders(prev =>
-      prev.map(ord => {
-        if (ord.id === orderId) {
-          const updatedItems = ord.items.map(item => {
-            if (item.id === orderItemId) {
-              return {
-                ...item,
-                status: itemStatus,
-                prepStartedAt: itemStatus === 'preparing' ? Date.now() : item.prepStartedAt,
-                readyAt: itemStatus === 'ready' ? Date.now() : item.readyAt,
-              };
-            }
-            return item;
-          });
+    const updatedItems = targetOrder.items.map(item => {
+      if (item.id === orderItemId) {
+        return {
+          ...item,
+          status: itemStatus,
+          prepStartedAt: itemStatus === 'preparing' ? Date.now() : item.prepStartedAt,
+          readyAt: itemStatus === 'ready' ? Date.now() : item.readyAt,
+        };
+      }
+      return item;
+    });
 
-          // Tự động kiểm tra trạng thái toàn bộ order
-          const allReadyOrServed = updatedItems.every(i => i.status === 'ready' || i.status === 'served');
-          const allServed = updatedItems.every(i => i.status === 'served');
-          let nextOrderStatus = ord.status;
+    // Tự động kiểm tra trạng thái toàn bộ order
+    const allReadyOrServed = updatedItems.every(i => i.status === 'ready' || i.status === 'served');
+    const allServed = updatedItems.every(i => i.status === 'served');
+    let nextOrderStatus = targetOrder.status;
 
-          if (allServed) {
-            nextOrderStatus = 'served';
-          } else if (allReadyOrServed) {
-            nextOrderStatus = 'item_completed';
-          } else if (updatedItems.some(i => i.status === 'preparing' || i.status === 'ready')) {
-            nextOrderStatus = 'preparing';
-          }
+    if (allServed) {
+      nextOrderStatus = 'served';
+    } else if (allReadyOrServed) {
+      nextOrderStatus = 'item_completed';
+    } else if (updatedItems.some(i => i.status === 'preparing' || i.status === 'ready')) {
+      nextOrderStatus = 'preparing';
+    }
 
-          return {
-            ...ord,
-            items: updatedItems,
-            status: nextOrderStatus,
-            updatedAt: Date.now(),
-          };
-        }
-        return ord;
-      })
-    );
+    const updatedOrderObj: Order = {
+      ...targetOrder,
+      items: updatedItems,
+      status: nextOrderStatus,
+      updatedAt: Date.now(),
+    };
+
+    setOrders(prev => prev.map(ord => (ord.id === orderId ? updatedOrderObj : ord)));
+    saveOrderCloud(updatedOrderObj).catch(() => { });
 
     if (itemStatus === 'ready') {
       soundEffects.playKitchenAlert();
@@ -1137,14 +1213,22 @@ export const RestaurantProvider: React.FC<{ children: React.ReactNode }> = ({ ch
 
   const cancelOrder = (orderId: string, reason?: string) => {
     const targetOrder = orders.find(o => o.id === orderId);
+    const cancelledOrder = targetOrder ? { ...targetOrder, status: 'cancelled' as OrderStatus, updatedAt: Date.now() } : null;
     setOrders(prev =>
       prev.map(o => (o.id === orderId ? { ...o, status: 'cancelled', updatedAt: Date.now() } : o))
     );
+    if (cancelledOrder) {
+      saveOrderCloud(cancelledOrder).catch(() => { });
+    }
 
     if (targetOrder) {
+      const targetTableObj = tables.find(t => t.id === targetOrder.tableId);
       setTables(prev =>
         prev.map(t => (t.id === targetOrder.tableId ? { ...t, status: 'available', currentOrderId: undefined } : t))
       );
+      if (targetTableObj) {
+        saveTableCloud({ ...targetTableObj, status: 'available', currentOrderId: undefined }).catch(() => { });
+      }
       addAuditLog('Hủy đơn hàng', `Đơn ${orderId} đã bị hủy. Lý do: ${reason || 'Không nêu'}`);
     }
     broadcastSync();
@@ -1162,6 +1246,17 @@ export const RestaurantProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       orderTableName = currentOrder.tableName;
       orderTotal = currentOrder.total;
     }
+
+    const paidOrderObj: Order | null = currentOrder
+      ? {
+          ...currentOrder,
+          status: 'paid',
+          paymentStatus: 'paid',
+          paymentMethod,
+          completedAt: Date.now(),
+          updatedAt: Date.now(),
+        }
+      : null;
 
     // 1. Cập nhật trạng thái đơn hàng sang paid
     setOrders(prev =>
@@ -1182,8 +1277,14 @@ export const RestaurantProvider: React.FC<{ children: React.ReactNode }> = ({ ch
         return o;
       })
     );
+    if (paidOrderObj) {
+      saveOrderCloud(paidOrderObj).catch(() => { });
+    }
 
     // 2. TỰ ĐỘNG CẬP NHẬT TRẠNG THÁI BÀN THÀNH TRỐNG (AVAILABLE)
+    const affectedTables = tables.filter(
+      t => (resolvedTableId && t.id === resolvedTableId) || t.currentOrderId === orderId
+    );
     setTables(prev =>
       prev.map(t => {
         const isTargetTable = (resolvedTableId && t.id === resolvedTableId) || t.currentOrderId === orderId;
@@ -1197,6 +1298,9 @@ export const RestaurantProvider: React.FC<{ children: React.ReactNode }> = ({ ch
         return t;
       })
     );
+    affectedTables.forEach(t => {
+      saveTableCloud({ ...t, status: 'available', currentOrderId: undefined }).catch(() => { });
+    });
 
     addAuditLog(
       'Thanh toán hoàn tất',
@@ -1213,7 +1317,7 @@ export const RestaurantProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     const tableName = table ? table.name : 'Bàn khách';
 
     const newCall: StaffCallRequest = {
-      id: `call-${Date.now()}`,
+      id: `call-${tableId}-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
       branchId,
       tableId,
       tableName,
@@ -1224,15 +1328,20 @@ export const RestaurantProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     };
 
     setStaffCalls(prev => [newCall, ...prev]);
+    saveStaffCallCloud(newCall).catch(() => { });
     soundEffects.playCallStaff();
     addAuditLog('Khách gọi phục vụ', `${tableName} gửi yêu cầu: ${type}`);
     broadcastSync();
   };
 
   const fulfillStaffCall = (callId: string) => {
+    const existing = staffCalls.find(c => c.id === callId);
     setStaffCalls(prev =>
       prev.map(c => (c.id === callId ? { ...c, status: 'fulfilled' } : c))
     );
+    if (existing) {
+      saveStaffCallCloud({ ...existing, status: 'fulfilled' }).catch(() => { });
+    }
     broadcastSync();
   };
 

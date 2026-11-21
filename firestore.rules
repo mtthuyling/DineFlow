@@ -41,6 +41,55 @@ rules_version = '2';
 //   - updatedAt: number (required, >= 0, epoch ms)
 //   - senderId: string (optional, 0..128 chars)
 //
+// Collection: orders
+// Document ID: {orderId}
+// Fields:
+//   - id: string (required, immutable, matches orderId, 1..128 chars)
+//   - sequenceNumber: number (required, 1..10000000)
+//   - branchId: string (required, 1..128 chars)
+//   - tableId: string (required, 1..128 chars)
+//   - tableName: string (required, 1..128 chars)
+//   - items: list (required, max 200 items)
+//   - subtotal: number (required, 0..1000000000)
+//   - discountAmount: number (required, 0..1000000000)
+//   - surcharge: number (required, 0..1000000000)
+//   - total: number (required, 0..1000000000)
+//   - status: string (required, enum OrderStatus)
+//   - paymentStatus: string (required, 'unpaid' | 'paid')
+//   - createdAt: number (required, immutable, >= 0, epoch ms)
+//   - updatedAt: number (required, >= 0, epoch ms)
+//   - customerId: string (optional, 1..128 chars)
+//   - customerName: string (optional, 1..128 chars)
+//   - voucherCode: string (optional, 1..64 chars)
+//   - paymentMethod: string (optional, 'cash' | 'vietqr' | 'banking')
+//   - completedAt: number (optional, >= 0, epoch ms)
+//
+// Collection: tables
+// Document ID: {tableId}
+// Fields:
+//   - id: string (required, immutable, matches tableId, 1..128 chars)
+//   - branchId: string (required, 1..128 chars)
+//   - name: string (required, 1..128 chars)
+//   - zone: string (required, 1..128 chars)
+//   - capacity: number (required, 1..100)
+//   - status: string (required, enum TableStatus)
+//   - currentOrderId: string (optional, 0..128 chars)
+//   - qrCode: string (optional, 0..256 chars)
+//   - updatedAt: number | timestamp (optional)
+//
+// Collection: staffCalls
+// Document ID: {callId}
+// Fields:
+//   - id: string (required, immutable, matches callId, 1..128 chars)
+//   - branchId: string (required, 1..128 chars)
+//   - tableId: string (required, 1..128 chars)
+//   - tableName: string (required, 1..128 chars)
+//   - type: string (required, enum StaffCallType)
+//   - status: string (required, 'pending' | 'fulfilled')
+//   - createdAt: number (required, immutable, >= 0, epoch ms)
+//   - note: string (optional, 0..500 chars)
+//   - updatedAt: number | timestamp (optional)
+//
 // ===============================================================
 
 service cloud.firestore {
@@ -147,6 +196,187 @@ service cloud.firestore {
         && (!('senderId' in data) || (data.senderId is string && data.senderId.size() <= 128));
     }
 
+    function isValidOrder(data, orderId) {
+      return data.keys().hasAll([
+          'id',
+          'sequenceNumber',
+          'branchId',
+          'tableId',
+          'tableName',
+          'items',
+          'subtotal',
+          'discountAmount',
+          'surcharge',
+          'total',
+          'status',
+          'paymentStatus',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'sequenceNumber',
+          'branchId',
+          'tableId',
+          'tableName',
+          'customerId',
+          'customerName',
+          'items',
+          'subtotal',
+          'discountAmount',
+          'voucherCode',
+          'surcharge',
+          'total',
+          'status',
+          'paymentMethod',
+          'paymentStatus',
+          'createdAt',
+          'updatedAt',
+          'completedAt'
+        ])
+        && data.id is string
+        && data.id == orderId
+        && data.id.size() >= 1
+        && data.id.size() <= 128
+        && data.sequenceNumber is number
+        && data.sequenceNumber >= 1
+        && data.sequenceNumber <= 10000000
+        && data.branchId is string
+        && data.branchId.size() >= 1
+        && data.branchId.size() <= 128
+        && data.tableId is string
+        && data.tableId.size() >= 1
+        && data.tableId.size() <= 128
+        && data.tableName is string
+        && data.tableName.size() >= 1
+        && data.tableName.size() <= 128
+        && data.items is list
+        && data.items.size() <= 200
+        && data.subtotal is number
+        && data.subtotal >= 0
+        && data.subtotal <= 1000000000
+        && data.discountAmount is number
+        && data.discountAmount >= 0
+        && data.discountAmount <= 1000000000
+        && data.surcharge is number
+        && data.surcharge >= 0
+        && data.surcharge <= 1000000000
+        && data.total is number
+        && data.total >= 0
+        && data.total <= 1000000000
+        && data.status in [
+          'pending_confirm',
+          'received',
+          'preparing',
+          'item_completed',
+          'serving',
+          'served',
+          'pending_payment',
+          'paid',
+          'cancelled'
+        ]
+        && data.paymentStatus in ['unpaid', 'paid']
+        && data.createdAt is number
+        && data.createdAt >= 0
+        && data.updatedAt is number
+        && data.updatedAt >= 0
+        && (!('customerId' in data) || (data.customerId is string && data.customerId.size() >= 1 && data.customerId.size() <= 128))
+        && (!('customerName' in data) || (data.customerName is string && data.customerName.size() >= 1 && data.customerName.size() <= 128))
+        && (!('voucherCode' in data) || (data.voucherCode is string && data.voucherCode.size() >= 1 && data.voucherCode.size() <= 64))
+        && (!('paymentMethod' in data) || data.paymentMethod in ['cash', 'vietqr', 'banking'])
+        && (!('completedAt' in data) || (data.completedAt is number && data.completedAt >= 0));
+    }
+
+    function isValidTable(data, tableId) {
+      return data.keys().hasAll(['id', 'branchId', 'name', 'zone', 'capacity', 'status'])
+        && data.keys().hasOnly([
+          'id',
+          'branchId',
+          'name',
+          'zone',
+          'capacity',
+          'status',
+          'currentOrderId',
+          'qrCode',
+          'updatedAt'
+        ])
+        && data.id is string
+        && data.id == tableId
+        && data.id.size() >= 1
+        && data.id.size() <= 128
+        && data.branchId is string
+        && data.branchId.size() >= 1
+        && data.branchId.size() <= 128
+        && data.name is string
+        && data.name.size() >= 1
+        && data.name.size() <= 128
+        && data.zone is string
+        && data.zone.size() >= 1
+        && data.zone.size() <= 128
+        && data.capacity is number
+        && data.capacity >= 1
+        && data.capacity <= 100
+        && data.status in [
+          'available',
+          'occupied',
+          'ordering',
+          'serving',
+          'pending_payment',
+          'maintenance'
+        ]
+        && (!('currentOrderId' in data) || (data.currentOrderId is string && data.currentOrderId.size() <= 128))
+        && (!('qrCode' in data) || (data.qrCode is string && data.qrCode.size() <= 256))
+        && (!('updatedAt' in data) || ((data.updatedAt is number && data.updatedAt >= 0) || data.updatedAt is timestamp));
+    }
+
+    function isValidStaffCall(data, callId) {
+      return data.keys().hasAll([
+          'id',
+          'branchId',
+          'tableId',
+          'tableName',
+          'type',
+          'status',
+          'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'branchId',
+          'tableId',
+          'tableName',
+          'type',
+          'note',
+          'status',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.id is string
+        && data.id == callId
+        && data.id.size() >= 1
+        && data.id.size() <= 128
+        && data.branchId is string
+        && data.branchId.size() >= 1
+        && data.branchId.size() <= 128
+        && data.tableId is string
+        && data.tableId.size() >= 1
+        && data.tableId.size() <= 128
+        && data.tableName is string
+        && data.tableName.size() >= 1
+        && data.tableName.size() <= 128
+        && data.type in [
+          'call_waiter',
+          'request_water',
+          'request_utensils',
+          'request_bill',
+          'other'
+        ]
+        && data.status in ['pending', 'fulfilled']
+        && data.createdAt is number
+        && data.createdAt >= 0
+        && (!('note' in data) || (data.note is string && data.note.size() <= 500))
+        && (!('updatedAt' in data) || ((data.updatedAt is number && data.updatedAt >= 0) || data.updatedAt is timestamp));
+    }
+
     // ===============================================================
     // Collection Rules
     // ===============================================================
@@ -210,6 +440,50 @@ service cloud.firestore {
 
       allow delete: if stateDoc in ['categories', 'branches', 'vouchers']
         && isActiveAdminOrManager();
+    }
+
+    match /orders/{orderId} {
+      // Khách quét QR, nhân viên, bếp và quản trị đều cần đọc đơn hàng theo thời gian thực.
+      allow read: if true;
+
+      // Cho phép khách đặt món qua QR và nhân sự cập nhật trạng thái đơn theo từng document riêng lẻ.
+      allow create: if isValidOrder(request.resource.data, orderId);
+
+      allow update: if isValidOrder(request.resource.data, orderId)
+        && request.resource.data.id == resource.data.id
+        && request.resource.data.createdAt == resource.data.createdAt;
+
+      // Chỉ admin và manager đang hoạt động được xóa đơn (ví dụ resetRealtimeData).
+      allow delete: if isActiveAdminOrManager();
+    }
+
+    match /tables/{tableId} {
+      // Đọc sơ đồ và trạng thái bàn theo thời gian thực cho luồng QR và nhân sự.
+      allow read: if true;
+
+      // Cho phép cập nhật trạng thái bàn độc lập theo từng bàn (tránh ghi đè đồng thời).
+      allow create: if isValidTable(request.resource.data, tableId);
+
+      allow update: if isValidTable(request.resource.data, tableId)
+        && request.resource.data.id == resource.data.id;
+
+      // Chỉ admin và manager đang hoạt động được xóa bàn.
+      allow delete: if isActiveAdminOrManager();
+    }
+
+    match /staffCalls/{callId} {
+      // Đọc yêu cầu gọi phục vụ theo thời gian thực cho khách và nhân viên.
+      allow read: if true;
+
+      // Cho phép khách tạo yêu cầu gọi phục vụ và nhân viên đánh dấu đã xử lý theo từng document.
+      allow create: if isValidStaffCall(request.resource.data, callId);
+
+      allow update: if isValidStaffCall(request.resource.data, callId)
+        && request.resource.data.id == resource.data.id
+        && request.resource.data.createdAt == resource.data.createdAt;
+
+      // Chỉ admin và manager đang hoạt động được xóa yêu cầu gọi phục vụ.
+      allow delete: if isActiveAdminOrManager();
     }
 
     match /{document=**} {

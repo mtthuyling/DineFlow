@@ -20,6 +20,7 @@ import {
   X,
 } from 'lucide-react';
 import { soundEffects } from '../../utils/hieuUngAmThanh';
+import { DineFlowLogo } from '../common/DineFlowLogo';
 
 export const ManHinhBepKDS: React.FC = () => {
   const {
@@ -461,24 +462,9 @@ export const ManHinhBepKDS: React.FC = () => {
             gap: '12px',
           }}
         >
-          {/* Trái: Icon tròn + KDS BẾP + số đơn chờ + Chi nhánh */}
+          {/* Trái: Logo DineFlow + KDS BẾP + số đơn chờ + Chi nhánh */}
           <div style={{ display: 'flex', alignItems: 'center', gap: '11px' }}>
-            <div
-              style={{
-                width: '40px',
-                height: '40px',
-                borderRadius: '50%',
-                background: 'linear-gradient(135deg, #DB9558 0%, #DB9558 100%)',
-                color: '#ffffff',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                boxShadow: '0 3px 10px rgba(219, 149, 88, 0.28)',
-                flexShrink: 0,
-              }}
-            >
-              <ChefHat size={20} />
-            </div>
+            <DineFlowLogo size={40} rounded="circle" />
             <div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                 <span style={{ fontWeight: 900, fontSize: '0.96rem', color: '#533416', letterSpacing: '0.01em' }}>

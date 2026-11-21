@@ -7,6 +7,7 @@ import {
 import { useAuth } from '../../context/AuthContext';
 import { isFirebaseConfigured } from '../../lib/firebase';
 import type { LoginRole } from '../../lib/authProfile';
+import { DineFlowLogo } from '../common/DineFlowLogo';
 import './TrangDangNhap.css';
 
 
@@ -153,7 +154,7 @@ export function TrangDangNhap() {
     <main className="auth-page">
       <section className="auth-story" aria-label="DineFlow — Kết nối từng trải nghiệm">
         <a className="auth-brand" href="/login" aria-label="DineFlow — Trang đăng nhập">
-          <span className="auth-brand-icon"><Utensils size={23} /></span>
+          <DineFlowLogo size={46} rounded="rounded" />
           <span>Dine<span className="auth-brand-accent">Flow</span><small>E-MENU & NHÀ HÀNG</small></span>
         </a>
         <div className="auth-story-content">

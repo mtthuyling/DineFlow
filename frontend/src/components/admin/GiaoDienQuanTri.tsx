@@ -11,6 +11,7 @@ import { QuanLyKhachHang } from './QuanLyKhachHang';
 import { NhatKyHoatDong } from './NhatKyHoatDong';
 import { DanhSachDonHang } from '../staff/DanhSachDonHang';
 import { ThanhToanDonHangModal } from '../customer/ThanhToanDonHangModal';
+import { DineFlowLogo } from '../common/DineFlowLogo';
 import { Order } from '../../types';
 import {
   LayoutDashboard,
@@ -27,6 +28,8 @@ import {
   ShieldCheck,
   PanelLeftClose,
   PanelLeftOpen,
+  Menu,
+  X,
 } from 'lucide-react';
 
 export type AdminTabKey =
@@ -55,6 +58,7 @@ export const GiaoDienQuanTri: React.FC = () => {
   const { branches } = useRestaurant();
   const [activeTab, setActiveTab] = useState<AdminTabKey>('dashboard');
   const [collapsed, setCollapsed] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [orderForPayment, setOrderForPayment] = useState<Order | null>(null);
 
   const currentBranch = branches.find(b => b.id === activeBranchId) || branches[0];
@@ -134,7 +138,7 @@ export const GiaoDienQuanTri: React.FC = () => {
   const userInitial = (currentUser?.name || 'T').trim().charAt(0).toUpperCase();
 
   return (
-    <div className="df-admin-layout">
+    <div className={`df-admin-layout ${mobileMenuOpen ? 'mobile-menu-active' : ''}`}>
       {/* Sidebar phong cách HQ hiện đại với bộ màu ấm hiện tại (#FCF9EA, #97A87A, #A8BBA3, #DB9558) */}
       <aside
         className="df-admin-sidebar"
@@ -157,22 +161,29 @@ export const GiaoDienQuanTri: React.FC = () => {
             }}
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: '11px', minWidth: 0 }}>
-              <div
+              {/* Nút mở menu 3 gạch tối giản nằm bên trái cùng hàng với DINEFLOW HQ (chỉ hiện trên mobile) */}
+              <button
+                type="button"
+                onClick={() => setMobileMenuOpen(prev => !prev)}
+                className="df-show-sm"
                 style={{
-                  width: '40px',
-                  height: '40px',
-                  borderRadius: '50%',
-                  background: 'linear-gradient(135deg, #DB9558 0%, #DB9558 100%)',
-                  display: 'flex',
+                  width: '36px',
+                  height: '36px',
+                  borderRadius: '10px',
+                  background: mobileMenuOpen ? '#FCF9EA' : 'transparent',
+                  color: '#533416',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  color: '#ffffff',
-                  boxShadow: '0 4px 10px rgba(219, 149, 88, 0.28)',
                   flexShrink: 0,
                 }}
+                aria-expanded={mobileMenuOpen}
+                aria-label={mobileMenuOpen ? 'Đóng menu quản trị' : 'Mở menu quản trị'}
+                title={mobileMenuOpen ? 'Đóng menu' : 'Mở menu quản trị'}
               >
-                <UtensilsCrossed size={18} />
-              </div>
+                {mobileMenuOpen ? <X size={22} strokeWidth={2.2} /> : <Menu size={22} strokeWidth={2.2} />}
+              </button>
+
+              <DineFlowLogo size={40} rounded="circle" />
 
               {!collapsed && (
                 <div style={{ minWidth: 0 }}>
@@ -241,6 +252,27 @@ export const GiaoDienQuanTri: React.FC = () => {
                 <PanelLeftClose size={15} />
               </button>
             )}
+
+            {/* Nút đăng xuất nhanh trên mobile (vì đã ẩn thanh điều hướng chung phía trên) */}
+            <button
+              type="button"
+              onClick={logout}
+              className="df-show-sm"
+              style={{
+                width: '34px',
+                height: '34px',
+                borderRadius: '10px',
+                border: '1px solid #A8BBA3',
+                background: '#FCF9EA',
+                color: '#7b5b3c',
+                alignItems: 'center',
+                justifyContent: 'center',
+                flexShrink: 0,
+              }}
+              title="Đăng xuất"
+            >
+              <LogOut size={16} />
+            </button>
           </div>
 
           {collapsed && (
@@ -267,7 +299,7 @@ export const GiaoDienQuanTri: React.FC = () => {
           )}
 
           {/* Danh sách điều hướng chia theo nhóm giống hình mẫu */}
-          <nav className="df-admin-nav" style={{ flex: 1, overflowY: 'auto' }}>
+          <nav className={`df-admin-nav ${mobileMenuOpen ? 'mobile-open' : ''}`} style={{ flex: 1, overflowY: 'auto' }}>
             {navGroups.map(group => (
               <div key={group.section} className="df-admin-nav-group">
                 {!collapsed && (
@@ -282,7 +314,10 @@ export const GiaoDienQuanTri: React.FC = () => {
                       <button
                         key={item.key}
                         type="button"
-                        onClick={() => setActiveTab(item.key)}
+                        onClick={() => {
+                          setActiveTab(item.key);
+                          setMobileMenuOpen(false);
+                        }}
                         className={`df-admin-nav-btn ${isActive ? 'active' : ''}`}
                         title={`${item.label} — ${item.subtitle}`}
                         style={{

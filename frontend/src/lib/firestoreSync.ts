@@ -10,7 +10,7 @@ import {
   type Unsubscribe,
 } from 'firebase/firestore';
 import { firebaseAuth, firebaseDb, isFirebaseConfigured } from './firebase';
-import type { MenuItem } from '../types';
+import type { MenuItem, Order, StaffCallRequest, Table } from '../types';
 
 export function isFirebaseSignedIn(): boolean {
   return Boolean(firebaseAuth?.currentUser);
@@ -202,5 +202,197 @@ export async function saveStateDocCloud<T>(
       senderId,
     }),
   );
+}
+
+// ============================================================================
+// ĐỒNG BỘ THEO TỪNG DOCUMENT RIÊNG LẺ (Hỗ trợ 10+ bàn đặt món đồng thời không ghi đè nhau)
+// ============================================================================
+
+export function sanitizeOrderForCloud(order: Order): Record<string, unknown> {
+  const now = Date.now();
+  const payload: Record<string, unknown> = {
+    id: String(order.id).slice(0, 128),
+    sequenceNumber: Math.max(1, Number(order.sequenceNumber) || 1),
+    branchId: String(order.branchId || 'b-q1').slice(0, 128),
+    tableId: String(order.tableId || 't-01').slice(0, 128),
+    tableName: String(order.tableName || 'Bàn khách').slice(0, 128),
+    items: Array.isArray(order.items) ? order.items.slice(0, 200) : [],
+    subtotal: Math.max(0, Number(order.subtotal) || 0),
+    discountAmount: Math.max(0, Number(order.discountAmount) || 0),
+    surcharge: Math.max(0, Number(order.surcharge) || 0),
+    total: Math.max(0, Number(order.total) || 0),
+    status: order.status || 'received',
+    paymentStatus: order.paymentStatus || 'unpaid',
+    createdAt: Number(order.createdAt) || now,
+    updatedAt: Number(order.updatedAt) || now,
+  };
+  if (typeof order.customerId === 'string' && order.customerId) payload.customerId = order.customerId.slice(0, 128);
+  if (typeof order.customerName === 'string' && order.customerName) payload.customerName = order.customerName.slice(0, 128);
+  if (typeof order.voucherCode === 'string' && order.voucherCode) payload.voucherCode = order.voucherCode.slice(0, 64);
+  if (typeof order.paymentMethod === 'string' && order.paymentMethod) payload.paymentMethod = order.paymentMethod;
+  if (typeof order.completedAt === 'number') payload.completedAt = order.completedAt;
+  return stripUndefined(payload);
+}
+
+export function sanitizeTableForCloud(table: Table): Record<string, unknown> {
+  const payload: Record<string, unknown> = {
+    id: String(table.id).slice(0, 128),
+    branchId: String(table.branchId || 'b-q1').slice(0, 128),
+    name: String(table.name || 'Bàn').slice(0, 128),
+    zone: String(table.zone || 'Tầng 1').slice(0, 128),
+    capacity: Math.max(1, Math.min(100, Number(table.capacity) || 4)),
+    status: table.status || 'available',
+    updatedAt: Date.now(),
+  };
+  if (typeof table.currentOrderId === 'string' && table.currentOrderId) {
+    payload.currentOrderId = table.currentOrderId.slice(0, 128);
+  }
+  return stripUndefined(payload);
+}
+
+export function sanitizeStaffCallForCloud(call: StaffCallRequest): Record<string, unknown> {
+  const payload: Record<string, unknown> = {
+    id: String(call.id).slice(0, 128),
+    branchId: String(call.branchId || 'b-q1').slice(0, 128),
+    tableId: String(call.tableId || 't-01').slice(0, 128),
+    tableName: String(call.tableName || 'Bàn khách').slice(0, 128),
+    type: call.type || 'call_waiter',
+    status: call.status || 'pending',
+    createdAt: Number(call.createdAt) || Date.now(),
+    updatedAt: Date.now(),
+  };
+  if (typeof call.note === 'string' && call.note.trim() !== '') {
+    payload.note = call.note.slice(0, 500);
+  }
+  return stripUndefined(payload);
+}
+
+export function subscribeOrdersCloud(
+  onOrders: (orders: Order[], isEmpty: boolean) => void,
+  onError?: (err: unknown) => void,
+): Unsubscribe {
+  if (!firebaseDb) return () => {};
+  return onSnapshot(
+    collection(firebaseDb, 'orders'),
+    snapshot => {
+      if (snapshot.empty) {
+        onOrders([], true);
+        return;
+      }
+      const list = snapshot.docs
+        .map(d => {
+          const data = d.data() as Order;
+          return { ...data, id: data.id || d.id } as Order;
+        })
+        .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+      onOrders(list, false);
+    },
+    err => {
+      if (onError) onError(err);
+    },
+  );
+}
+
+export async function saveOrderCloud(order: Order): Promise<void> {
+  if (!firebaseDb) return;
+  const clean = sanitizeOrderForCloud(order);
+  await setDoc(doc(firebaseDb, 'orders', String(clean.id)), clean);
+}
+
+export async function deleteAllOrdersCloud(): Promise<void> {
+  if (!firebaseDb) return;
+  const snap = await getDocs(collection(firebaseDb, 'orders'));
+  if (snap.empty) return;
+  const batch = writeBatch(firebaseDb);
+  snap.docs.forEach(d => batch.delete(d.ref));
+  await batch.commit();
+}
+
+export function subscribeTablesCloud(
+  onTables: (tables: Table[], isEmpty: boolean) => void,
+  onError?: (err: unknown) => void,
+): Unsubscribe {
+  if (!firebaseDb) return () => {};
+  return onSnapshot(
+    collection(firebaseDb, 'tables'),
+    snapshot => {
+      if (snapshot.empty) {
+        onTables([], true);
+        return;
+      }
+      const list = snapshot.docs
+        .map(d => {
+          const data = d.data() as Table;
+          return { ...data, id: data.id || d.id } as Table;
+        })
+        .sort((a, b) => a.id.localeCompare(b.id));
+      onTables(list, false);
+    },
+    err => {
+      if (onError) onError(err);
+    },
+  );
+}
+
+export async function saveTableCloud(table: Table): Promise<void> {
+  if (!firebaseDb) return;
+  const clean = sanitizeTableForCloud(table);
+  await setDoc(doc(firebaseDb, 'tables', String(clean.id)), clean);
+}
+
+export async function deleteTableCloud(tableId: string): Promise<void> {
+  if (!firebaseDb) return;
+  await deleteDoc(doc(firebaseDb, 'tables', tableId));
+}
+
+export async function syncAllTablesCloud(tables: Table[]): Promise<void> {
+  if (!firebaseDb) return;
+  const batch = writeBatch(firebaseDb);
+  for (const t of tables) {
+    const clean = sanitizeTableForCloud(t);
+    batch.set(doc(firebaseDb, 'tables', String(clean.id)), clean);
+  }
+  await batch.commit();
+}
+
+export function subscribeStaffCallsCloud(
+  onCalls: (calls: StaffCallRequest[], isEmpty: boolean) => void,
+  onError?: (err: unknown) => void,
+): Unsubscribe {
+  if (!firebaseDb) return () => {};
+  return onSnapshot(
+    collection(firebaseDb, 'staffCalls'),
+    snapshot => {
+      if (snapshot.empty) {
+        onCalls([], true);
+        return;
+      }
+      const list = snapshot.docs
+        .map(d => {
+          const data = d.data() as StaffCallRequest;
+          return { ...data, id: data.id || d.id } as StaffCallRequest;
+        })
+        .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+      onCalls(list, false);
+    },
+    err => {
+      if (onError) onError(err);
+    },
+  );
+}
+
+export async function saveStaffCallCloud(call: StaffCallRequest): Promise<void> {
+  if (!firebaseDb) return;
+  const clean = sanitizeStaffCallForCloud(call);
+  await setDoc(doc(firebaseDb, 'staffCalls', String(clean.id)), clean);
+}
+
+export async function deleteAllStaffCallsCloud(): Promise<void> {
+  if (!firebaseDb) return;
+  const snap = await getDocs(collection(firebaseDb, 'staffCalls'));
+  if (snap.empty) return;
+  const batch = writeBatch(firebaseDb);
+  snap.docs.forEach(d => batch.delete(d.ref));
+  await batch.commit();
 }
 
