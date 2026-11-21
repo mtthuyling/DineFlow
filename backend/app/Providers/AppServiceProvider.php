@@ -16,6 +16,11 @@ class AppServiceProvider extends ServiceProvider
 {
     public function boot(): void
     {
+        // Many authenticated diners and staff share the same restaurant Wi-Fi.
+        RateLimiter::for('workspace-polling', fn (Request $request) => [
+            Limit::perMinute(600)->by('poll-ip:'.$request->ip()),
+            Limit::perMinute(60)->by('poll-client:'.hash('sha256', $request->bearerToken() ?? $request->ip())),
+        ]);
         RateLimiter::for('order-tracking', fn (Request $request) => [
             Limit::perMinute(600)->by('tracking-ip:'.$request->ip()),
             Limit::perMinute(60)->by('tracking-order:'.hash('sha256', (string) $request->header('X-Table-Session'))

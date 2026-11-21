@@ -3,12 +3,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/network.dart';
+import '../../../core/dine_widgets.dart';
 import '../../../core/status_view.dart';
 import '../../../core/ui_errors.dart';
 import '../../../l10n/app_localizations.dart';
-import '../../tables/presentation/tables_page.dart';
+import '../../operations/presentation/workspace_body.dart';
+import '../data/active_role.dart';
 import '../data/session.dart';
 import '../domain/account.dart';
+import 'role_selection_page.dart';
 
 class SessionPage extends ConsumerStatefulWidget {
   const SessionPage({super.key, this.role, this.accountPage = false});
@@ -50,41 +53,26 @@ class _SessionPageState extends ConsumerState<SessionPage> {
     final account = ref.watch(accountProvider);
     final offline = ref.watch(offlineProvider).asData?.value == true;
     final role = widget.role;
+    final active = ref.watch(activeRoleProvider);
     final resolvedAccount = account.asData?.value;
-    final showTables =
+    final showWorkspace =
         resolvedAccount != null &&
         role != null &&
-        resolvedAccount.canOpen(role) &&
-        role != AccountRole.kitchen &&
-        role != AccountRole.customer;
-    debugPrint('DINEFLOW AUTH: email=${user?.email}, ''verified=${user?.emailVerified}, ''uid=${user?.uid}',);
+        active == role &&
+        resolvedAccount.canActivate(role);
     final verifying = user != null && !user.emailVerified && role == null;
+    final signIn = ref.watch(signInRoleProvider);
+    final signingIn = signIn != null && signIn.uid == null;
     final title = role == null
         ? (verifying ? strings.verifyEmail : strings.account)
-        : switch (role) {
-            AccountRole.customer => strings.customerRole,
-            AccountRole.staff => strings.staffRole,
-            AccountRole.cashier => strings.cashierRole,
-            AccountRole.kitchen => strings.kitchenRole,
-            AccountRole.manager => strings.managerRole,
-            AccountRole.admin => strings.adminRole,
-          };
+        : roleLabel(strings, role);
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(title),
+        toolbarHeight: 64,
+        title: DineBrand(title: title),
         actions: [
-          if (resolvedAccount?.role == AccountRole.admin && role != null)
-            PopupMenuButton<AccountRole>(
-              initialValue: role,
-              icon: const Icon(Icons.grid_view_outlined),
-              onSelected: (workspace) => context.go(workspace.route),
-              itemBuilder: (context) => [
-                PopupMenuItem(value: AccountRole.admin, child: Text(strings.adminRole)),
-                PopupMenuItem(value: AccountRole.staff, child: Text(strings.staffRole)),
-                PopupMenuItem(value: AccountRole.kitchen, child: Text(strings.kitchenRole)),
-              ],
-            ),
+          const RoleSwitcher(),
           if (auth != null && (user != null || identity.hasError))
             IconButton(
               tooltip: strings.logout,
@@ -96,36 +84,22 @@ class _SessionPageState extends ConsumerState<SessionPage> {
                       return null;
                     }),
             ),
-          if (showTables)
+          if (showWorkspace && role != AccountRole.kitchen)
             IconButton(
               tooltip: strings.menu,
               onPressed: () => context.go('/menu'),
               icon: const Icon(Icons.menu_book_outlined),
             ),
-          if (widget.accountPage &&
-              resolvedAccount != null &&
-              const {
-                AccountRole.staff,
-                AccountRole.cashier,
-                AccountRole.manager,
-                AccountRole.admin,
-              }.contains(resolvedAccount.role))
+          if (widget.accountPage && active != null)
             IconButton(
               tooltip: strings.tables,
-              onPressed: () => context.go(resolvedAccount.role.route),
+              onPressed: () => context.go(active.route),
               icon: const Icon(Icons.table_restaurant_outlined),
             ),
         ],
       ),
-      body: showTables
-          ? SafeArea(
-              child: Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 720),
-                  child: TablesPage(account: resolvedAccount, workspace: role),
-                ),
-              ),
-            )
+      body: showWorkspace
+          ? WorkspaceBody(account: resolvedAccount, role: role)
           : SafeArea(
               child: Center(
                 child: ConstrainedBox(
@@ -135,6 +109,7 @@ class _SessionPageState extends ConsumerState<SessionPage> {
                     padding: const EdgeInsets.all(24),
                     children: [
                       if (_busy ||
+                          signingIn ||
                           (role == null &&
                               !verifying &&
                               (identity.isLoading || account.isLoading)))
@@ -202,6 +177,12 @@ class _SessionPageState extends ConsumerState<SessionPage> {
                         Semantics(
                           liveRegion: true,
                           child: Text(_message!, textAlign: TextAlign.center),
+                        ),
+                      if (user?.emailVerified == true)
+                        OutlinedButton.icon(
+                          onPressed: () => context.go('/registration'),
+                          icon: const Icon(Icons.person_add_alt),
+                          label: Text(strings.registerWorkspace),
                         ),
                       TextButton(
                         onPressed: _busy ? null : () => context.go('/menu'),

@@ -3,6 +3,8 @@ import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'firebase_api_interceptor.dart';
+
 const apiBaseUrl = String.fromEnvironment('DINEFLOW_API_URL');
 const allowLocalWebApi = bool.fromEnvironment('DINEFLOW_LOCAL_WEB_API');
 
@@ -35,6 +37,7 @@ final apiProvider = Provider<Dio?>((ref) {
       headers: {'Accept': 'application/json'},
     ),
   );
+  dio.interceptors.add(FirebaseApiInterceptor());
   ref.onDispose(() => dio.close(force: true));
   return dio;
 });

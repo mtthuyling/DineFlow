@@ -3,11 +3,17 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import 'core/app_theme.dart';
+import 'core/firebase_services.dart';
+import 'features/auth/data/active_role.dart';
 import 'features/auth/data/session.dart';
 import 'features/auth/domain/account.dart';
+import 'features/auth/presentation/role_selection_page.dart';
 import 'features/auth/presentation/session_page.dart';
 import 'features/auth/presentation/sign_in_page.dart';
+import 'features/auth/presentation/registration_page.dart';
 import 'features/menu/presentation/menu_page.dart';
+import 'features/menu/data/table_entry.dart';
+import 'features/menu/presentation/table_link_page.dart';
 import 'l10n/app_localizations.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
@@ -15,44 +21,71 @@ final routerProvider = Provider<GoRouter>((ref) {
     initialLocation: '/login',
     redirect: (context, state) {
       final path = state.matchedLocation;
+      String? moveTo(String dest) => path == dest ? null : dest;
       if (path == '/menu' ||
+          path == '/table' ||
           (path == '/login' && ref.read(registrationProvider))) {
         return null;
       }
       final identity = ref.read(identityProvider);
-      if (identity.isLoading || identity.hasError) return '/session';
-      if (identity.asData?.value == null) return '/login';
-      final account = ref.read(accountProvider).asData?.value;
-      if (account == null) return '/session';
-      if (path == '/account') return null;
-      if (AccountRole.values.any(
-        (workspace) => workspace.route == path && account.canOpen(workspace),
-      )) {
+      if (identity.isLoading || identity.hasError) return moveTo('/session');
+      if (identity.asData?.value == null) return moveTo('/login');
+      if (path == '/registration' &&
+          identity.asData?.value?.emailVerified == true) {
         return null;
       }
-      return account.role == AccountRole.customer
-          ? '/menu'
-          : account.role.route;
+      final requested = ref.read(signInRoleProvider);
+      if (requested != null && requested.uid == null) return moveTo('/session');
+      final profile = ref.read(accountProvider);
+      final account = profile.asData?.value;
+      if (profile.isLoading || account == null) return moveTo('/session');
+      if (path == '/account') return null;
+      if (account.roles.isEmpty ||
+          (requested != null &&
+              requested.role == null &&
+              requested.uid != null)) {
+        return '/menu';
+      }
+      if (path == '/roles' && account.roles.length > 1) return null;
+      final role = ref.read(activeRoleProvider);
+      if (role == null) return moveTo('/roles');
+      return path == '/account' || path == role.route ? null : role.route;
     },
     routes: [
       GoRoute(path: '/login', builder: (_, _) => const SignInPage()),
       GoRoute(path: '/session', builder: (_, _) => const SessionPage()),
+      GoRoute(path: '/roles', builder: (_, _) => const RoleSelectionPage()),
+      GoRoute(
+        path: '/registration',
+        builder: (_, _) => const RegistrationPage(),
+      ),
       GoRoute(
         path: '/account',
         builder: (_, _) => const SessionPage(accountPage: true),
       ),
-      GoRoute(path: '/menu', builder: (_, _) => const MenuPage()),
-      for (final role in AccountRole.values.where(
-        (role) => role != AccountRole.customer,
-      ))
+      GoRoute(
+        path: '/menu',
+        builder: (_, state) =>
+            MenuPage(view: state.uri.queryParameters['view']),
+      ),
+      GoRoute(
+        path: '/table',
+        builder: (_, state) => TableLinkPage(
+          key: state.pageKey,
+          entry: TableEntry.parse(state.uri),
+        ),
+      ),
+      for (final role in AccountRole.values)
         GoRoute(
           path: role.route,
-          builder: (_, _) => SessionPage(role: role),
+          builder: (_, _) => SessionPage(key: ValueKey(role), role: role),
         ),
     ],
   );
   ref.listen(identityProvider, (_, _) => router.refresh());
   ref.listen(accountProvider, (_, _) => router.refresh());
+  ref.listen(activeRoleProvider, (_, _) => router.refresh());
+  ref.listen(signInRoleProvider, (_, _) => router.refresh());
   ref.listen(registrationProvider, (_, _) => router.refresh());
   ref.onDispose(router.dispose);
   return router;
@@ -62,12 +95,26 @@ class DineFlowApp extends ConsumerWidget {
   const DineFlowApp({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) => MaterialApp.router(
-    routerConfig: ref.watch(routerProvider),
-    theme: dineFlowTheme(Brightness.light),
-    darkTheme: dineFlowTheme(Brightness.dark),
-    localizationsDelegates: AppLocalizations.localizationsDelegates,
-    supportedLocales: AppLocalizations.supportedLocales,
-    onGenerateTitle: (context) => AppLocalizations.of(context).appName,
-  );
+  Widget build(BuildContext context, WidgetRef ref) {
+    ref.listen(activeRoleProvider, (previous, next) {
+      if (next != null && previous != next) {
+        FirebaseServices.event(
+          'workspace_open',
+          parameters: {'role': next.name},
+        );
+      }
+    });
+    return MaterialApp.router(
+      routerConfig: ref.watch(routerProvider),
+      theme: dineFlowTheme(Brightness.light),
+      themeMode: ThemeMode.light,
+      localeResolutionCallback: (locale, supported) =>
+          locale?.languageCode == 'en'
+          ? const Locale('en')
+          : const Locale('vi'),
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      onGenerateTitle: (context) => AppLocalizations.of(context).appName,
+    );
+  }
 }

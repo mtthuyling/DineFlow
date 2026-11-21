@@ -7,6 +7,7 @@ plugins {
 // Cho phép build và duyệt thực đơn khách khi máy chưa có cấu hình Firebase.
 if (file("google-services.json").isFile) {
     apply(plugin = "com.google.gms.google-services")
+    apply(plugin = "com.google.firebase.crashlytics")
 }
 
 android {

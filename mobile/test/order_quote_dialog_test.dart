@@ -1,10 +1,14 @@
+import 'support/test_preferences.dart';
 
+import 'package:mobile/features/menu/data/tracked_orders.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile/core/network.dart';
+import 'package:mobile/core/authorized_api.dart';
+import 'package:mobile/features/menu/data/cart.dart';
 import 'package:mobile/features/menu/presentation/order_quote_dialog.dart';
 import 'package:mobile/l10n/app_localizations.dart';
 
@@ -15,9 +19,7 @@ void main() {
 
     try {
       // Tạo API giả lập để kiểm thử mà không cần backend thật.
-      final dio = Dio(
-        BaseOptions(baseUrl: 'https://example.test/'),
-      );
+      final dio = Dio(BaseOptions(baseUrl: 'https://example.test/'));
       addTearDown(dio.close);
 
       // Lưu các lần gửi yêu cầu đặt món.
@@ -63,9 +65,7 @@ void main() {
                 requestOptions: request,
                 statusCode: 200,
                 data: {
-                  'data': {
-                    'id': 'test-order-id',
-                  },
+                  'data': {'id': 'test-order-id'},
                 },
               ),
             );
@@ -77,30 +77,27 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
-            apiProvider.overrideWithValue(dio),
-            offlineProvider.overrideWith(
-              (ref) => Stream.value(false),
+            trackingStorageProvider.overrideWithValue(TestPreferences()),
+            tableOrderApiProvider.overrideWithValue(
+              TableOrderApi(AuthorizedApi(dio, (_) async => 'fixture')),
             ),
+            offlineProvider.overrideWith((ref) => Stream.value(false)),
           ],
           child: MaterialApp(
             locale: const Locale('en'),
-            localizationsDelegates:
-                AppLocalizations.localizationsDelegates,
-            supportedLocales:
-                AppLocalizations.supportedLocales,
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
             home: const Scaffold(
               body: OrderQuoteDialog(
                 branch: 'demo-q1',
+                sessionCode: 'pa1.test',
                 items: {
-                  'tea': (
-                    item: (
-                      id: 'tea',
-                      name: 'Tea',
-                      description: null,
-                      price: 45000,
-                    ),
-                    quantity: 1,
-                  ),
+                  'tea': CartLine((
+                    id: 'tea',
+                    name: 'Tea',
+                    description: null,
+                    price: 45000,
+                  ), 1),
                 },
               ),
             ),
@@ -108,16 +105,8 @@ void main() {
         ),
       );
 
-      // Nhập ghi chú đặt món.
-      await tester.enterText(
-        find.byType(TextField),
-        List.filled(48, 'a').join(),
-      );
-
       // Kiểm tra món và giá.
-      await tester.tap(
-        find.text('Check dishes and prices'),
-      );
+      await tester.tap(find.text('Check dishes and prices'));
       await tester.pumpAndSettle();
 
       // Xác nhận đặt món lần đầu.
@@ -128,10 +117,12 @@ void main() {
       expect(find.text('Order received'), findsNothing);
 
       expect(
-        tester.widget<TextField>(
-          find.byType(TextField),
-        ).enabled,
-        isFalse,
+        tester
+            .widget<IconButton>(
+              find.widgetWithIcon(IconButton, Icons.remove_circle_outline),
+            )
+            .onPressed,
+        isNull,
       );
 
       // Gửi lại cùng đơn hàng.
@@ -147,16 +138,10 @@ void main() {
       expect(key, matches(r'^[0-9a-f]{32}$'));
 
       // Hai lần gửi phải dùng chung một Idempotency-Key.
-      expect(
-        attempts.last.headers['Idempotency-Key'],
-        key,
-      );
+      expect(attempts.last.headers['Idempotency-Key'], key);
 
       // Payload hai lần gửi phải giống nhau.
-      expect(
-        attempts.last.data,
-        attempts.first.data,
-      );
+      expect(attempts.last.data, attempts.first.data);
 
       // Đơn hàng cuối cùng được xác nhận thành công.
       expect(find.text('Order received'), findsOneWidget);

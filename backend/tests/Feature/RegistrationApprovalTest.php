@@ -47,6 +47,18 @@ class RegistrationApprovalTest extends TestCase
         $this->getJson('/api/v1/admin/registrations')->assertForbidden();
     }
 
+    public function test_two_staff_devices_on_one_wifi_have_independent_polling_limits(): void
+    {
+        $url = '/api/v1/branches/demo-q1/tables';
+        foreach (['admin', 'staff'] as $identity) {
+            $this->withToken($identity);
+            for ($i = 0; $i < 60; $i++) {
+                $this->getJson($url)->assertOk();
+            }
+            $this->getJson($url)->assertTooManyRequests();
+        }
+    }
+
     public function test_granting_kitchen_at_another_branch_keeps_staff_at_the_original_branch(): void
     {
         DB::table('branches')->insert(['id' => 'q3', 'name' => 'Q3', 'address' => '', 'phone' => '', 'open_hours' => '']);

@@ -1,30 +1,36 @@
-import 'dart:math';
-
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/network.dart';
+import '../../../core/app_theme.dart';
 import '../../../core/ui_errors.dart';
 import '../../../l10n/app_localizations.dart';
-import '../data/menu_api.dart';
+import '../../auth/data/session.dart';
+import '../data/cart.dart';
+import '../data/pending_order.dart';
+import '../data/tracked_orders.dart';
+import 'order_tracking_sheet.dart';
 
 class OrderQuoteDialog extends ConsumerStatefulWidget {
   const OrderQuoteDialog({
     super.key,
     required this.branch,
     required this.items,
+    this.sessionCode,
+    this.onPlaced,
   });
 
   final String branch;
-  final Map<String, ({MenuItem item, int quantity})> items;
+  final Map<String, CartLine> items;
+  final String? sessionCode;
+  final Future<void> Function(OrderTracking)? onPlaced;
 
   @override
   ConsumerState<OrderQuoteDialog> createState() => _OrderQuoteDialogState();
 }
 
 class _OrderQuoteDialogState extends ConsumerState<OrderQuoteDialog> {
-  final _code = TextEditingController();
   final _cancel = CancelToken();
   late final _items = Map.of(widget.items);
   bool _busy = false;
@@ -33,49 +39,28 @@ class _OrderQuoteDialogState extends ConsumerState<OrderQuoteDialog> {
   String? _orderKey;
   String? _orderId;
   bool _needsStaff = false;
-
-  Map<String, Object> get _payload => {
-    'branch_id': widget.branch,
-    'items': [
-      for (final line in _items.values)
-        {'menu_item_id': line.item.id, 'quantity': line.quantity},
-    ],
-  };
-
-  String get _sessionCode => _code.text.trim().toLowerCase();
+  String get _sessionCode => widget.sessionCode!;
 
   @override
   void dispose() {
     _cancel.cancel();
-    _code.dispose();
     super.dispose();
   }
 
   Future<void> _check() async {
+    if (_busy) return;
     final strings = AppLocalizations.of(context);
-    final code = _sessionCode;
-    if (!RegExp(r'^[a-f0-9]{48}$').hasMatch(code)) {
-      setState(() => _error = strings.invalidSessionCode);
-      return;
-    }
+    final code = widget.sessionCode;
+    if (code == null) return;
     setState(() {
       _busy = true;
       _quote = null;
       _error = null;
     });
     try {
-      final response = await ref
-          .read(apiProvider)!
-          .post<Map<String, dynamic>>(
-            'order-quotes',
-            data: _payload,
-            options: Options(
-              headers: {'X-Table-Session': code},
-              followRedirects: false,
-            ),
-            cancelToken: _cancel,
-          );
-      final data = response.data!['data'] as Map;
+      final data = await ref
+          .read(tableOrderApiProvider)
+          .quote(widget.branch, _items.values.toList(), code, _cancel);
       if (!mounted) return;
       if (data['branch_id'] != widget.branch) {
         setState(() => _error = strings.sessionUnavailable);
@@ -107,43 +92,80 @@ class _OrderQuoteDialogState extends ConsumerState<OrderQuoteDialog> {
     final quote = _quote;
     if (_busy || quote == null || _orderId != null || _needsStaff) return;
     final strings = AppLocalizations.of(context);
-    final isRetry = _orderKey != null;
-    final random = Random.secure();
-    final key =
-        _orderKey ??
-        List.generate(
-          16,
-          (_) => random.nextInt(256).toRadixString(16).padLeft(2, '0'),
-        ).join();
+    final uid = ref.read(identityProvider).asData?.value?.uid;
+    final journal = PendingOrder(
+      ref.read(trackingStorageProvider),
+      uid ?? '',
+      quote.version,
+    );
+    final previous = _orderKey;
+    var isRetry = previous != null;
     setState(() {
-      _orderKey = key;
       _busy = true;
       _error = null;
     });
     try {
-      final response = await ref
-          .read(apiProvider)!
-          .post<Map<String, dynamic>>(
-            'orders',
-            data: {..._payload, 'quote_version': quote.version},
-            options: Options(
-              headers: {
-                'X-Table-Session': _sessionCode,
-                'Idempotency-Key': key,
-              },
-              followRedirects: false,
-            ),
-            cancelToken: _cancel,
+      final String key;
+      if (previous != null) {
+        key = previous;
+      } else {
+        try {
+          final saved = await journal.acquire();
+          key = saved.key;
+          isRetry = saved.retry;
+        } catch (_) {
+          if (mounted) {
+            setState(
+              () => _error = 'Chưa lưu được yêu cầu đặt món. Hãy kiểm tra bộ nhớ rồi thử lại.',
+            );
+          }
+          return;
+        }
+      }
+      if (!mounted || ref.read(identityProvider).asData?.value?.uid != uid) {
+        return;
+      }
+      _orderKey = key;
+      final data = await ref
+          .read(tableOrderApiProvider)
+          .place(
+            widget.branch,
+            _items.values.toList(),
+            _sessionCode,
+            quote.version,
+            key,
+            _cancel,
           );
-      final id = (response.data!['data'] as Map)['id'] as String;
+      final id = data['id'] as String;
       if (!mounted) return;
       setState(() {
         _orderId = id;
         _items.clear();
       });
+      try {
+        await widget.onPlaced?.call(
+          OrderTracking(branch: widget.branch, id: id, code: _sessionCode),
+        );
+        await journal.finish(key);
+      } catch (_) {
+        // Keeping a completed key allows a retry to recover the same receipt.
+      }
     } catch (error) {
       if (!mounted) return;
       final status = error is DioException ? error.response?.statusCode : null;
+      final attemptedKey = _orderKey;
+      if (attemptedKey != null &&
+          status != null &&
+          status < 500 &&
+          status != 429 &&
+          !(isRetry && status == 401)) {
+        try {
+          await journal.finish(attemptedKey);
+        } catch (_) {
+          // The server still validates key and request content on every retry.
+        }
+        if (!mounted) return;
+      }
       setState(() {
         if (isRetry && status == 401) {
           _needsStaff = true;
@@ -156,6 +178,10 @@ class _OrderQuoteDialogState extends ConsumerState<OrderQuoteDialog> {
             409 => strings.quoteChanged,
             _ => strings.quoteInvalid,
           };
+        } else if (status != null && status < 500 && status != 429) {
+          _quote = null;
+          _orderKey = null;
+          _error = errorMessage(strings, error);
         } else {
           // Nếu mất phản hồi, giữ cùng payload và key cho lần thử lại.
           _error = strings.orderRetry;
@@ -173,7 +199,7 @@ class _OrderQuoteDialogState extends ConsumerState<OrderQuoteDialog> {
     final offline = ref.watch(offlineProvider).asData?.value == true;
     final canEdit = !_busy && _orderKey == null;
     return PopScope(
-      canPop: canEdit || _needsStaff,
+      canPop: canEdit || _needsStaff || _orderId != null,
       child: AlertDialog(
         title: Text(strings.cart),
         content: SingleChildScrollView(
@@ -189,6 +215,18 @@ class _OrderQuoteDialogState extends ConsumerState<OrderQuoteDialog> {
                     child: ListTile(
                       title: Text(strings.orderReceived),
                       subtitle: SelectableText(id),
+                      trailing: IconButton(
+                        tooltip: strings.trackOrder,
+                        icon: const Icon(Icons.receipt_long_outlined),
+                        onPressed: () => showOrderTracking(
+                          context,
+                          OrderTracking(
+                            branch: widget.branch,
+                            id: id,
+                            code: _sessionCode,
+                          ),
+                        ),
+                      ),
                     ),
                   )
                 else if (_items.isEmpty)
@@ -197,7 +235,12 @@ class _OrderQuoteDialogState extends ConsumerState<OrderQuoteDialog> {
                   ListTile(
                     contentPadding: EdgeInsets.zero,
                     title: Text(line.item.name),
-                    subtitle: Text('× ${line.quantity}'),
+                    subtitle: Text(
+                      [
+                        '× ${line.quantity}',
+                        line.description,
+                      ].where((part) => part.isNotEmpty).join(' · '),
+                    ),
                     trailing: IconButton(
                       tooltip: strings.removeItem,
                       icon: const Icon(Icons.remove_circle_outline),
@@ -205,11 +248,10 @@ class _OrderQuoteDialogState extends ConsumerState<OrderQuoteDialog> {
                           ? null
                           : () => setState(() {
                               if (line.quantity == 1) {
-                                _items.remove(line.item.id);
+                                _items.remove(line.key);
                               } else {
-                                _items[line.item.id] = (
-                                  item: line.item,
-                                  quantity: line.quantity - 1,
+                                _items[line.key] = line.withQuantity(
+                                  line.quantity - 1,
                                 );
                               }
                               _quote = null;
@@ -217,22 +259,8 @@ class _OrderQuoteDialogState extends ConsumerState<OrderQuoteDialog> {
                             }),
                     ),
                   ),
-                if (_items.isNotEmpty) ...[
-                  const SizedBox(height: 12),
-                  TextField(
-                    controller: _code,
-                    enabled: canEdit,
-                    autocorrect: false,
-                    enableSuggestions: false,
-                    decoration: InputDecoration(labelText: strings.sessionCode),
-                    onChanged: (_) => setState(() {
-                      _quote = null;
-                      _error = null;
-                    }),
-                  ),
-                  const SizedBox(height: 12),
-                  Text(strings.quoteOnly),
-                ],
+                if (_items.isNotEmpty && widget.sessionCode == null)
+                  Text(strings.scanTablePrompt),
                 if (_busy)
                   LinearProgressIndicator(semanticsLabel: strings.loading),
                 if (offline) Text(strings.offline),
@@ -262,19 +290,21 @@ class _OrderQuoteDialogState extends ConsumerState<OrderQuoteDialog> {
             child: Text(strings.dismiss),
           ),
           if (_orderId == null && !_needsStaff)
-            FilledButton(
-              onPressed: _busy || offline || _items.isEmpty
+            DineAction(
+              onPressed:
+                  _busy ||
+                      offline ||
+                      _items.isEmpty ||
+                      widget.sessionCode == null
                   ? null
                   : _quote == null
                   ? _check
                   : _submit,
-              child: Text(
-                _quote == null
-                    ? strings.previewOrder
-                    : _orderKey == null
-                    ? strings.placeOrder
-                    : strings.retryOrder,
-              ),
+              label: _quote == null
+                  ? strings.previewOrder
+                  : _orderKey == null
+                  ? strings.placeOrder
+                  : strings.retryOrder,
             ),
         ],
       ),

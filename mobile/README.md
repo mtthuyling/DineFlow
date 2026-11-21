@@ -1,22 +1,51 @@
 # DineFlow Mobile
 
-Flutter Web và Android với scaffold iOS. Giao diện mặc định tiếng Việt, có bản dịch tiếng Anh và theo chế độ sáng/tối của hệ thống.
+Flutter Web và Android với scaffold iOS. Giao diện có tiếng Việt và tiếng Anh. E‑Menu dùng nền sáng từ React và KDS có giao diện tối riêng.
+
+LIVE ORDER QUEUE và đăng ký nhân sự đã nối Laravel. Khách mở biểu tượng Theo dõi đơn để xem số, vị trí, ETA và các đơn đã lưu trên thiết bị. Staff xem tab Hàng đợi trực tiếp, Admin xem mục Duyệt nhân sự. [Cấu hình Firebase và nghiệm thu push](../docs/firebase-integration-audit.md).
+
+## Chạy trong VS Code
+
+Mở thư mục gốc `DineFlow` bằng **File → Open Folder**. Bật MySQL trong XAMPP nếu dịch vụ đang dừng. Mở hai terminal PowerShell bằng **Terminal → New Terminal** và giữ cả hai chạy.
+
+Terminal 1 tại thư mục gốc
+
+```powershell
+Set-Location backend
+$env:DINEFLOW_WEB_ORIGINS='http://localhost:7357'
+php -d extension=sodium -S localhost:8000 -t public public/index.php
+```
+
+Laravel dùng `backend/.env` của máy. Nếu cần kiểm tra trạng thái schema, chạy `php -d extension=sodium artisan migrate:status` từ `backend`. QR cần `APP_KEY` ổn định. Khi thiết lập một bản development có `APP_KEY` trống, chạy `php -d extension=sodium artisan key:generate` một lần.
+
+Terminal 2 tại thư mục gốc
+
+```powershell
+Set-Location mobile
+flutter pub get
+flutter gen-l10n
+flutter run -d chrome --web-hostname=localhost --web-port=7357 --dart-define-from-file=web-config.local.json
+```
+
+Tệp cục bộ `mobile/web-config.local.json` dùng cấu hình Firebase Web đã có và `DINEFLOW_API_URL=http://localhost:8000/api/v1`. Mở Chrome tại [Flutter Web](http://localhost:7357). Bấm `r` trong terminal Flutter để hot reload hoặc `q` để dừng. Đăng nhập tài khoản nhiều vai trò để thấy **Chọn vai trò làm việc** rồi đổi vai trò trong biểu tượng lưới trên AppBar. Để so với React, mở terminal thứ ba tại root và chạy `npm.cmd run dev -- --host localhost`.
+
+Trong Flutter, Staff chọn bàn → Mở bàn → QR phiên bàn. Thử trên cùng máy bằng **Sao chép liên kết bàn** rồi mở tab khác. Để quét từ điện thoại, host Flutter Web và API tại URL HTTPS mà điện thoại truy cập được. Bản native cần `--dart-define=DINEFLOW_ORDER_WEB_URL=…` trỏ đến Flutter Web để tạo link.
 
 ## Flutter Web trên Chrome
 
 Chạy Laravel ở cổng 8000 theo [hướng dẫn backend](../backend/README.md). Trong terminal Laravel đặt `$env:DINEFLOW_WEB_ORIGINS='http://localhost:7357'` trước khi khởi động. Giữ đúng hostname và port để CORS khớp.
 
-Từ thư mục `mobile`, sao chép `web-config.example.json` sang `web-config.json.local` nếu chưa có tệp. Điền các trường Firebase từ Web App **DineFlow-Web** theo [Firebase checklist](../docs/rebuild/05-firebase-checklist.md). Tệp cục bộ được Git ignore.
+Từ thư mục `mobile`, dùng `web-config.local.json` hiện có. Nếu thiết lập lần đầu, sao chép `web-config.example.json` sang tên đó và điền các trường Firebase từ Web App **DineFlow-Web** theo [Firebase checklist](../docs/rebuild/05-firebase-checklist.md). Tệp cục bộ được Git ignore.
 
 ```powershell
 flutter pub get
-flutter run -d chrome --web-hostname=localhost --web-port=7357 --dart-define-from-file=web-config.json.local
-flutter build web --dart-define-from-file=web-config.json.local
+flutter run -d chrome --web-hostname=localhost --web-port=7357 --dart-define-from-file=web-config.local.json
+flutter build web --dart-define-from-file=web-config.local.json
 ```
 
 Để mở bản đã build mà không chạy lại compiler, chạy `php -S localhost:7357 -t build/web` từ `mobile`, rồi mở `http://localhost:7357` trên Chrome.
 
-Với Web và Laravel đang chạy, từ root chạy `node mobile/test/chrome_smoke.mjs` để kiểm tra lối vào khách và món demo của `demo-q1` trên Chrome headless. Test tạo profile riêng trong `.rebuild-check`. Có thể đặt `CHROME_EXECUTABLE` nếu Chrome cài ở đường dẫn khác.
+Với Web và Laravel đang chạy trên database demo, từ root chạy `node mobile/test/chrome_smoke.mjs` để kiểm tra lối vào khách, danh sách và chi tiết món của `demo-q1` trên Chrome headless. Test tạo profile riêng trong `.rebuild-check`. Có thể đặt `DINEFLOW_SMOKE_WINDOW='390,844'` để kiểm tra viewport nhỏ hoặc `CHROME_EXECUTABLE` nếu Chrome cài ở đường dẫn khác.
 
 Google trên Chrome mở popup Firebase; Android dùng Google Sign-In native. `DINEFLOW_LOCAL_WEB_API=true` cho phép bản Web cục bộ gọi HTTP loopback. Bản phát hành dùng URL HTTPS. Dùng từng lệnh Flutter một trên máy 8 GB. Nếu Windows lỗi font subsetting hoặc analyzer vì đường dẫn có dấu, dùng `subst` như phần Android bên dưới rồi chạy lệnh Web trong ổ ánh xạ.
 
@@ -28,12 +57,12 @@ Từ root DineFlow:
 Set-Location mobile
 flutter pub get
 flutter gen-l10n
-flutter analyze
+dart analyze
 flutter test
-flutter build apk --debug
+flutter build apk --debug "--dart-define=DINEFLOW_API_URL=https://dineflow-dev.example/api/v1"
 ```
 
-Các nút xác thực phụ thuộc cấu hình Android của project Firebase. Xem [Firebase checklist](../docs/rebuild/05-firebase-checklist.md). Duyệt khách sử dụng API menu thật khi truyền URL. Nếu API thiếu cấu hình hoặc không kết nối được, app hiển thị trạng thái tương ứng.
+Thay `https://dineflow-dev.example/api/v1` bằng URL HTTPS của backend phát triển. Các nút xác thực phụ thuộc cấu hình Android của project Firebase. Xem [Firebase checklist](../docs/rebuild/05-firebase-checklist.md). Nếu API thiếu cấu hình hoặc không kết nối được, app hiển thị trạng thái tương ứng.
 
 Nếu Flutter hoặc Gradle gặp lỗi đường dẫn có dấu trên Windows, mở PowerShell tại root DineFlow và dùng ổ trống tạm. Ví dụ:
 
@@ -52,3 +81,12 @@ try {
 SDK Android cần Platform 36, Platform 34 và NDK 28.2.13676358 cho bản Flutter và plugin đã kiểm tra. [Cài NDK trong Android Studio](https://developer.android.com/studio/projects/install-ndk)
 
 APK nằm trong `build/app/outputs/flutter-apk/`. Khi có môi trường Android từ xa, làm theo [hướng dẫn Firebase Test Lab](../docs/rebuild/07-android-test-lab.md). Luồng nghiệp vụ từ xa cần API thử nghiệm HTTPS có thể truy cập từ thiết bị đó.
+
+Nếu Gradle thiếu bộ nhớ hoặc lỗi đọc đường dẫn sau khi đổi ổ ánh xạ, từ `mobile/android` trên ổ ánh xạ có thể chạy bản debug qua Gradle trực tiếp:
+
+```powershell
+$dineflowDefine = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes('DINEFLOW_API_URL=https://dineflow-dev.example/api/v1'))
+.\gradlew.bat :app:assembleDebug "-Ptarget=lib/main.dart" "-Pdart-defines=$dineflowDefine" "-Dorg.gradle.jvmargs=-Xmx2g -XX:MaxMetaspaceSize=1g" --max-workers=2
+```
+
+Màn vận hành dùng role và chi nhánh từ Laravel. Dùng tài khoản Firebase thử có email đã xác minh và hồ sơ Laravel phù hợp theo [checklist](../docs/rebuild/05-firebase-checklist.md). Xem [bàn giao tích hợp Flutter](../docs/DINEFLOW_FLUTTER_INTEGRATION_REPORT.md) để biết màn hình, API và các ca nghiệm thu.

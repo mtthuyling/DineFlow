@@ -1,19 +1,26 @@
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:qr_flutter/qr_flutter.dart';
 
 import '../../../core/network.dart';
 import '../../../core/status_view.dart';
 import '../../../core/ui_errors.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../auth/domain/account.dart';
-import '../../menu/data/menu_api.dart';
+import '../../menu/data/table_entry.dart';
+import '../../operations/presentation/order_boards.dart';
+import '../../../core/app_theme.dart';
+import '../../../core/dine_widgets.dart';
 import '../data/tables_api.dart';
 
 class TablesPage extends ConsumerStatefulWidget {
-  const TablesPage({super.key, required this.account, required this.workspace});
+  const TablesPage({super.key, required this.branch, required this.workspace});
 
-  final Account account;
+  final String branch;
   final AccountRole workspace;
 
   @override
@@ -21,60 +28,21 @@ class TablesPage extends ConsumerStatefulWidget {
 }
 
 class _TablesPageState extends ConsumerState<TablesPage> {
-  String? _branch;
   bool _busy = false;
 
-  bool get _canEdit => const {
-    AccountRole.manager,
-    AccountRole.admin,
-  }.contains(widget.workspace);
+  bool get _canOrder =>
+      const {AccountRole.staff, AccountRole.admin}.contains(widget.workspace);
+
+  bool get _canEdit => widget.workspace == AccountRole.admin;
 
   @override
   Widget build(BuildContext context) {
     final strings = AppLocalizations.of(context);
     final offline = ref.watch(offlineProvider).asData?.value == true;
-    final branches = ref.watch(branchesProvider);
-    final List<Branch>? allowed = widget.account.role == AccountRole.admin
-        ? branches.asData?.value
-        : widget.account.branchIds
-              .map(
-                (id) => (
-                  id: id,
-                  name:
-                      branches.asData?.value
-                          .where((branch) => branch.id == id)
-                          .firstOrNull
-                          ?.name ??
-                      id,
-                ),
-              )
-              .toList();
     if (offline) {
       return StatusView(icon: Icons.wifi_off, message: strings.offline);
     }
-    if (allowed == null) {
-      return branches.hasError
-          ? StatusView(
-              icon: Icons.error_outline,
-              message: errorMessage(strings, branches.error!),
-              action: TextButton(
-                onPressed: () => ref.invalidate(branchesProvider),
-                child: Text(strings.retry),
-              ),
-            )
-          : Center(
-              child: CircularProgressIndicator(semanticsLabel: strings.loading),
-            );
-    }
-    if (allowed.isEmpty) {
-      return StatusView(
-        icon: Icons.storefront_outlined,
-        message: strings.noBranches,
-      );
-    }
-    final branch = allowed.any((entry) => entry.id == _branch)
-        ? _branch!
-        : allowed.first.id;
+    final branch = widget.branch;
     final provider = tablesProvider(branch);
     return Column(
       children: [
@@ -83,20 +51,9 @@ class _TablesPageState extends ConsumerState<TablesPage> {
           child: Row(
             children: [
               Expanded(
-                child: DropdownButton<String>(
-                  value: branch,
-                  isExpanded: true,
-                  items: allowed
-                      .map(
-                        (entry) => DropdownMenuItem(
-                          value: entry.id,
-                          child: Text(entry.name),
-                        ),
-                      )
-                      .toList(),
-                  onChanged: _busy
-                      ? null
-                      : (value) => setState(() => _branch = value),
+                child: Text(
+                  strings.floorPlan,
+                  style: Theme.of(context).textTheme.titleLarge,
                 ),
               ),
               IconButton(
@@ -136,58 +93,90 @@ class _TablesPageState extends ConsumerState<TablesPage> {
                         icon: Icons.table_restaurant_outlined,
                         message: strings.noTables,
                       )
-                    : ListView(
-                        padding: const EdgeInsets.symmetric(horizontal: 16),
-                        children: [
-                          for (final table in tables)
-                            Card(
-                              child: ListTile(
-                                title: Text(table.name),
-                                subtitle: Text(
-                                  '${strings.capacity} ${table.capacity} · ${table.sessionId != null
-                                      ? strings.tableOccupied
-                                      : table.active
-                                      ? strings.tableAvailable
-                                      : strings.tableInactive}',
-                                ),
-                                trailing: Row(
-                                  mainAxisSize: MainAxisSize.min,
+                    : GridView.builder(
+                        padding: const EdgeInsets.all(16),
+                        gridDelegate:
+                            const SliverGridDelegateWithMaxCrossAxisExtent(
+                              maxCrossAxisExtent: 240,
+                              mainAxisExtent: 154,
+                              crossAxisSpacing: 10,
+                              mainAxisSpacing: 10,
+                            ),
+                        itemCount: tables.length,
+                        itemBuilder: (context, index) {
+                          final table = tables[index];
+                          final occupied = table.sessionId != null;
+                          final label =
+                              switch (table.attention) {
+                                'support' => 'Cần hỗ trợ',
+                                'payment' => 'Chờ thu tiền',
+                                'new_order' => 'Vừa gọi món',
+                                'ready' => 'Sẵn sàng phục vụ',
+                                'cooking' => 'Bếp đang làm',
+                                _ => null,
+                              } ??
+                              (table.needsPayment
+                                  ? strings.tableNeedsPayment
+                                  : occupied
+                                  ? strings.tableOccupied
+                                  : table.active
+                                  ? strings.tableAvailable
+                                  : strings.tableInactive);
+                          return Card(
+                            clipBehavior: Clip.antiAlias,
+                            child: InkWell(
+                              onTap: _busy
+                                  ? null
+                                  : () => _details(branch, table, label),
+                              child: Padding(
+                                padding: const EdgeInsets.all(10),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    if (_canEdit)
-                                      IconButton(
-                                        tooltip: strings.editTable,
-                                        onPressed: _busy
-                                            ? null
-                                            : () => _edit(branch, table),
-                                        icon: const Icon(Icons.edit_outlined),
+                                    Text(
+                                      table.name,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .titleLarge,
+                                    ),
+                                    Text(
+                                      '${strings.capacity} ${table.capacity}',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                    if (occupied)
+                                      Text(
+                                        '${table.itemCount} món · ${money(context, table.balance)}',
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
                                       ),
-                                    if (table.sessionId case final session?)
-                                      IconButton(
-                                        tooltip: strings.closeTable,
-                                        onPressed: _busy
-                                            ? null
-                                            : () => _close(
-                                                branch,
-                                                table,
-                                                session,
-                                              ),
-                                        icon: const Icon(Icons.lock_outline),
-                                      )
-                                    else if (table.active)
-                                      IconButton(
-                                        tooltip: strings.openTable,
-                                        onPressed: _busy
-                                            ? null
-                                            : () => _open(branch, table),
-                                        icon: const Icon(
-                                          Icons.lock_open_outlined,
-                                        ),
+                                    const Spacer(),
+                                    FittedBox(
+                                      fit: BoxFit.scaleDown,
+                                      child: DinePill(
+                                        label,
+                                        color: table.needsPayment
+                                            ? const Color(0xff991b1b)
+                                            : occupied
+                                            ? const Color(0xff92400e)
+                                            : dineGreen,
+                                        background: table.needsPayment
+                                            ? const Color(0xfffee2e2)
+                                            : occupied
+                                            ? const Color(0xfffef3c7)
+                                            : table.active
+                                            ? const Color(0xffd1fae5)
+                                            : const Color(0xffe2e8f0),
                                       ),
+                                    ),
                                   ],
                                 ),
                               ),
                             ),
-                        ],
+                          );
+                        },
                       ),
               ),
         ),
@@ -195,10 +184,110 @@ class _TablesPageState extends ConsumerState<TablesPage> {
     );
   }
 
+  Future<void> _details(String branch, DiningTable table, String label) async {
+    final s = AppLocalizations.of(context);
+    final selected = await showModalBottomSheet<String>(
+      context: context,
+      useSafeArea: true,
+      showDragHandle: true,
+      builder: (context) => SafeArea(
+        top: false,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                table.name,
+                style: Theme.of(context).textTheme.headlineMedium,
+              ),
+              Text('${s.capacity} ${table.capacity} · $label'),
+              const SizedBox(height: 14),
+              if (_canEdit && table.active && table.sessionId == null)
+                OutlinedButton.icon(
+                  icon: const Icon(Icons.qr_code),
+                  label: Text(s.showTableQr),
+                  onPressed: () => Navigator.pop(context, 'qr'),
+                ),
+              if (_canOrder && table.sessionId != null) ...[
+                DineAction(
+                  label: s.newTableOrder,
+                  icon: LucideIcons.receipt,
+                  onPressed: () => Navigator.pop(context, 'order'),
+                ),
+                OutlinedButton.icon(
+                  icon: const Icon(LucideIcons.qrCode),
+                  label: Text(s.showTableQr),
+                  onPressed: () => Navigator.pop(context, 'qr'),
+                ),
+                OutlinedButton(
+                  onPressed: () => Navigator.pop(context, 'orders'),
+                  child: Text(s.tableOrders),
+                ),
+              ],
+              if (table.sessionId != null || table.active)
+                if (table.sessionId == null)
+                  DineAction(
+                    label: s.openTable,
+                    onPressed: () => Navigator.pop(context, 'session'),
+                  )
+                else
+                  OutlinedButton(
+                    onPressed: () => Navigator.pop(context, 'session'),
+                    child: Text(s.closeTable),
+                  ),
+              if (_canEdit)
+                OutlinedButton(
+                  onPressed: () => Navigator.pop(context, 'edit'),
+                  child: Text(s.editTable),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (!mounted || _busy) return;
+    if (selected == 'edit') {
+      await _edit(branch, table);
+    } else if (selected == 'orders') {
+      await showModalBottomSheet<void>(
+        context: context,
+        isScrollControlled: true,
+        showDragHandle: true,
+        useSafeArea: true,
+        builder: (_) => FractionallySizedBox(
+          heightFactor: .85,
+          child: ServiceOrders(
+            branch: branch,
+            role: widget.workspace,
+            table: table.id,
+          ),
+        ),
+      );
+      if (mounted) ref.invalidate(tablesProvider(branch));
+    } else if (selected == 'qr' || selected == 'order') {
+      final session = table.sessionId;
+      await _run(
+        branch,
+        (api) =>
+            _showEntry(api, branch, table, session, order: selected == 'order'),
+      );
+    } else if (selected == 'session') {
+      final session = table.sessionId;
+      if (session == null) {
+        await _open(branch, table);
+      } else {
+        await _close(branch, table, session);
+      }
+    }
+  }
+
   Future<void> _run(
     String branch,
-    Future<void> Function(TablesApi api) action,
-  ) async {
+    Future<void> Function(TablesApi api) action, {
+    String? conflictMessage,
+  }) async {
     if (_busy) return;
     final strings = AppLocalizations.of(context);
     setState(() => _busy = true);
@@ -206,9 +295,13 @@ class _TablesPageState extends ConsumerState<TablesPage> {
       await action(ref.read(tablesApiProvider));
     } catch (error) {
       if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text(errorMessage(strings, error))));
+        final conflict =
+            error is DioException && error.response?.statusCode == 409;
+        final message = conflict && conflictMessage != null
+            ? conflictMessage
+            : errorMessage(strings, error);
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(message)));
       }
     } finally {
       if (mounted) {
@@ -236,27 +329,79 @@ class _TablesPageState extends ConsumerState<TablesPage> {
     );
   }
 
-  Future<void> _open(String branch, DiningTable table) => _run(branch, (
-    api,
-  ) async {
-    final code = await api.open(branch, table.id);
+  Future<void> _open(String branch, DiningTable table) =>
+      _run(branch, (api) async {
+        final session = await api.open(branch, table.id);
+        if (!mounted || !_canOrder) return;
+        await _showEntry(api, branch, table, session);
+      });
+
+  Future<void> _showEntry(
+    TablesApi api,
+    String branch,
+    DiningTable table,
+    String? session, {
+    bool order = false,
+  }) async {
+    final entry = TableEntry(
+      workspaceIssued: true,
+      branch: branch,
+      code: await api.qr(branch, table.id, session),
+    );
     if (!mounted) return;
+    if (order) {
+      await _openMenu(entry);
+      return;
+    }
     final strings = AppLocalizations.of(context);
-    await showDialog<void>(
+    final url = entry.shareLink();
+    final orderHere = await showDialog<bool>(
       context: context,
       builder: (dialog) => AlertDialog(
-        title: Text(strings.sessionCode),
-        content: SelectableText(code),
+        scrollable: true,
+        title: Text('${strings.showTableQr} · ${table.name}'),
+        content: url == null
+            ? Text(strings.qrWebConfig)
+            : Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Semantics(
+                    label: strings.scanTablePrompt,
+                    image: true,
+                    child: QrImageView(
+                      data: url.toString(),
+                      size: 228,
+                      padding: const EdgeInsets.all(20),
+                      backgroundColor: Colors.white,
+                      eyeStyle: const QrEyeStyle(
+                        eyeShape: QrEyeShape.square,
+                        color: dineInk,
+                      ),
+                      dataModuleStyle: const QrDataModuleStyle(
+                        dataModuleShape: QrDataModuleShape.square,
+                        color: dineInk,
+                      ),
+                    ),
+                  ),
+                  Text(strings.scanTablePrompt),
+                ],
+              ),
         actions: [
+          if (url != null)
+            TextButton(
+              onPressed: () async {
+                await Clipboard.setData(ClipboardData(text: url.toString()));
+                if (dialog.mounted) {
+                  ScaffoldMessenger.of(
+                    dialog,
+                  ).showSnackBar(SnackBar(content: Text(strings.codeCopied)));
+                }
+              },
+              child: Text(strings.copyTableLink),
+            ),
           TextButton(
-            onPressed: () async {
-              await Clipboard.setData(ClipboardData(text: code));
-              if (dialog.mounted) {
-                ScaffoldMessenger.of(dialog)
-                    .showSnackBar(SnackBar(content: Text(strings.codeCopied)));
-              }
-            },
-            child: Text(strings.copyCode),
+            onPressed: () => Navigator.pop(dialog, true),
+            child: Text(strings.newTableOrder),
           ),
           TextButton(
             onPressed: () => Navigator.pop(dialog),
@@ -265,7 +410,17 @@ class _TablesPageState extends ConsumerState<TablesPage> {
         ],
       ),
     );
-  });
+    if (mounted && orderHere == true) await _openMenu(entry);
+  }
+
+  Future<void> _openMenu(TableEntry entry) async {
+    await context.push(
+      Uri(
+        path: '/table',
+        queryParameters: {'branch': entry.branch, 'session': entry.code},
+      ).toString(),
+    );
+  }
 
   Future<void> _close(String branch, DiningTable table, String session) async {
     final strings = AppLocalizations.of(context);
@@ -286,7 +441,11 @@ class _TablesPageState extends ConsumerState<TablesPage> {
       ),
     );
     if (!mounted || confirmed != true) return;
-    await _run(branch, (api) => api.close(branch, table.id, session));
+    await _run(
+      branch,
+      (api) => api.close(branch, table.id, session),
+      conflictMessage: strings.closeTableConflict,
+    );
   }
 }
 

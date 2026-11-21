@@ -66,6 +66,7 @@ final accountProvider = FutureProvider.autoDispose<Account?>((ref) async {
       throw const FormatException('Missing ID token');
     }
     return api.get<Map<String, dynamic>>(
+      // Lấy các vai trò trước khi có lựa chọn, kể cả khi quyền vừa được cập nhật.
       'auth/me',
       options: Options(
         followRedirects: false,
@@ -107,14 +108,13 @@ Future<void> signOut(FirebaseAuth auth) async {
   }
 }
 
-Future<void> signInWithGoogle(
+Future<UserCredential> signInWithGoogle(
   FirebaseAuth auth,
   Future<void> Function() initializeNative,
 ) async {
   // Chrome cần mở popup ngay trong thao tác bấm. Android dùng credential native.
   if (kIsWeb) {
-    await auth.signInWithPopup(GoogleAuthProvider());
-    return;
+    return auth.signInWithPopup(GoogleAuthProvider());
   }
   await initializeNative();
   final account = await GoogleSignIn.instance.authenticate();
@@ -122,7 +122,7 @@ Future<void> signInWithGoogle(
   if (token == null || token.isEmpty) {
     throw const FormatException('Missing Google ID token');
   }
-  await auth.signInWithCredential(
+  return auth.signInWithCredential(
     GoogleAuthProvider.credential(idToken: token),
   );
 }

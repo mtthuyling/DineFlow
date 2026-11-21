@@ -42,7 +42,8 @@ Route::prefix('v1')->middleware([RequireRestaurantHost::class, 'throttle:60,1', 
     Route::get('/menu-categories', [CatalogController::class, 'categories']);
     Route::post('/customer/join', [CustomerSessionController::class, 'join'])->middleware(VerifyFirebaseIdentity::class);
     Route::middleware([VerifyFirebaseIdentity::class, ResolveTableParticipant::class])->group(function (): void {
-        Route::get('/customer/session', [CustomerSessionController::class, 'show']);
+        Route::get('/customer/session', [CustomerSessionController::class, 'show'])
+            ->withoutMiddleware('throttle:60,1')->middleware('throttle:workspace-polling');
         Route::post('/customer/support', [CustomerSessionController::class, 'support']);
         Route::post('/customer/payments', [SessionPaymentController::class, 'request']);
         Route::post('/customer/payments/{payment}/cancel', [SessionPaymentController::class, 'cancelGuest'])->whereUlid('payment');
@@ -54,20 +55,23 @@ Route::prefix('v1')->middleware([RequireRestaurantHost::class, 'throttle:60,1', 
         Route::post('/orders/{order}/push', [LiveQueueController::class, 'subscribe'])->whereUlid('order');
     });
     Route::middleware(ResolveFirebaseAccount::class)->prefix('branches/{branch}')->group(function (): void {
-        Route::get('/service-desk', [CustomerSessionController::class, 'desk']);
+        Route::get('/service-desk', [CustomerSessionController::class, 'desk'])
+            ->withoutMiddleware('throttle:60,1')->middleware('throttle:workspace-polling');
         Route::patch('/participants/{participant}', [CustomerSessionController::class, 'approve'])->whereNumber('participant');
         Route::post('/support/{support}/resolve', [CustomerSessionController::class, 'resolveSupport'])->whereNumber('support');
         Route::post('/payments/{payment}/confirm', [SessionPaymentController::class, 'confirm'])->whereUlid('payment');
         Route::post('/payments/{payment}/cancel', [SessionPaymentController::class, 'cancel'])->whereUlid('payment');
         Route::post('/payments/{payment}/refund', [SessionPaymentController::class, 'refund'])->whereUlid('payment');
     });
-    Route::get('/branches/{branch}/queue', [LiveQueueController::class, 'index'])->middleware(ResolveFirebaseAccount::class);
+    Route::get('/branches/{branch}/queue', [LiveQueueController::class, 'index'])->middleware(ResolveFirebaseAccount::class)
+        ->withoutMiddleware('throttle:60,1')->middleware('throttle:workspace-polling');
     Route::get('/auth/me', function (Request $request) {
         return response()->json(['data' => $request->attributes->get('dineflow_account')])
             ->header('Cache-Control', 'no-store');
     })->middleware(ResolveFirebaseAccount::class)->name('dineflow.auth.me');
     Route::middleware(ResolveFirebaseAccount::class)->prefix('branches/{branch}/orders')->group(function (): void {
-        Route::get('/', [BranchOrderController::class, 'index']);
+        Route::get('/', [BranchOrderController::class, 'index'])
+            ->withoutMiddleware('throttle:60,1')->middleware('throttle:workspace-polling');
         Route::get('/awaiting-payment', [BranchOrderController::class, 'payments']);
         Route::post('/{order}/receive', [BranchOrderController::class, 'receive'])->whereUlid('order');
         Route::post('/{order}/dispatch', [BranchOrderController::class, 'dispatch'])->whereUlid('order');
@@ -76,12 +80,14 @@ Route::prefix('v1')->middleware([RequireRestaurantHost::class, 'throttle:60,1', 
         Route::post('/{order}/payment', [BranchOrderController::class, 'pay'])->whereUlid('order');
     });
     Route::middleware(ResolveFirebaseAccount::class)->prefix('branches/{branch}/kitchen')->group(function (): void {
-        Route::get('/orders', [BranchOrderController::class, 'kitchen']);
+        Route::get('/orders', [BranchOrderController::class, 'kitchen'])
+            ->withoutMiddleware('throttle:60,1')->middleware('throttle:workspace-polling');
         Route::patch('/orders/{order}/items/{item}', [BranchOrderController::class, 'updateItem'])
             ->whereUlid('order')->whereNumber('item');
     });
     Route::middleware(ResolveFirebaseAccount::class)->prefix('branches/{branch}/tables')->group(function (): void {
-        Route::get('/', [DiningTableController::class, 'index']);
+        Route::get('/', [DiningTableController::class, 'index'])
+            ->withoutMiddleware('throttle:60,1')->middleware('throttle:workspace-polling');
         Route::post('/', [DiningTableController::class, 'store']);
         Route::patch('/{table}', [DiningTableController::class, 'update'])->whereUlid('table');
         Route::post('/{table}/qr', [DiningTableController::class, 'tableQr'])->whereUlid('table');

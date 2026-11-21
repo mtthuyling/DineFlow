@@ -30,12 +30,25 @@ String errorMessage(AppLocalizations strings, Object error) {
   if (error is DioException) {
     return switch (error.response?.statusCode) {
       401 => strings.sessionExpired,
-      403 => strings.accessDenied,
-      409 => strings.tableConflict,
+      403 => _deniedMessage(strings, error.response?.data),
+      404 => strings.recordNotFound,
+      409 => strings.recordConflict,
+      400 || 422 => strings.invalidInput,
       429 => strings.tooManyRequests,
-      null || >= 500 => strings.networkError,
+      null => strings.networkError,
+      >= 500 => strings.serverError,
       _ => strings.actionError,
     };
   }
   return strings.actionError;
 }
+
+String _deniedMessage(AppLocalizations s, Object? body) =>
+    switch (body is Map ? body['code'] : null) {
+      'profile_missing' => s.accountNeedsProfile,
+      'branch_unassigned' => s.accountNeedsBranch,
+      'role_not_granted' => s.activeRoleUnavailable,
+      'account_locked' || 'firebase_disabled' => s.accountLocked,
+      'email_unverified' => s.unverified,
+      _ => s.accessDenied,
+    };
