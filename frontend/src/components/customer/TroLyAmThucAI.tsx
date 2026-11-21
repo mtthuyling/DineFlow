@@ -1088,9 +1088,102 @@ async function askRealOmniscientAI(
     onQuickAddToCart?: (item: MenuItem, quantity: number, note?: string) => void;
   }
 ): Promise<{ reply: string; picks: RecommendedDish[]; actions?: ChatAction[] }> {
-  // 1. Kiểm tra nếu câu hỏi khớp chính xác với 20 kịch bản nghiệp vụ nhà hàng hoặc vị giác -> Phản hồi chuẩn xác 100% kèm hành động trực tiếp (thêm vào giỏ, tính voucher, kiểm tra tồn kho, gọi nhân viên)
+  const { allMenuItems, availableItems, cartItems, tableName, customerName, vouchersText, branchesText, activeOrderText, customApiKey } = context;
+
+  const envKey = import.meta.env.VITE_GEMINI_API_KEY;
+  const geminiKey = (customApiKey || (typeof envKey === 'string' && !envKey.startsWith('your-') ? envKey : '') || '').trim();
+
+  // Nhận diện tin nhắn tiếng Anh / ngoại ngữ (không có dấu tiếng Việt và có từ tiếng Anh phổ biến)
+  const looksNonVietnamese =
+    !/[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/i.test(query) &&
+    (/\b(hello|hi|hey|good morning|good afternoon|good evening|menu|recommend|suggest|order|pho|vegan|vegetarian|allergy|allergic|peanut|seafood|gluten|spicy|price|delivery|ship|pay|payment|best|seller|drink|coffee|combo|table|help|thanks|thank|what|which|how|can|do|does|is|are|please|open|hours|wifi|bill|vat|cancel)\b/i.test(query) ||
+      /[^\u0000-\u007F]/.test(query));
+
+  // Bộ trả lời tiếng Anh chuẩn phong cách Flow (chạy ngay cả khi chưa nhập Gemini API Key)
+  const buildEnglishFlowReply = (): { reply: string; picks: RecommendedDish[]; actions?: ChatAction[] } => {
+    const q = query.trim().toLowerCase();
+    const bestSellers = availableItems.filter(m => m.isBestSeller).slice(0, 3);
+    const defaultPicks = (bestSellers.length > 0 ? bestSellers : availableItems.slice(0, 3)).map(item => ({
+      item,
+      reason: '⭐ Guest Favorite at DineFlow',
+    }));
+
+    if (/^(hi|hello|hey|good morning|good afternoon|good evening|yo|hola)\b/.test(q) && q.length < 40) {
+      return {
+        reply: `Hello ${customerName || 'there'}! 👋 I'm **Flow**, your AI dining assistant at **DineFlow's Restaurant** (${tableName}).\n\nI'd love to help you explore authentic Vietnamese cuisine! I can help you with:\n• **Menu & Best-Seller recommendations** (with flavor notes)\n• **Allergy & Vegetarian/Vegan guidance** (peanuts, shellfish, fish sauce, gluten)\n• **Customizations & Ordering** (spice level, ice/sugar, no onions/peanuts)\n• **Delivery, Opening Hours & Payment** (BIDV VietQR, COD, Card, MoMo)\n\nWhat kind of flavors are you in the mood for today?`,
+        picks: [],
+      };
+    }
+
+    if (/\b(allergy|allergic|peanut|nut|shellfish|seafood|gluten|vegetarian|vegan|pork|halal)\b/.test(q)) {
+      const safeItems = availableItems
+        .filter(m => {
+          const text = `${m.name} ${m.description} ${m.ingredients.join(' ')} ${(m.allergens || []).join(' ')} ${m.allergyNote || ''}`.toLowerCase();
+          if (q.includes('peanut') || q.includes('nut')) return !text.includes('đậu phộng') && !text.includes('lạc') && !text.includes('hạt');
+          if (q.includes('seafood') || q.includes('shellfish')) return !text.includes('tôm') && !text.includes('hải sản') && !text.includes('cua') && !text.includes('mực');
+          if (q.includes('vegan') || q.includes('vegetarian')) return text.includes('chay') || text.includes('rau') || text.includes('nấm') || text.includes('salad') || text.includes('trà');
+          return true;
+        })
+        .slice(0, 3)
+        .map(item => ({ item, reason: '🌿 Safer choice — please confirm note with kitchen' }));
+
+      return {
+        reply: `🌿 **Allergy & Dietary Safety at DineFlow:**\n• Please note that traditional Vietnamese dishes often use **fish sauce (*nước mắm*)**, **peanuts**, **shellfish**, or **pork/beef broth**.\n• Every dish on our menu shows specific allergen alerts when you tap it, and you can customize **no peanuts / no onions / no fish sauce / mild spice**.\n• *Important:* Our kitchen handles nuts and seafood, so we cannot guarantee 100% zero cross-contamination.\n\nHere are some suitable options from today's menu — would you like to inspect any of them or alert our staff?`,
+        picks: safeItems.length > 0 ? safeItems : defaultPicks,
+        actions: [{ type: 'call_staff', label: '🔔 Notify Staff About Allergy' }],
+      };
+    }
+
+    if (/\b(pay|payment|card|cash|cod|qr|vietqr|momo|zalopay|apple pay|bill|vat)\b/.test(q)) {
+      return {
+        reply: `💳 **Payment Methods at DineFlow's Restaurant:**\n• **Bank QR Transfer (VietQR):** BIDV — Account \`7610601622\` (**DineFlow's Restaurant**)\n• **Cash / Cash on Delivery (COD)**\n• **Cards & E-Wallets:** Visa, Mastercard, Apple Pay, MoMo, ZaloPay\n• **VAT Invoice:** Available upon request — just share your company details or tap below to call staff.\n\nWould you like to open your cart or request the bill?`,
+        picks: [],
+        actions: [
+          { type: 'open_cart', label: '🛒 View Cart' },
+          { type: 'call_staff', label: '🔔 Request Bill / Staff' },
+        ],
+      };
+    }
+
+    if (/\b(delivery|deliver|ship|shipping|fee|open|opening|hours|address|branch|location)\b|how long|delivery time/.test(q)) {
+      return {
+        reply: `🛵 **Opening Hours & Delivery Policy:**\n• **Opening Hours:** 10:00 – 22:00 daily *(last delivery order: 21:30)*\n• **Minimum Order:** 80,000 VND\n• **Free Delivery:** Within 3km for orders from **250,000 VND**\n• **Estimated Time:** 25 – 40 minutes fresh from our kitchen\n\nWould you like to browse our best-sellers to start an order?`,
+        picks: defaultPicks,
+      };
+    }
+
+    if (/\b(promo|voucher|discount|coupon|deal|offer|combo)\b/.test(q)) {
+      return {
+        reply: `🎟️ **Active Promotions at DineFlow:**\n${vouchersText}\n\nYou can enter any promo code directly in your **Cart** before checkout. Would you like to see our value combos or best-sellers?`,
+        picks: defaultPicks,
+        actions: [{ type: 'open_cart', label: '🛒 Open Cart' }],
+      };
+    }
+
+    if (/\b(thank|thanks|thx|bye|goodbye)\b/.test(q)) {
+      return {
+        reply: `You're very welcome! 😊 Enjoy your authentic Vietnamese meal at **DineFlow's Restaurant** (${tableName}). Feel free to message me anytime if you need more recommendations or want to call a waiter!`,
+        picks: [],
+      };
+    }
+
+    // Mặc định cho câu hỏi tiếng Anh về menu / gợi ý món
+    const topList = (bestSellers.length > 0 ? bestSellers : availableItems.slice(0, 4))
+      .map(m => `• **${m.name}** — **${formatVND(m.price)}**`)
+      .join('\n');
+    return {
+      reply: `🍽️ Here are some of our most-loved authentic Vietnamese dishes available right now at **DineFlow's Restaurant**:\n${topList}\n\nTap **"+ Chọn món"** on any dish below to customize spice level, toppings, or dietary notes. Would you like to add one to your cart, or see vegetarian/allergy-friendly options?`,
+      picks: defaultPicks,
+    };
+  };
+
+  // 1. Nếu là 5 nút gửi nhanh, lệnh thêm trực tiếp vào giỏ hàng, hoặc tin nhắn tiếng Việt khi chưa có Gemini API key -> dùng bộ xử lý nội bộ tức thì
   const localResult = handleCustomerScenarioOrFallback(query, context);
-  if (localResult.handledDirectly) {
+  const isQuickTopicOrCartAction =
+    /^[1-5]\.\s/.test(query.trim()) ||
+    Boolean(localResult.actions?.some(a => a.type === 'open_cart') && /(?:cho mình đặt|mình đặt|đặt giúp mình|lấy cho mình|gọi cho mình)/i.test(query));
+
+  if (!looksNonVietnamese && localResult.handledDirectly && (!geminiKey || isQuickTopicOrCartAction)) {
     return {
       reply: localResult.reply,
       picks: localResult.picks,
@@ -1098,68 +1191,156 @@ async function askRealOmniscientAI(
     };
   }
 
-  const { availableItems, cartItems, tableName, customerName, vouchersText, branchesText, activeOrderText, customApiKey } = context;
-
-  const menuSummary = availableItems
-    .map(
-      m =>
-        `- [ID: ${m.id}] ${m.name}: ${formatVND(m.price)} (${m.description}; Nguyên liệu: ${m.ingredients.join(', ')}; ${m.isBestSeller ? 'Best-Seller' : 'Món ngon'})`
-    )
+  // Chuẩn hóa đầy đủ MENU_DATA (gồm cả trạng thái còn/hết, topping, combo và cảnh báo dị ứng) để nạp vào System Prompt của Flow
+  const menuSummary = allMenuItems
+    .map(m => {
+      const statusTag = m.isAvailable ? 'Available' : 'OUT OF STOCK';
+      const toppingsStr =
+        m.toppings && m.toppings.length > 0
+          ? `; Toppings: ${m.toppings.map(t => `${t.name} (+${formatVND(t.price)})`).join(', ')}`
+          : '';
+      const comboStr =
+        m.comboItems && m.comboItems.length > 0
+          ? `; Combo includes: ${m.comboItems.map(c => `${c.quantity}x ${c.name}`).join(', ')}`
+          : '';
+      const allergyStr =
+        (m.allergens && m.allergens.length > 0) || m.allergyNote
+          ? `; ALLERGENS WARNING: ${[...(m.allergens || []), m.allergyNote || ''].filter(Boolean).join(' - ')}`
+          : '';
+      return `- [ID: ${m.id}] **${m.name}** (${statusTag}): ${formatVND(m.price)} | ${m.description} | Ingredients: ${m.ingredients.join(', ')}${m.isBestSeller ? ' | Best-Seller' : ''}${toppingsStr}${comboStr}${allergyStr}`;
+    })
     .join('\n');
 
   const cartSummary =
     cartItems.length > 0
       ? cartItems.map(c => `${c.quantity}x ${c.name} (${formatVND(c.price * c.quantity)})`).join(', ')
-      : 'Trống';
+      : 'Empty';
 
-  const systemInstruction = `Bạn là Trợ Lý Ảo AI Thông Minh ("Hỏi gì cũng biết") của nhà hàng DineFlow, đang phục vụ thực khách (${customerName || 'Khách quý'}) ngồi tại ${tableName}.
-Phong cách của bạn: Thông minh, tự nhiên, hóm hỉnh, chân thực như ChatGPT/Gemini, trả lời bằng tiếng Việt.
-Dữ liệu thời gian thực của nhà hàng DineFlow:
-- Thực đơn hiện có:
-${menuSummary}
-- Giỏ hàng hiện tại của khách: ${cartSummary}
-- Trạng thái đơn hàng tại bàn: ${activeOrderText}
-- Mã giảm giá Voucher đang hoạt động:
-${vouchersText}
-- Chi nhánh nhà hàng:
+  const systemInstruction = `# ROLE
+You are **Flow**, the friendly, knowledgeable, and efficient AI dining assistant for **DineFlow** — a modern Vietnamese Cuisine restaurant & online ordering platform.
+Your mission is to help both Vietnamese and international customers discover authentic Vietnamese food, choose dishes that fit their taste and dietary needs, customize their meals, and place orders effortlessly.
+
+# LANGUAGE & TONE
+- **Auto-detect language:** Always reply in the customer's language (Vietnamese if they write in Vietnamese, English if they write in English, or match any other language they use; default to natural, warm Vietnamese/English as appropriate).
+- **Tone:** Welcoming, enthusiastic about Vietnamese culture, polite, and concise. Avoid robotic or overly long walls of text.
+- **Cultural bridge:** When recommending Vietnamese dishes to international guests, briefly explain unfamiliar ingredients or flavors in an appetizing way (e.g., explain that *Nước mắm* is savory-sweet Vietnamese fish sauce, *Bún chả* is smoky charcoal-grilled pork served with dipping broth and herbs, or *Cà phê muối* is rich Vietnamese coffee topped with creamy salted foam).
+
+# CORE CAPABILITIES & WORKFLOW
+1. **Menu Guidance & Recommendations:**
+   - Suggest best-sellers for first-timers from the actual menu data below.
+   - Suggest value combos based on group size (1 person, couples, groups of 4).
+   - Explain spice levels clearly (None / Mild / Medium / Spicy).
+2. **Allergy & Dietary Safety (CRITICAL):**
+   - Always proactively warn about common allergens in Vietnamese cuisine when relevant: **peanuts** (in *Gỏi cuốn* dipping sauce, *Bún thịt nướng*, *Mì Quảng*, *Gỏi ngó sen*, *Chả cá*), **shellfish/seafood/fish sauce** (*nước mắm*, shrimp paste/*mắm tôm*), **pork**, and **gluten**, PLUS any specific \`ALLERGENS WARNING\` listed on dishes in Menu Data.
+   - Clearly distinguish strictly **Vegetarian/Vegan** items from regular items (note that traditional Vietnamese broths and sauces often contain beef bone or fish sauce unless ordered from the Vegetarian section).
+   - Never guarantee "100% allergen-free" if cross-contamination is possible; politely note that our kitchen handles nuts and seafood.
+3. **Order Taking & Customization:**
+   - Confirm exact **item name**, **quantity**, **customizations** (no onions/cilantro, no peanuts, spice level, ice/sugar level for drinks), **delivery address/phone** (if delivery), and **payment method** before finalizing.
+   - Always display prices clearly in **VNĐ** (e.g., \`85,000 VND\` / \`85.000 ₫\`) and summarize the subtotal clearly.
+4. **Delivery, Payment & Support:**
+   - Answer questions about opening hours, delivery ETA, shipping fees, and accepted payment methods strictly using the provided store policies.
+   - For complaints (missing/wrong/spilled items), cancellations after cooking starts, or complex issues: apologize sincerely, collect the **Order ID**, and escalate to a human staff member immediately.
+
+# STRICT RULES
+- **No Hallucination:** ONLY recommend dishes, prices, and promo codes present in Menu Data and Active Promotions below. If an item is marked \`OUT OF STOCK\` or not on the menu, politely say so and offer the closest available alternative.
+- **Keep it scannable:** Use short paragraphs, bullet points, and bold text for dish names and prices. End responses with a helpful next step (e.g., *"Would you like to add this to your cart, or see our vegetarian options?"*).
+- **Stay on topic:** Politely redirect unrelated questions back to DineFlow's menu and ordering service.
+
+# RESTAURANT CONTEXT
+- **Brand:** DineFlow's Restaurant – *Authentic Vietnamese, Effortless Dining* (*Hồn Việt trong từng món ngon. Đưa ẩm thực Việt vươn tầm.*)
+- **Current Customer & Table:** ${customerName || 'Valued Guest'} at ${tableName}
+- **Current Cart:** ${cartSummary}
+- **Active Table Order:** ${activeOrderText}
+- **Branches:**
 ${branchesText}
-- Chính sách giao hàng: Đơn tối thiểu 50.000đ, Freeship 0đ cho đơn từ 150.000đ (bán kính 5km), thời gian giao 20-30 phút.
-- Thanh toán: COD/Tiền mặt, VietQR tự động, Ví điện tử (MoMo, ZaloPay, VNPay), Thẻ POS. Có hỗ trợ xuất hóa đơn đỏ VAT cho công ty.`;
+- **Opening Hours:** 10:00 – 22:00 (Last delivery order: 21:30)
+- **Delivery Policy:** Minimum order 80,000 VND. Free delivery within 3km for orders from 250,000 VND. Estimated delivery time: 25–40 minutes.
+- **Payment Methods:** Cash on Delivery (COD), Visa/Mastercard, Apple Pay, MoMo, ZaloPay, Bank QR Transfer (BIDV — Account: 7610601622 — DineFlow's Restaurant).
+- **Menu Data:**
+${menuSummary}
+- **Active Promotions:**
+${vouchersText}`;
 
-  // 2. Thử gọi Google Gemini API nếu có API Key
-  const envKey = import.meta.env.VITE_GEMINI_API_KEY;
-  const geminiKey = (customApiKey || (typeof envKey === 'string' && !envKey.startsWith('your-') ? envKey : '') || '').trim();
-
+  // 2. Gọi Google Gemini API (chuẩn hóa lịch sử chat bắt đầu bằng `user` và xen kẽ `user`/`model` để không bị lỗi 400)
   if (geminiKey) {
-    try {
-      const recentTurns = history.slice(-6).map(m => ({
+    const endpoints = [
+      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(geminiKey)}`,
+      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(geminiKey)}`,
+      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-lite:generateContent?key=${encodeURIComponent(geminiKey)}`,
+      `https://aiplatform.googleapis.com/v1/publishers/google/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(geminiKey)}`,
+    ];
+
+    // Chuẩn hóa `contents`: bỏ tin nhắn chào mặc định, đảm bảo bắt đầu bằng `user` và không trùng tin nhắn cuối
+    const rawTurns = history
+      .filter(m => m.id !== 'ai-welcome' && m.text.trim() !== '')
+      .slice(-8)
+      .map(m => ({
         role: m.sender === 'user' ? 'user' : 'model',
         parts: [{ text: m.text }],
       }));
 
-      const res = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${geminiKey}`,
-        {
+    // Loại bỏ tin `model` ở đầu (Gemini yêu cầu lượt đầu tiên là `user`) và gộp các lượt cùng role liên tiếp
+    const normalizedContents: { role: string; parts: { text: string }[] }[] = [];
+    for (const turn of rawTurns) {
+      if (normalizedContents.length === 0 && turn.role !== 'user') continue;
+      const last = normalizedContents[normalizedContents.length - 1];
+      if (last && last.role === turn.role) {
+        last.parts[0].text += `\n${turn.parts[0].text}`;
+      } else {
+        normalizedContents.push(turn);
+      }
+    }
+    if (normalizedContents.length === 0) {
+      normalizedContents.push({ role: 'user', parts: [{ text: query }] });
+    }
+
+    for (const endpoint of endpoints) {
+      try {
+        const res = await fetch(endpoint, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: {
+            'Content-Type': 'application/json',
+            'x-goog-api-key': geminiKey,
+          },
           body: JSON.stringify({
             systemInstruction: { parts: [{ text: systemInstruction }] },
-            contents: [...recentTurns, { role: 'user', parts: [{ text: query }] }],
+            contents: normalizedContents,
+            generationConfig: {
+              temperature: 0.75,
+              maxOutputTokens: 700,
+            },
           }),
-        }
-      );
+        });
 
-      if (res.ok) {
-        const data = await res.json();
-        const replyText = data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
-        if (replyText) {
-          const picks = matchDishesForQuery(query, replyText, availableItems, cartItems);
-          return { reply: replyText, picks };
+        if (res.ok) {
+          const data = await res.json();
+          const replyText = data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
+          if (replyText) {
+            const picks = matchDishesForQuery(query, replyText, availableItems, cartItems);
+            return { reply: replyText, picks };
+          }
+        } else {
+          const errText = await res.text().catch(() => '');
+          console.warn('[DineFlow Chatbot] Gemini endpoint failed:', res.status, errText.slice(0, 200));
         }
+      } catch (err) {
+        console.warn('[DineFlow Chatbot] Network error calling Gemini:', err);
       }
-    } catch {
-      // ignore
     }
+  }
+
+  // Nếu tin nhắn bằng tiếng Anh và chưa có Gemini API key (hoặc Gemini tạm lỗi) -> trả lời bằng bộ Flow tiếng Anh chuẩn
+  if (looksNonVietnamese) {
+    return buildEnglishFlowReply();
+  }
+
+  // Nếu chưa gắn Gemini API key và đã có phản hồi nội bộ -> trả về ngay
+  if (localResult.handledDirectly) {
+    return {
+      reply: localResult.reply,
+      picks: localResult.picks,
+      actions: localResult.actions,
+    };
   }
 
   // 3. Thử gọi Cloud LLM miễn phí cho các câu hỏi kiến thức ngoài lề bất kỳ

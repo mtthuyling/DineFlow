@@ -1,10 +1,14 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { Order, PaymentMethod } from '../../types';
 import { formatVND, formatSTT } from '../../utils/dinhDang';
 import { X, QrCode, Banknote, CreditCard, CheckCircle } from 'lucide-react';
 import { useRestaurant } from '../../context/RestaurantContext';
 import confetti from 'canvas-confetti';
-import QRCode from 'qrcode';
+
+const BANK_BIN = 'BIDV';
+const BANK_ACCOUNT_NO = '7610601622';
+const BANK_ACCOUNT_NAME = "DineFlow's Restaurant";
+const BANK_DISPLAY_NAME = 'BIDV (Ngân hàng TMCP Đầu tư & Phát triển Việt Nam)';
 
 interface ThanhToanDonHangModalProps {
   isOpen: boolean;
@@ -21,26 +25,14 @@ export const ThanhToanDonHangModal: React.FC<ThanhToanDonHangModalProps> = ({
 }) => {
   const { payOrder } = useRestaurant();
   const [method, setMethod] = useState<PaymentMethod>('vietqr');
-  const [qrDataUrl, setQrDataUrl] = useState<string>('');
+  const [useStaticQrFallback, setUseStaticQrFallback] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
   const [isCompleted, setIsCompleted] = useState(false);
 
-  // Sinh mã QR chuyển khoản VietQR
-  useEffect(() => {
-    if (isOpen && order) {
-      // Chuỗi chuyển khoản ngân hàng chuẩn Napas VietQR giả lập
-      const qrPayload = `https://img.vietqr.io/image/MB-0901234567-compact2.png?amount=${order.total}&addInfo=DINEFLOW%20${order.id}%20${encodeURIComponent(order.tableName)}&accountName=NHA%20HANG%20DINEFLOW`;
-
-      // Tạo fallback mã QR canvas cục bộ bằng thư viện qrcode
-      QRCode.toDataURL(qrPayload, { width: 220, margin: 1 })
-        .then(url => setQrDataUrl(url))
-        .catch(() => {
-          setQrDataUrl('');
-        });
-    }
-  }, [isOpen, order]);
-
   if (!isOpen) return null;
+
+  const transferNote = `DINEFLOW ${formatSTT(order.sequenceNumber)} ${order.tableName}`.replace(/#/g, '');
+  const vietQrImageUrl = `https://img.vietqr.io/image/${BANK_BIN}-${BANK_ACCOUNT_NO}-qr_only.png?amount=${Math.max(0, Math.round(order.total))}&addInfo=${encodeURIComponent(transferNote)}&accountName=${encodeURIComponent(BANK_ACCOUNT_NAME)}`;
 
   const handleConfirmPayment = () => {
     setIsProcessing(true);
@@ -222,21 +214,26 @@ export const ThanhToanDonHangModal: React.FC<ThanhToanDonHangModalProps> = ({
                     border: '1px solid #e2e8f0',
                   }}
                 >
-                  {qrDataUrl ? (
-                    <img src={qrDataUrl} alt="VietQR Code" style={{ width: '180px', height: '180px', display: 'block' }} />
-                  ) : (
-                    <div style={{ width: '180px', height: '180px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                      Đang tải mã QR...
-                    </div>
-                  )}
+                  <img
+                    src={useStaticQrFallback ? '/vietqr-bidv.jpg' : vietQrImageUrl}
+                    alt="Mã VietQR BIDV - DineFlow's Restaurant"
+                    onError={() => setUseStaticQrFallback(true)}
+                    style={{
+                      width: '210px',
+                      height: useStaticQrFallback ? 'auto' : '210px',
+                      objectFit: 'contain',
+                      display: 'block',
+                      borderRadius: '8px',
+                    }}
+                  />
                 </div>
 
-                <div style={{ marginTop: '12px', fontSize: '0.82rem', color: 'var(--text-muted)', lineHeight: 1.5 }}>
-                  <div>Ngân hàng: <strong>MBBank (Ngân hàng Quân Đội)</strong></div>
-                  <div>Số tài khoản: <strong>0901 234 567</strong></div>
-                  <div>Chủ tài khoản: <strong>NHA HANG DINEFLOW</strong></div>
-                  <div>Nội dung: <strong>DINEFLOW {order.id} {order.tableName}</strong></div>
-                  <div style={{ marginTop: '6px', fontSize: '1rem', fontWeight: 800, color: 'var(--primary)' }}>
+                <div style={{ marginTop: '12px', fontSize: '0.82rem', color: 'var(--text-muted)', lineHeight: 1.55 }}>
+                  <div>Ngân hàng: <strong>{BANK_DISPLAY_NAME}</strong></div>
+                  <div>Số tài khoản: <strong style={{ color: '#0f172a', letterSpacing: '0.03em' }}>{BANK_ACCOUNT_NO}</strong></div>
+                  <div>Chủ tài khoản: <strong style={{ color: '#0f172a' }}>{BANK_ACCOUNT_NAME}</strong></div>
+                  <div>Nội dung: <strong>{transferNote}</strong></div>
+                  <div style={{ marginTop: '6px', fontSize: '1.05rem', fontWeight: 800, color: 'var(--primary)' }}>
                     Số tiền: {formatVND(order.total)}
                   </div>
                 </div>

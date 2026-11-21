@@ -158,12 +158,12 @@ export function TrangDangNhap() {
           <span>Dine<span className="auth-brand-accent">Flow</span><small>E-MENU & NHÀ HÀNG</small></span>
         </a>
         <div className="auth-story-content">
-          <span className="auth-eyebrow"><span /> MỖI BỮA ĂN, MỘT KẾT NỐI</span>
-          <h1>Trọn vị ngon.<br /><em>Mượt từng trải nghiệm.</em></h1>
-          <p>Từ lựa chọn món yêu thích đến căn bếp rộn ràng.<br className="auth-desktop-break" /> DineFlow kết nối mọi khoảnh khắc tại nhà hàng.</p>
-          <div className="auth-story-tags"><span><Utensils size={14} /> Gọi món dễ dàng</span><span><ChefHat size={14} /> Phối hợp nhịp nhàng</span></div>
+          <span className="auth-eyebrow"><span /> TINH HOA BẢN SẮC VIỆT</span>
+          <h1>Hồn Việt trong từng món ngon.<br /><em>Đưa ẩm thực Việt vươn tầm.</em></h1>
+          <p>Gìn giữ hương vị truyền thống, nâng niu trải nghiệm hiện đại.<br className="auth-desktop-break" /> DineFlow đồng hành đưa tinh hoa ẩm thực Việt tỏa sáng vươn xa.</p>
+          <div className="auth-story-tags"><span><Utensils size={14} /> Hương vị chuẩn Việt</span><span><ChefHat size={14} /> Phục vụ tinh tế</span></div>
         </div>
-        <p className="auth-story-footer">Đặt trải nghiệm của bạn vào trung tâm.</p>
+        <p className="auth-story-footer">Tự hào bản sắc — Đưa ẩm thực Việt vươn tầm.</p>
       </section>
 
       <section className="auth-main" aria-label="Lựa chọn truy cập">
