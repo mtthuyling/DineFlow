@@ -35,7 +35,11 @@ class SignInRole extends Notifier<SignInRoleIntent?> {
     state = (role: role, uid: null);
     try {
       final uid = await authenticate();
-      if (ref.mounted) state = (role: role, uid: uid);
+      if (!ref.mounted) return;
+      state = (role: role, uid: uid);
+      if (ref.read(identityProvider).asData?.value?.uid != uid) {
+        ref.invalidate(identityProvider);
+      }
     } catch (_) {
       if (ref.mounted) state = null;
       rethrow;

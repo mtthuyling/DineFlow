@@ -110,6 +110,7 @@ class _SignInPageState extends ConsumerState<SignInPage> {
       final credential = await authenticate();
       return credential.user!.uid;
     });
+    if (mounted && !widget.atTable) context.go('/session');
   }
 
   @override
