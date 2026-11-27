@@ -6,7 +6,7 @@ use Illuminate\Support\Facades\DB;
 
 final class EmployeeRoles
 {
-    public const ALL = ['staff', 'kitchen', 'admin'];
+    public const ALL = ['staff', 'kitchen', 'manager', 'admin'];
 
     public static function forUser(object $user): array
     {
@@ -21,7 +21,7 @@ final class EmployeeRoles
 
     public static function scopes(object $user): array
     {
-        $roles = array_intersect(self::forUser($user), ['staff', 'kitchen']);
+        $roles = array_intersect(self::forUser($user), ['staff', 'kitchen', 'manager']);
         if (! $user->branch_grants_scoped) {
             $branches = DB::table('user_branches')->where('user_id', $user->id)->orderBy('branch_id')->pluck('branch_id')->all();
 
@@ -53,8 +53,8 @@ final class EmployeeRoles
     public static function canonical(?string $role): ?string
     {
         return match ($role) {
-            'cashier', 'manager', 'staff' => 'staff',
-            'kitchen', 'admin' => $role,
+            'cashier', 'staff' => 'staff',
+            'kitchen', 'manager', 'admin' => $role,
             default => null,
         };
     }

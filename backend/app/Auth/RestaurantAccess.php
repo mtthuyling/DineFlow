@@ -19,6 +19,10 @@ enum RestaurantAccess
 
     public function allows(string $role): bool
     {
+        if ($role === 'manager') {
+            return ! in_array($this, [self::RestaurantManage, self::Personnel], true);
+        }
+
         return $role === 'admin' || match ($this) {
             self::TableRead, self::TableService, self::OrderReceive, self::Payment => $role === 'staff',
             self::TableConfigure => false,

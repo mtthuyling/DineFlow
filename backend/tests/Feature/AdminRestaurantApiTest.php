@@ -43,6 +43,9 @@ class AdminRestaurantApiTest extends TestCase
             ['GET', '/branches/demo-q1/staff'], ['POST', '/branches/demo-q1/staff'], ['PATCH', '/staff/1'],
             ['GET', '/branches/demo-q1/orders'], ['GET', '/branches/demo-q1/reports/revenue'],
         ] as [$method, $path]) {
+            if ($role === 'manager' && in_array($path, ['/branches/demo-q1/orders', '/branches/demo-q1/reports/revenue'], true)) {
+                continue; // Branch-scoped reads are covered by ManagerWorkspaceTest.
+            }
             $this->json($method, self::ADMIN.$path, ['role' => 'admin'])->assertForbidden();
         }
     }

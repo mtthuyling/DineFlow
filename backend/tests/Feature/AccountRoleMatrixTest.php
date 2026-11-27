@@ -18,7 +18,7 @@ class AccountRoleMatrixTest extends TestCase
         return [
             'staff' => ['staff', true, 200, 403, 403],
             'kitchen' => ['kitchen', true, 403, 403, 403],
-            'manager' => ['manager', true, 200, 403, 403],
+            'manager' => ['manager', true, 200, 403, 201],
             'admin' => ['admin', false, 200, 200, 201],
             'customer' => ['customer', false, 403, 403, 403],
         ];
@@ -48,7 +48,7 @@ class AccountRoleMatrixTest extends TestCase
         $this->getJson('/api/v1/auth/me?role=admin&branch_id=other-branch')
             ->assertOk()->assertJsonPath('data.id', $id)
             ->assertJsonPath('data.role', match ($role) {
-                'customer' => null, 'manager' => 'staff', default => $role
+                'customer' => null, default => $role
             })
             ->assertJsonPath('data.branch_ids', $assigned ? ['test-branch'] : []);
         $this->getJson('/api/v1/branches/test-branch/tables')->assertStatus($ownBranch);

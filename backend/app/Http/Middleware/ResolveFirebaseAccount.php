@@ -55,7 +55,7 @@ class ResolveFirebaseAccount
         $branches = DB::table('user_branches')
             ->where('user_id', $account->id)->orderBy('branch_id')->pluck('branch_id')->all();
         $scopes = EmployeeRoles::scopes($account);
-        if (in_array($activeRole, ['staff', 'kitchen'], true)) {
+        if (in_array($activeRole, ['staff', 'kitchen', 'manager'], true)) {
             $branches = $scopes[$activeRole] ?? [];
         }
         $discoverRoles = $requested === [] && $request->routeIs('dineflow.auth.me');

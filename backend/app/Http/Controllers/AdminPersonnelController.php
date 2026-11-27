@@ -16,7 +16,7 @@ use Kreait\Firebase\Exception\FirebaseException;
 
 class AdminPersonnelController extends Controller
 {
-    private const ROLES = ['staff', 'kitchen'];
+    private const ROLES = ['staff', 'kitchen', 'manager'];
 
     public function index(Request $request, string $branch): JsonResponse
     {
