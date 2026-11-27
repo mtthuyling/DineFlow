@@ -8,6 +8,24 @@ import 'package:mobile/features/menu/data/cart.dart';
 import 'package:mobile/features/operations/data/operations_api.dart';
 
 void main() {
+  test('manager keeps its own workspace and role-specific branch scope', () {
+    final account = Account.fromJson({
+      'status': 'active',
+      'role': 'manager',
+      'roles': ['manager', 'staff'],
+      'branch_ids': ['q1', 'q3'],
+      'role_branch_ids': {
+        'manager': ['q1'],
+        'staff': ['q3'],
+      },
+    });
+    expect(account.primaryRole, AccountRole.manager);
+    expect(account.branchesFor(AccountRole.manager), ['q1']);
+    expect(account.branchesFor(AccountRole.staff), ['q3']);
+    expect(account.canActivate(AccountRole.admin), isFalse);
+    expect(account.canActivate(AccountRole.kitchen), isFalse);
+  });
+
   test(
     'a stale role cannot send an API request once Firebase returns its token',
     () async {

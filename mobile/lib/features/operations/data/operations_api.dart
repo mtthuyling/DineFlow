@@ -32,9 +32,14 @@ final operationalOrdersProvider = FutureProvider.autoDispose
       final role = ref.watch(activeRoleProvider);
       final allowed = switch (query.view) {
         OrderView.kitchen =>
-          role == AccountRole.kitchen || role == AccountRole.admin,
+          role == AccountRole.kitchen ||
+              role == AccountRole.manager ||
+              role == AccountRole.admin,
         OrderView.admin => role == AccountRole.admin,
-        _ => role == AccountRole.staff || role == AccountRole.admin,
+        _ =>
+          role == AccountRole.staff ||
+              role == AccountRole.manager ||
+              role == AccountRole.admin,
       };
       if (!allowed) return (rows: <OperationalOrder>[], lastPage: 1);
       final cancel = CancelToken();

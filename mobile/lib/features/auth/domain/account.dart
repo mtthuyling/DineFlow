@@ -1,6 +1,7 @@
 enum AccountRole {
   staff,
   kitchen,
+  manager,
   admin;
 
   String get route => '/workspace/$name';
@@ -21,7 +22,7 @@ class Account {
     if (json['status'] == 'locked') throw const LockedAccount();
     AccountRole? parse(Object? name) => switch (name) {
       null || 'customer' => null,
-      'cashier' || 'manager' => AccountRole.staff,
+      'cashier' => AccountRole.staff,
       _ => AccountRole.values.byName(name as String),
     };
     final primary = parse(json['role']);

@@ -31,10 +31,14 @@ class TablesPage extends ConsumerStatefulWidget {
 class _TablesPageState extends ConsumerState<TablesPage> {
   bool _busy = false;
 
-  bool get _canOrder =>
-      const {AccountRole.staff, AccountRole.admin}.contains(widget.workspace);
+  bool get _canOrder => const {
+    AccountRole.staff,
+    AccountRole.manager,
+    AccountRole.admin,
+  }.contains(widget.workspace);
 
-  bool get _canEdit => widget.workspace == AccountRole.admin;
+  bool get _canEdit =>
+      const {AccountRole.manager, AccountRole.admin}.contains(widget.workspace);
 
   @override
   Widget build(BuildContext context) {

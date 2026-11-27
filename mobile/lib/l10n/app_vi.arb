@@ -239,6 +239,6 @@
   "roleDescriptionStaff": "Quản lý bàn, nhận đơn và phục vụ",
   "roleDescriptionKitchen": "Chế biến và cập nhật tiến độ món",
   "roleDescriptionCashier": "Kiểm tra hóa đơn và xác nhận thanh toán",
-  "roleDescriptionManager": "Điều hành nghiệp vụ bàn hằng ngày",
+  "roleDescriptionManager": "Điều hành bàn, đơn, tình trạng món và doanh thu chi nhánh",
   "roleDescriptionAdmin": "Quản trị nhà hàng và duyệt nhân sự"
 }

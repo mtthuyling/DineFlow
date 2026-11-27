@@ -87,7 +87,9 @@ class _RegistrationPageState extends ConsumerState<RegistrationPage> {
                 items: [
                   DropdownMenuItem(value: null, child: Text(s.customerRole)),
                   for (final role in AccountRole.values.where(
-                    (role) => role != AccountRole.admin,
+                    (role) =>
+                        role == AccountRole.staff ||
+                        role == AccountRole.kitchen,
                   ))
                     DropdownMenuItem(
                       value: role,

@@ -59,11 +59,11 @@ class _AdminWorkspaceState extends State<AdminWorkspace> {
       child: switch (_section) {
         AdminSection.restaurant => const RestaurantProfileForm(),
         AdminSection.payments => ServiceDesk(branch: widget.branch),
-        AdminSection.dashboard => _RevenuePane(
+        AdminSection.dashboard => BranchRevenuePane(
           branch: widget.branch,
           dashboard: true,
         ),
-        AdminSection.revenue => _RevenuePane(branch: widget.branch),
+        AdminSection.revenue => BranchRevenuePane(branch: widget.branch),
         AdminSection.tables => TablesPage(
           branch: widget.branch,
           workspace: AccountRole.admin,
@@ -205,16 +205,20 @@ class _AdminWorkspaceState extends State<AdminWorkspace> {
   }
 }
 
-class _RevenuePane extends ConsumerStatefulWidget {
-  const _RevenuePane({required this.branch, this.dashboard = false});
+class BranchRevenuePane extends ConsumerStatefulWidget {
+  const BranchRevenuePane({
+    super.key,
+    required this.branch,
+    this.dashboard = false,
+  });
   final String branch;
   final bool dashboard;
 
   @override
-  ConsumerState<_RevenuePane> createState() => _RevenuePaneState();
+  ConsumerState<BranchRevenuePane> createState() => _BranchRevenuePaneState();
 }
 
-class _RevenuePaneState extends ConsumerState<_RevenuePane> {
+class _BranchRevenuePaneState extends ConsumerState<BranchRevenuePane> {
   DateTime _from = _today();
   DateTime _to = _today();
 

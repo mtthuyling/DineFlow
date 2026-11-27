@@ -239,6 +239,6 @@
   "roleDescriptionStaff": "Manage tables, accept orders and serve guests",
   "roleDescriptionKitchen": "Prepare dishes and update cooking progress",
   "roleDescriptionCashier": "Review bills and confirm payment",
-  "roleDescriptionManager": "Manage daily table operations",
+  "roleDescriptionManager": "Manage branch tables, orders, dish availability and revenue",
   "roleDescriptionAdmin": "Manage the restaurant and approve staff"
 }

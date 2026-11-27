@@ -208,7 +208,8 @@ class _AdminRecordsState extends ConsumerState<AdminRecords> {
           kind: FieldKind.choice,
           required: true,
           choices: {
-            for (final role in ['staff', 'kitchen']) role: _roleLabel(s, role),
+            for (final role in ['staff', 'kitchen', 'manager'])
+              role: _roleLabel(s, role),
           },
         ),
         if (!creating) ...[

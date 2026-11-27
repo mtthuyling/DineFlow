@@ -446,57 +446,66 @@ class _SignInPageState extends ConsumerState<SignInPage> {
     children: [
       Text(strings.authChooseRole),
       const SizedBox(height: 12),
-      Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          for (final (role, icon) in [
-            (AccountRole.staff, LucideIcons.layoutGrid),
-            (AccountRole.kitchen, LucideIcons.chefHat),
-            (AccountRole.admin, LucideIcons.shield),
-          ])
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 3),
-                child: Semantics(
-                  selected: _workRole == role,
-                  child: OutlinedButton(
-                    style: OutlinedButton.styleFrom(
-                      minimumSize: const Size(48, 77),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 4,
-                        vertical: 9,
-                      ),
-                      foregroundColor: const Color(0xff3d5541),
-                      backgroundColor: _workRole == role
-                          ? const Color(0xfff0f5ed)
-                          : const Color(0xfffffefb),
-                      side: BorderSide(
-                        color: _workRole == role
-                            ? const Color(0xff426d53)
-                            : const Color(0xffe4e5da),
-                      ),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                    ),
-                    onPressed: _busy ? null : () => _chooseRole(role),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(icon, size: 23),
-                        const SizedBox(height: 7),
-                        Text(
-                          roleLabel(strings, role),
-                          textAlign: TextAlign.center,
+      for (final row in [
+        [
+          (AccountRole.staff, LucideIcons.layoutGrid),
+          (AccountRole.kitchen, LucideIcons.chefHat),
+        ],
+        [
+          (AccountRole.manager, LucideIcons.store),
+          (AccountRole.admin, LucideIcons.shield),
+        ],
+      ])
+        Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              for (final (role, icon) in row)
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 3),
+                    child: Semantics(
+                      selected: _workRole == role,
+                      child: OutlinedButton(
+                        style: OutlinedButton.styleFrom(
+                          minimumSize: const Size(48, 77),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 4,
+                            vertical: 9,
+                          ),
+                          foregroundColor: const Color(0xff3d5541),
+                          backgroundColor: _workRole == role
+                              ? const Color(0xfff0f5ed)
+                              : const Color(0xfffffefb),
+                          side: BorderSide(
+                            color: _workRole == role
+                                ? const Color(0xff426d53)
+                                : const Color(0xffe4e5da),
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
                         ),
-                      ],
+                        onPressed: _busy ? null : () => _chooseRole(role),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(icon, size: 23),
+                            const SizedBox(height: 7),
+                            Text(
+                              roleLabel(strings, role),
+                              textAlign: TextAlign.center,
+                            ),
+                          ],
+                        ),
+                      ),
                     ),
                   ),
                 ),
-              ),
-            ),
-        ],
-      ),
+            ],
+          ),
+        ),
       const SizedBox(height: 20),
     ],
   );

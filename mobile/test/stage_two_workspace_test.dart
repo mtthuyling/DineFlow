@@ -177,6 +177,73 @@ void main() {
     child: const DineFlowApp(),
   );
 
+  testWidgets(
+    'manager uses scoped reports, tables and orders on a narrow screen',
+    (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final dio = Dio(BaseOptions(baseUrl: 'https://example.test/'));
+      addTearDown(dio.close);
+      final calls = <RequestOptions>[];
+      dio.interceptors.add(
+        InterceptorsWrapper(
+          onRequest: (request, handler) {
+            calls.add(request);
+            final data = switch (request.path) {
+              'branches' => [
+                {'id': 'b-q1', 'name': 'Branch 1'},
+                {'id': 'b-q2', 'name': 'Branch 2'},
+              ],
+              'admin/branches/b-q1/reports/revenue' => {
+                'cash_revenue': 45000,
+                'orders_paid': 1,
+              },
+              _ => <Json>[],
+            };
+            handler.resolve(
+              Response(
+                requestOptions: request,
+                data: {
+                  'data': data,
+                  'meta': {'last_page': 1},
+                },
+              ),
+            );
+          },
+        ),
+      );
+      await tester.pumpWidget(app(AccountRole.manager, dio));
+      await tester.pumpAndSettle();
+      expect(find.text('Branch 1'), findsOneWidget);
+      expect(find.text('Branch 2'), findsNothing);
+      expect(calls.any((r) => r.path.endsWith('reports/revenue')), isTrue);
+      await tester.tap(find.widgetWithText(Tab, 'Manage tables'));
+      await tester.pumpAndSettle();
+      expect(find.byTooltip('Add table'), findsOneWidget);
+      expect(calls.any((r) => r.path == 'branches/b-q1/tables'), isTrue);
+      await tester.tap(find.widgetWithText(Tab, 'Orders'));
+      await tester.pumpAndSettle();
+      expect(calls.any((r) => r.path == 'branches/b-q1/orders'), isTrue);
+      final secured = calls.where(
+        (r) => r.headers.containsKey('Authorization'),
+      );
+      expect(secured, isNotEmpty);
+      expect(
+        secured.every((r) => r.headers['X-DineFlow-Role'] == 'manager'),
+        isTrue,
+      );
+      expect(
+        calls.any(
+          (r) => r.path == 'admin/branches' || r.path.contains('/b-q2/'),
+        ),
+        isFalse,
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
+
   for (final granted in [true, false]) {
     testWidgets(
       'sign-in honors the requested workspace when granted: $granted',

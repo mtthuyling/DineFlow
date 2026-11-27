@@ -13,18 +13,21 @@ import '../domain/account.dart';
 String roleLabel(AppLocalizations s, AccountRole role) => switch (role) {
   AccountRole.staff => s.staffRole,
   AccountRole.kitchen => s.kitchenRole,
+  AccountRole.manager => s.managerRole,
   AccountRole.admin => s.adminRole,
 };
 
 String roleDescription(AppLocalizations s, AccountRole role) => switch (role) {
   AccountRole.staff => s.roleDescriptionStaff,
   AccountRole.kitchen => s.roleDescriptionKitchen,
+  AccountRole.manager => s.roleDescriptionManager,
   AccountRole.admin => s.roleDescriptionAdmin,
 };
 
 IconData _roleIcon(AccountRole role) => switch (role) {
   AccountRole.staff => LucideIcons.layoutGrid,
   AccountRole.kitchen => LucideIcons.chefHat,
+  AccountRole.manager => LucideIcons.store,
   AccountRole.admin => LucideIcons.shield,
 };
 

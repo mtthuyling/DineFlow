@@ -11,6 +11,7 @@ import '../../admin/presentation/admin_workspace.dart';
 import '../../auth/domain/account.dart';
 import '../../menu/data/menu_api.dart';
 import 'staff_navigation.dart';
+import 'manager_workspace.dart';
 import '../data/operations_api.dart';
 import 'order_boards.dart';
 
@@ -118,6 +119,10 @@ class WorkspaceBody extends ConsumerWidget {
                 branches: branches,
               ),
               AccountRole.kitchen => KitchenBoard(branch: branch.id),
+              AccountRole.manager => ManagerWorkspace(
+                key: ValueKey(branch.id),
+                branch: branch.id,
+              ),
               AccountRole.staff => StaffNavigation(
                 key: ValueKey(branch.id),
                 branch: branch.id,
