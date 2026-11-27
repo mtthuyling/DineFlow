@@ -10,6 +10,7 @@ import '../../menu/data/menu_api.dart';
 import '../../operations/data/operations_api.dart';
 import '../data/admin_api.dart';
 import 'admin_editor.dart';
+import 'staff_workspace_permissions.dart';
 
 class AdminRecords extends ConsumerStatefulWidget {
   const AdminRecords({
@@ -95,8 +96,19 @@ class _AdminRecordsState extends ConsumerState<AdminRecords> {
                                 child: ListTile(
                                   title: Text(row['name'] as String),
                                   subtitle: Text(_subtitle(s, row)),
-                                  trailing: const Icon(
-                                    LucideIcons.chevronRight,
+                                  trailing: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      if (widget.section == AdminSection.staff)
+                                        IconButton(
+                                          tooltip: s.workspacePermissions,
+                                          onPressed: () => _permissions(row),
+                                          icon: const Icon(
+                                            Icons.manage_accounts_outlined,
+                                          ),
+                                        ),
+                                      const Icon(LucideIcons.chevronRight),
+                                    ],
                                   ),
                                   onTap: () =>
                                       widget.section == AdminSection.dishes
@@ -120,11 +132,32 @@ class _AdminRecordsState extends ConsumerState<AdminRecords> {
 
   String _subtitle(AppLocalizations s, Json row) => switch (widget.section) {
     AdminSection.staff =>
-      '${_roleLabel(s, row['role'])} · ${row['status'] == 'locked' ? s.lockedLabel : s.activeLabel}',
+      '${(row['branch_workspaces'] as List? ?? [row['role']]).map((role) => _roleLabel(s, role)).join(', ')} · ${row['status'] == 'locked' ? s.lockedLabel : s.activeLabel}',
     AdminSection.dishes => money(context, row['price'] as int),
     AdminSection.branches => row['address'] as String,
     _ => apiFlag(row['active']) ? s.activeLabel : s.inactiveLabel,
   };
+
+  Future<void> _permissions(Json row) async {
+    final saved = await editStaffWorkspaces(
+      context,
+      query: (branch: widget.branch, user: row['id'].toString()),
+      name: row['name'] as String,
+      branchName:
+          widget.branches
+              .where((branch) => branch.id == widget.branch)
+              .firstOrNull
+              ?.name ??
+          widget.branch,
+    );
+    if (!mounted || !saved) return;
+    ref.invalidate(adminRecordsProvider);
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(AppLocalizations.of(context).workspacePermissionsSaved),
+      ),
+    );
+  }
 
   Future<void> _dish(Json row) async {
     await showModalBottomSheet<void>(

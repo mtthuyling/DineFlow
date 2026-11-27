@@ -91,11 +91,36 @@ final routerProvider = Provider<GoRouter>((ref) {
   return router;
 });
 
-class DineFlowApp extends ConsumerWidget {
+class DineFlowApp extends ConsumerStatefulWidget {
   const DineFlowApp({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<DineFlowApp> createState() => _DineFlowAppState();
+}
+
+class _DineFlowAppState extends ConsumerState<DineFlowApp> {
+  late final AppLifecycleListener _lifecycle;
+
+  @override
+  void initState() {
+    super.initState();
+    _lifecycle = AppLifecycleListener(
+      onResume: () {
+        if (ref.read(identityProvider).asData?.value != null) {
+          ref.invalidate(accountProvider);
+        }
+      },
+    );
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     ref.listen(activeRoleProvider, (previous, next) {
       if (next != null && previous != next) {
         FirebaseServices.event(

@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:convert';
+
 import 'package:dio/dio.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
@@ -102,18 +105,55 @@ final accountProvider = FutureProvider.autoDispose<Account?>((ref) async {
     );
   }
 
-  Response<Map<String, dynamic>> response;
-  try {
-    response = await fetch();
-  } on DioException catch (error) {
-    if (error.response?.statusCode != 401) rethrow;
-    response = await fetch(refresh: true);
+  Future<Response<Map<String, dynamic>>> fetchWithRetry() async {
+    try {
+      return await fetch();
+    } on DioException catch (error) {
+      if (error.response?.statusCode != 401) rethrow;
+      return fetch(refresh: true);
+    }
   }
+
+  final response = await fetchWithRetry();
   final data = response.data?['data'];
   if (data is! Map<String, dynamic>) {
     throw const FormatException('Missing account');
   }
-  return Account.fromJson(data);
+  final account = Account.fromJson(data);
+  final baseline = jsonEncode(data);
+  var checking = false;
+  // Keep the mounted workspace stable while checking unchanged permissions.
+  // Only reload the account when grants change or the server rejects the session.
+  final timer = Timer.periodic(const Duration(seconds: 15), (_) async {
+    if (checking || !ref.mounted) return;
+    checking = true;
+    try {
+      final fresh = await fetchWithRetry();
+      if (ref.mounted && jsonEncode(fresh.data?['data']) != baseline) {
+        ref.invalidateSelf();
+      }
+    } catch (error) {
+      final rejected =
+          error is DioException &&
+          const [401, 403].contains(error.response?.statusCode);
+      final expired =
+          error is FirebaseAuthException &&
+          const {
+            'user-token-expired',
+            'invalid-user-token',
+            'user-disabled',
+            'user-not-found',
+          }.contains(error.code);
+      if (ref.mounted && (rejected || expired || error is FormatException)) {
+        ref.invalidateSelf();
+      }
+      // Transient network errors leave the current UI in place; each API action still authorizes on the server.
+    } finally {
+      checking = false;
+    }
+  });
+  ref.onDispose(timer.cancel);
+  return account;
 });
 
 final googleInitializationProvider = FutureProvider<void>(
