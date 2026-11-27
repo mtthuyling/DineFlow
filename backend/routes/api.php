@@ -5,8 +5,10 @@ use App\Http\Controllers\AdminPersonnelController;
 use App\Http\Controllers\BranchOrderController;
 use App\Http\Controllers\CatalogController;
 use App\Http\Controllers\CustomerSessionController;
+use App\Http\Controllers\CustomerOrderHistoryController;
 use App\Http\Controllers\DiningTableController;
 use App\Http\Controllers\LiveQueueController;
+use App\Http\Controllers\MenuAvailabilityController;
 use App\Http\Controllers\OrderQuoteController;
 use App\Http\Controllers\PushDeviceController;
 use App\Http\Controllers\RegistrationController;
@@ -24,6 +26,8 @@ use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->middleware([RequireRestaurantHost::class, 'throttle:60,1', ValidateJsonBody::class, VerifyAppAttestation::class])->group(function (): void {
     Route::middleware(VerifyFirebaseIdentity::class)->group(function (): void {
+        Route::get('/customer/orders', [CustomerOrderHistoryController::class, 'index']);
+        Route::get('/customer/orders/{order}', [CustomerOrderHistoryController::class, 'show'])->whereUlid('order');
         Route::get('/auth/registration', [RegistrationController::class, 'show']);
         Route::post('/auth/register', [RegistrationController::class, 'store'])->middleware('throttle:10,1');
     });
@@ -80,6 +84,8 @@ Route::prefix('v1')->middleware([RequireRestaurantHost::class, 'throttle:60,1', 
         Route::post('/{order}/payment', [BranchOrderController::class, 'pay'])->whereUlid('order');
     });
     Route::middleware(ResolveFirebaseAccount::class)->prefix('branches/{branch}/kitchen')->group(function (): void {
+        Route::get('/availability', [MenuAvailabilityController::class, 'index']);
+        Route::patch('/availability/{item}', [MenuAvailabilityController::class, 'update']);
         Route::get('/orders', [BranchOrderController::class, 'kitchen'])
             ->withoutMiddleware('throttle:60,1')->middleware('throttle:workspace-polling');
         Route::patch('/orders/{order}/items/{item}', [BranchOrderController::class, 'updateItem'])

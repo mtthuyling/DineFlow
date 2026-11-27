@@ -75,6 +75,11 @@ class OrderWorkflowTest extends TestCase
             array_replace($special, ['size_id' => $size + 100]),
         ]], $guest)->assertUnprocessable();
         $payload['quote_version'] = $quote;
+        $availability = self::BRANCH.'/kitchen/availability/demo-tra-dao';
+        $this->patchJson($availability, ['is_available' => false], ['Authorization' => 'Bearer test-kitchen'])->assertOk();
+        $this->postJson(self::ROOT.'/orders', $payload, $guest)->assertUnprocessable();
+        $this->assertDatabaseCount('orders', 0);
+        $this->patchJson($availability, ['is_available' => true], ['Authorization' => 'Bearer test-kitchen'])->assertOk();
         $order = $this->postJson(self::ROOT.'/orders', $payload, $guest)->assertCreated()->json('data');
         $reordered = $payload;
         $reordered['items'] = [$plain, array_replace($special, ['topping_ids' => [$topping, $secondTopping]])];
@@ -147,6 +152,17 @@ class OrderWorkflowTest extends TestCase
         $this->withToken('test-staff')->postJson($close)->assertOk();
         $this->getJson($customerStatus, $guest)->assertUnauthorized();
         $this->getJson(self::ROOT.'/table-session?branch_id=demo-q1', $guest)->assertUnauthorized();
+
+        $historyHeaders = ['Authorization' => 'Bearer test-customer'];
+        $this->getJson(self::ROOT.'/customer/orders', $historyHeaders)->assertOk()
+            ->assertJsonPath('data.0.id', $id)->assertJsonPath('data.0.status', 'paid');
+        $this->getJson(self::ROOT."/customer/orders/$id", $historyHeaders)->assertOk()
+            ->assertJsonPath('data.total', 155000)->assertJsonMissingPath('data.code');
+        $this->withToken('test-kitchen')->getJson(self::ROOT.'/customer/orders')->assertOk()->assertJsonCount(0, 'data');
+        $this->getJson(self::ROOT."/customer/orders/$id")->assertNotFound();
+        DB::table('users')->where('firebase_uid', 'uid-customer')->update(['status' => 'locked']);
+        $this->getJson(self::ROOT.'/customer/orders', $historyHeaders)->assertForbidden();
+        DB::table('users')->where('firebase_uid', 'uid-customer')->update(['status' => 'active']);
 
         $this->travel(2)->minutes();
         $this->withToken('test-admin')->getJson(self::ROOT.'/admin/branches/demo-q1/reports/revenue?from=2026-11-14&to=2026-11-14')

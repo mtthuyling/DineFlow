@@ -21,6 +21,7 @@ import '../../../core/product_navigation.dart';
 import '../data/customer_session.dart';
 import '../data/restaurant_profile.dart';
 import 'customer_session_pane.dart';
+import 'customer_order_history.dart';
 import 'dish_sheet.dart';
 import 'order_quote_dialog.dart';
 import 'order_tracking_sheet.dart';
@@ -120,7 +121,7 @@ class _MenuPageState extends ConsumerState<MenuPage> {
     final offline = ref.watch(offlineProvider).asData?.value == true;
     final entry = ref.watch(tableEntryProvider);
     final participant = entry?.participantId;
-    final draftKey = uid != null && participant != null
+    final draftKey = hasApi && uid != null && participant != null
         ? CartDrafts.key(
             ref.read(apiProvider)!.options.baseUrl,
             uid,
@@ -168,6 +169,12 @@ class _MenuPageState extends ConsumerState<MenuPage> {
               ),
         actions: [
           const RoleSwitcher(),
+          if (signedIn && hasApi)
+            IconButton(
+              tooltip: Localizations.localeOf(context).languageCode == 'en' ? 'My order history' : 'Lịch sử đơn của tôi',
+              icon: const Icon(Icons.history),
+              onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const CustomerOrderHistory())),
+            ),
           if (tracking != null)
             IconButton(
               tooltip: s.trackOrder,

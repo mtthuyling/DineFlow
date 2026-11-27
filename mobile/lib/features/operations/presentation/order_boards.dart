@@ -11,6 +11,7 @@ import '../../../l10n/app_localizations.dart';
 import '../../auth/domain/account.dart';
 import '../data/operations_api.dart';
 import '../data/order_models.dart';
+import 'menu_availability.dart';
 
 class ServiceOrders extends StatelessWidget {
   const ServiceOrders({
@@ -134,6 +135,46 @@ class _OrderBoardState extends ConsumerState<_OrderBoard> {
                   style: Theme.of(context).textTheme.titleLarge,
                 ),
               ),
+              if (kitchen)
+                IconButton(
+                  tooltip: Localizations.localeOf(context).languageCode == 'en'
+                      ? 'Dish availability'
+                      : 'Món đang bán / tạm hết',
+                  icon: const Icon(Icons.restaurant_menu),
+                  onPressed: () => showDialog<void>(
+                    context: context,
+                    builder: (context) => Dialog(
+                      child: SizedBox(
+                        width: 560,
+                        height: 640,
+                        child: Column(
+                          children: [
+                            Row(
+                              children: [
+                                const SizedBox(width: 16),
+                                Expanded(
+                                  child: Text(
+                                    Localizations.localeOf(context)
+                                                .languageCode ==
+                                            'en'
+                                        ? 'Dish availability'
+                                        : 'Món đang bán / tạm hết',
+                                  ),
+                                ),
+                                CloseButton(
+                                  onPressed: () => Navigator.pop(context),
+                                ),
+                              ],
+                            ),
+                            Expanded(
+                              child: MenuAvailability(branch: widget.branch),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
               IconButton(
                 tooltip: s.refresh,
                 onPressed: _busy != null
@@ -264,11 +305,7 @@ class _OrderBoardState extends ConsumerState<_OrderBoard> {
               (label: 'Chờ làm', icon: Icons.schedule, count: 0),
               (label: 'Đang làm', icon: Icons.soup_kitchen_outlined, count: 0),
               (label: 'Hoàn thành', icon: Icons.task_alt, count: 0),
-              (
-                label: 'Thông báo',
-                icon: Icons.notifications_outlined,
-                count: 0,
-              ),
+              (label: 'Quá hạn', icon: Icons.notifications_outlined, count: 0),
             ],
           ),
       ],

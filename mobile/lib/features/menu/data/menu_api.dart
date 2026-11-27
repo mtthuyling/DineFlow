@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -45,6 +47,8 @@ final branchesProvider = FutureProvider.autoDispose<List<Branch>>((ref) async {
 
 final menuProvider = FutureProvider.autoDispose.family<MenuPageData, MenuQuery>(
   (ref, query) async {
+    final refresh = Timer(const Duration(seconds: 20), ref.invalidateSelf);
+    ref.onDispose(refresh.cancel);
     final api = ref.watch(apiProvider)!;
     final token = CancelToken();
     ref.onDispose(token.cancel);
