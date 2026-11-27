@@ -107,6 +107,23 @@ class StaffWorkspacePermissionsTest extends TestCase
         $this->assertDatabaseCount('access_audit_events', 1);
     }
 
+    public function test_granting_support_does_not_activate_dormant_legacy_alias_grants_in_other_branches(): void
+    {
+        DB::table('users')->where('id', $this->cook)->update(['role' => 'manager', 'branch_grants_scoped' => true]);
+        DB::table('user_branches')->insert(['user_id' => $this->cook, 'branch_id' => 'q3']);
+        foreach (['q1', 'q3'] as $branch) {
+            foreach (['manager', 'staff'] as $role) {
+                DB::table('workspace_branch_grants')->insert(['user_id' => $this->cook, 'branch_id' => $branch, 'role' => $role]);
+            }
+        }
+        $this->putJson($this->path(), ['roles' => ['staff'], 'expected_roles' => []], ['Authorization' => 'Bearer admin'])
+            ->assertOk()->assertJsonPath('data.role_branch_ids.staff', ['q1']);
+        $headers = ['Authorization' => 'Bearer kitchen', 'X-DineFlow-Role' => 'staff'];
+        $this->getJson('/api/v1/branches/q1/tables', $headers)->assertOk();
+        $this->getJson('/api/v1/branches/q3/tables', $headers)->assertForbidden();
+        $this->assertDatabaseHas('workspace_branch_grants', ['user_id' => $this->cook, 'role' => 'manager', 'branch_id' => 'q3']);
+    }
+
     private function path(string $branch = 'q1'): string
     {
         return "/api/v1/admin/branches/$branch/staff/{$this->cook}/workspaces";

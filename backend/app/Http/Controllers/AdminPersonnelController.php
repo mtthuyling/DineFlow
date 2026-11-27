@@ -185,6 +185,10 @@ class AdminPersonnelController extends Controller
             }
             EmployeeRoles::scopeLegacyGrants($profile);
             $grants = DB::table('workspace_branch_grants')->where('user_id', $user);
+            // Old migrations may leave dormant alias rows. Adding a role must not activate those other branches.
+            foreach (self::SUPPORT_ROLES as $role) {
+                (clone $grants)->where('role', $role)->whereNotIn('branch_id', $scopes[$role] ?? [])->delete();
+            }
             (clone $grants)->where('branch_id', $branch)->whereIn('role', self::SUPPORT_ROLES)->delete();
             foreach ($requested as $role) {
                 DB::table('workspace_branch_grants')->insert(['user_id' => $user, 'role' => $role, 'branch_id' => $branch]);
