@@ -4,8 +4,8 @@ use App\Http\Controllers\AdminCatalogController;
 use App\Http\Controllers\AdminPersonnelController;
 use App\Http\Controllers\BranchOrderController;
 use App\Http\Controllers\CatalogController;
-use App\Http\Controllers\CustomerSessionController;
 use App\Http\Controllers\CustomerOrderHistoryController;
+use App\Http\Controllers\CustomerSessionController;
 use App\Http\Controllers\DiningTableController;
 use App\Http\Controllers\LiveQueueController;
 use App\Http\Controllers\MenuAvailabilityController;
@@ -119,6 +119,8 @@ Route::prefix('v1')->middleware([RequireRestaurantHost::class, 'throttle:60,1', 
         Route::get('/branches/{branch}/staff', [AdminPersonnelController::class, 'index']);
         Route::post('/branches/{branch}/staff', [AdminPersonnelController::class, 'store']);
         Route::patch('/staff/{user}', [AdminPersonnelController::class, 'update'])->whereNumber('user');
+        Route::get('/branches/{branch}/staff/{user}/workspaces', [AdminPersonnelController::class, 'workspaces'])->whereNumber('user');
+        Route::put('/branches/{branch}/staff/{user}/workspaces', [AdminPersonnelController::class, 'updateWorkspaces'])->whereNumber('user');
         Route::get('/branches/{branch}/orders', [BranchOrderController::class, 'review']);
         Route::get('/branches/{branch}/reports/revenue', RevenueController::class);
     });

@@ -18,6 +18,8 @@ class AdminPersonnelController extends Controller
 {
     private const ROLES = ['staff', 'kitchen', 'manager'];
 
+    private const SUPPORT_ROLES = ['staff', 'kitchen'];
+
     public function index(Request $request, string $branch): JsonResponse
     {
         RestaurantAccess::Personnel->authorize($request->attributes->get('dineflow_account'), $branch);
@@ -31,12 +33,19 @@ class AdminPersonnelController extends Controller
             ->orderBy('branch_id')->get(['user_id', 'branch_id'])->groupBy('user_id');
         $scoped = DB::table('workspace_branch_grants')->whereIn('user_id', $page->getCollection()->pluck('id'))
             ->orderBy('branch_id')->get(['user_id', 'role', 'branch_id'])->groupBy('user_id');
-        $page->through(function (object $user) use ($assignments, $scoped): object {
-            $user->role = EmployeeRoles::canonical($user->role) ?? (EmployeeRoles::forUser($user)[0] ?? null);
+        $extraRoles = DB::table('user_roles')->whereIn('user_id', $page->getCollection()->pluck('id'))->get(['user_id', 'role'])->groupBy('user_id');
+        $page->through(function (object $user) use ($assignments, $scoped, $extraRoles, $branch): object {
+            $user->roles = array_values(array_unique(array_filter(array_map(EmployeeRoles::canonical(...), [
+                $user->role, ...$extraRoles->get($user->id, collect())->pluck('role')->all(),
+            ]))));
+            $user->role = EmployeeRoles::canonical($user->role) ?? ($user->roles[0] ?? null);
             $grants = $user->branch_grants_scoped
                 ? $scoped->get($user->id, collect())->where('role', $user->role)
                 : $assignments->get($user->id, collect());
             $user->branch_ids = $grants->pluck('branch_id')->all();
+            $user->branch_workspaces = array_values(array_filter($user->roles, fn ($role) => $user->branch_grants_scoped
+                ? $scoped->get($user->id, collect())->where('role', $role)->where('branch_id', $branch)->isNotEmpty()
+                : true));
             unset($user->branch_grants_scoped);
 
             return $user;
@@ -141,11 +150,104 @@ class AdminPersonnelController extends Controller
         }, 5));
     }
 
+    public function workspaces(Request $request, string $branch, string $user): JsonResponse
+    {
+        RestaurantAccess::Personnel->authorize($request->attributes->get('dineflow_account'), $branch);
+        $this->employeeInBranch($user, $branch);
+
+        return $this->data($this->workspaceProfile($user, $branch));
+    }
+
+    public function updateWorkspaces(Request $request, string $branch, string $user): JsonResponse
+    {
+        $actor = $request->attributes->get('dineflow_account');
+        RestaurantAccess::Personnel->authorize($actor, $branch);
+        $fields = $request->validate([
+            'roles' => ['present', 'array', 'list', 'max:2'],
+            'roles.*' => ['required', 'distinct:strict', Rule::in(self::SUPPORT_ROLES)],
+            'expected_roles' => ['present', 'array', 'list', 'max:2'],
+            'expected_roles.*' => ['required', 'distinct:strict', Rule::in(self::SUPPORT_ROLES)],
+        ]);
+
+        return $this->data(DB::transaction(function () use ($actor, $branch, $user, $fields): object {
+            $profile = $this->employeeInBranch($user, $branch, lock: true);
+            $primary = EmployeeRoles::canonical($profile->role) ?? EmployeeRoles::forUser($profile)[0];
+            $scopes = EmployeeRoles::scopes($profile);
+            $current = $this->enabledSupportRoles($scopes, $branch);
+            $requested = array_values(array_intersect(self::SUPPORT_ROLES, $fields['roles']));
+            $expected = array_values(array_intersect(self::SUPPORT_ROLES, $fields['expected_roles']));
+            // Repeating an already applied request is safe. A stale edit cannot overwrite a newer decision.
+            abort_if($requested !== $current && $expected !== $current, 409, 'Workspace permissions changed. Reload before saving.');
+            abort_if(in_array($primary, $current, true) && ! in_array($primary, $requested, true),
+                422, 'The primary workspace cannot be removed here.');
+            if ($requested === $current) {
+                return $this->workspaceProfile($user, $branch);
+            }
+            EmployeeRoles::scopeLegacyGrants($profile);
+            $grants = DB::table('workspace_branch_grants')->where('user_id', $user);
+            (clone $grants)->where('branch_id', $branch)->whereIn('role', self::SUPPORT_ROLES)->delete();
+            foreach ($requested as $role) {
+                DB::table('workspace_branch_grants')->insert(['user_id' => $user, 'role' => $role, 'branch_id' => $branch]);
+            }
+            foreach (self::SUPPORT_ROLES as $role) {
+                $extra = DB::table('user_roles')->where('user_id', $user);
+                if ((clone $grants)->where('role', $role)->exists()) {
+                    if ($primary !== $role) {
+                        DB::table('user_roles')->insertOrIgnore(['user_id' => $user, 'role' => $role]);
+                    }
+                } elseif ($primary !== $role) {
+                    (clone $extra)->whereIn('role', $role === 'staff' ? ['staff', 'cashier'] : [$role])->delete();
+                }
+            }
+            // Maintain the assignment index used by the personnel list, preserving every other workspace/branch.
+            $branches = (clone $grants)->distinct()->pluck('branch_id')->all();
+            DB::table('user_branches')->where('user_id', $user)->whereNotIn('branch_id', $branches)->delete();
+            foreach ($branches as $assigned) {
+                DB::table('user_branches')->insertOrIgnore(['user_id' => $user, 'branch_id' => $assigned]);
+            }
+            DB::table('users')->where('id', $user)->update(['updated_at' => now()]);
+            AccessAudit::record($actor['id'], (int) $user, 'staff.workspaces_changed', [
+                'branch_id' => $branch, 'before' => $current, 'after' => $requested,
+            ]);
+
+            return $this->workspaceProfile($user, $branch);
+        }, 5));
+    }
+
+    private function employeeInBranch(string $id, string $branch, bool $lock = false): object
+    {
+        $query = DB::table('users')->where('id', $id);
+        $user = ($lock ? $query->lockForUpdate() : $query)->first();
+        abort_if($user === null, 404);
+        $roles = EmployeeRoles::forUser($user);
+        abort_if(! array_intersect($roles, self::ROLES) || in_array('admin', $roles, true), 404);
+        abort_unless(DB::table('user_branches')->where('user_id', $id)->where('branch_id', $branch)->exists(), 404);
+
+        return $user;
+    }
+
+    private function enabledSupportRoles(array $scopes, string $branch): array
+    {
+        return array_values(array_filter(self::SUPPORT_ROLES, fn ($role) => in_array($branch, $scopes[$role] ?? [], true)));
+    }
+
+    private function workspaceProfile(string $user, string $branch): object
+    {
+        $profile = $this->profile($user);
+        $profile->branch_id = $branch;
+        $profile->enabled_workspaces = $this->enabledSupportRoles((array) $profile->role_branch_ids, $branch);
+
+        return $profile;
+    }
+
     private function profile(int|string $id): object
     {
         $user = DB::table('users')->where('id', $id)->first(['id', 'name', 'email', 'role', 'status', 'branch_grants_scoped']);
         $user->role = EmployeeRoles::canonical($user->role) ?? (EmployeeRoles::forUser($user)[0] ?? null);
-        $user->branch_ids = EmployeeRoles::scopes($user)[$user->role] ?? [];
+        $user->roles = EmployeeRoles::forUser($user);
+        $scopes = EmployeeRoles::scopes($user);
+        $user->branch_ids = $scopes[$user->role] ?? [];
+        $user->role_branch_ids = (object) $scopes;
         unset($user->branch_grants_scoped);
 
         return $user;
