@@ -76,7 +76,7 @@ export const ThanhDieuHuong: React.FC<ThanhDieuHuongProps> = ({ onOpenCallInbox 
   ];
 
   const visibleRoles = roles.filter(item =>
-    canOpenWorkspace(currentUser?.role, item.role === 'admin' && currentUser?.role === 'manager' ? 'manager' : item.role),
+    canOpenWorkspace(currentUser, item.role === 'admin' && !canOpenWorkspace(currentUser, 'admin') ? 'manager' : item.role),
   );
 
   return (
@@ -150,7 +150,7 @@ export const ThanhDieuHuong: React.FC<ThanhDieuHuongProps> = ({ onOpenCallInbox 
                   DANH SÁCH CHI NHÁNH
                 </div>
                 {branches
-                  .filter(branch => currentRole === 'customer' || currentUser?.role === 'admin' || currentUser?.branchId === branch.id)
+                  .filter(branch => currentRole === 'customer' || currentRole === 'admin' || currentUser?.branchId === branch.id)
                   .map(branch => (
                     <div
                       key={branch.id}
@@ -186,11 +186,12 @@ export const ThanhDieuHuong: React.FC<ThanhDieuHuongProps> = ({ onOpenCallInbox 
         {visibleRoles.length > 0 && (
           <div className="df-role-switcher">
             {visibleRoles.map(item => {
-              const isActive = currentRole === item.role || (item.role === 'admin' && currentRole === 'manager');
+              const workspace = item.role === 'admin' && !canOpenWorkspace(currentUser, 'admin') ? 'manager' : item.role;
+              const isActive = currentRole === workspace;
               return (
                 <button
                   key={item.role}
-                  onClick={() => switchRole(item.role === 'admin' && currentUser?.role === 'manager' ? 'manager' : item.role)}
+                  onClick={() => switchRole(workspace)}
                   style={{
                     display: 'flex',
                     alignItems: 'center',
@@ -327,13 +328,13 @@ export const ThanhDieuHuong: React.FC<ThanhDieuHuongProps> = ({ onOpenCallInbox 
                   {currentUser.name.split(' (')[0]}
                 </span>
                 <span style={{ fontSize: '0.68rem', color: 'var(--primary)', fontWeight: 700 }}>
-                  {currentUser.role === 'customer'
+                  {currentRole === 'customer'
                     ? 'Thành viên'
-                    : currentUser.role === 'admin'
+                    : currentRole === 'admin'
                     ? 'Admin'
-                    : currentUser.role === 'manager'
+                    : currentRole === 'manager'
                     ? 'Quản lý'
-                    : currentUser.role === 'kitchen'
+                    : currentRole === 'kitchen'
                     ? 'Bếp KDS'
                     : 'Phục vụ'}
                 </span>

@@ -1,6 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { profileToUser, matchesLoginRole, authErrorMessage } from '../src/lib/authProfile.ts';
+import {
+  authErrorMessage, canOpenWorkspace, loginWorkspace, matchesLoginRole,
+  profileToUser, restoreWorkspace, workspaceBranch,
+} from '../src/lib/authProfile.ts';
 
 const identity = { uid: 'firebase-uid', email: 'user@example.com', displayName: null };
 
@@ -22,6 +25,33 @@ test('Only the assigned role can enter a restaurant area', () => {
       assert.equal(matchesLoginRole(actual, selected), actual === selected || (actual === 'manager' && selected === 'admin'));
     }
   }
+});
+test('An Admin can choose an explicitly granted workspace using the same UID', () => {
+  const user = profileToUser(identity, {
+    role: 'admin', roles: ['staff', 'kitchen', 'customer'], branchId: 'b-q1', status: 'active',
+  });
+
+  for (const workspace of ['admin', 'staff', 'kitchen', 'customer'] as const) {
+    assert.equal(loginWorkspace(user, workspace), workspace);
+    assert.equal(restoreWorkspace(user, workspace), workspace);
+    assert.equal(canOpenWorkspace(user, workspace), true);
+  }
+  assert.equal(user.id, identity.uid);
+  assert.equal(user.role, 'admin');
+  assert.equal(workspaceBranch(user, 'admin', 'b-q2'), 'b-q2');
+  assert.equal(workspaceBranch(user, 'staff', 'b-q2'), 'b-q1');
+  assert.equal(workspaceBranch(user, 'kitchen', 'b-q2'), 'b-q1');
+});
+test('An Admin login only opens a granted workspace with a valid branch', () => {
+  const user = profileToUser(identity, { role: 'admin', roles: ['staff'], status: 'active' });
+
+  for (const role of ['staff', 'kitchen', 'customer'] as const) {
+    assert.equal(loginWorkspace(user, role), undefined);
+    assert.equal(restoreWorkspace(user, role), 'admin');
+  }
+  assert.equal(canOpenWorkspace(user, 'staff'), false);
+  assert.equal(canOpenWorkspace(user, 'kitchen'), false);
+  assert.equal(canOpenWorkspace(null, 'customer'), true);
 });
 test('Locked and incomplete restaurant profiles fail closed', () => {
   for (const profile of [
