@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group
+        android:translateX="18"
+        android:translateY="18"
+        android:scaleX="0.5625"
+        android:scaleY="0.5625">
+        <!-- Top cloche knob -->
+        <path
+            android:fillColor="#D43326"
+            android:pathData="M64,22.5a7.5,7.5 0,1 0,0 15a7.5,7.5 0,1 0,0 -15z" />
+        <!-- Cloche dome -->
+        <path
+            android:fillColor="#D43326"
+            android:pathData="M22,76C22,50 40.5,34 64,34C87.5,34 106,50 106,76H22Z" />
+        <!-- Highlight reflection arc on left of dome -->
+        <path
+            android:fillColor="#00000000"
+            android:strokeColor="#FCF9EA"
+            android:strokeWidth="4.8"
+            android:strokeLineCap="round"
+            android:pathData="M31.5,67.5C33.8,53.5 43.2,44.5 55.5,41.5" />
+        <!-- Serving tray base -->
+        <path
+            android:fillColor="#D43326"
+            android:pathData="M16,79H112C112,85 107.2,89 101.5,89H26.5C20.8,89 16,85 16,79Z" />
+        <!-- Negative space 3-prong fork cutting into cloche and tray -->
+        <path
+            android:fillColor="#FCF9EA"
+            android:pathData="M51,51.5C51,49.5 52.5,48 54.4,48C56.3,48 57.8,49.5 57.8,51.5V67.5H60.6V51.5C60.6,49.5 62.1,48 64,48C65.9,48 67.4,49.5 67.4,51.5V67.5H70.2V51.5C70.2,49.5 71.7,48 73.6,48C75.5,48 77,49.5 77,51.5V70.5C77,76.2 73.8,80.5 69.2,82.8V105.5C69.2,108 67.2,110 64.7,110H63.3C60.8,110 58.8,108 58.8,105.5V82.8C54.2,80.5 51,76.2 51,70.5V51.5Z" />
+        <!-- Outer red legs of fork handle below tray -->
+        <path
+            android:fillColor="#D43326"
+            android:pathData="M55.2,85.5V105.5C55.2,108.4 57.4,110.5 59.8,110.5C61.6,110.5 62.8,109.2 62.8,107.2V86.8C62.8,84.5 61.5,82.8 59.5,82H55.2V85.5Z" />
+        <path
+            android:fillColor="#D43326"
+            android:pathData="M72.8,85.5V105.5C72.8,108.4 70.6,110.5 68.2,110.5C66.4,110.5 65.2,109.2 65.2,107.2V86.8C65.2,84.5 66.5,82.8 68.5,82H72.8V85.5Z" />
+    </group>
+</vector>
