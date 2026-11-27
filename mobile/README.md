@@ -1,5 +1,7 @@
 # DineFlow Mobile
 
+Ngày 28/11/2026 thêm **Admin → Quản lý nhân sự → Phân quyền làm việc**: tích Phục vụ/Bếp theo chi nhánh cho cùng một tài khoản, cuối ca bỏ tích để thu hồi. Nhân viên đổi workspace không cần đăng xuất; app kiểm tra quyền mỗi 15 giây và khi quay lại từ nền. Xem [hướng dẫn và kiểm thử quyền hỗ trợ](../docs/STAFF_SUPPORT_WORKSPACES_2026-11-28.md).
+
 Ngày 27/11/2026 bổ sung **Bếp → biểu tượng thực đơn → Món đang bán / tạm hết**, **Khách → biểu tượng lịch sử → Lịch sử đơn của tôi** và **Manager → tổng quan, bàn, đơn, tình trạng món, yêu cầu khách, báo cáo doanh thu theo chi nhánh**. Chi tiết API, đối chiếu web nhóm và kết quả tài khoản ở [báo cáo tích hợp](../docs/DINEFLOW_WEB_PARITY_2026-11-27.md).
 
 Manager được Admin gán quyền và chi nhánh trong quản lý nhân sự. Chạy `php artisan migrate` trong backend để giữ grant cũ khi nâng cấp. Đăng nhập chọn Quản lý; app chỉ mở các chi nhánh được cấp cho vai trò này.
