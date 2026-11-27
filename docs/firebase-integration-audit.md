@@ -4,7 +4,7 @@
 
 Flutter có **7 dịch vụ Firebase ở mức mã nguồn**, ngoài SDK Core. Authentication xác minh danh tính. FCM, Analytics, Crashlytics, Performance, Remote Config và App Check dùng cờ cấu hình theo môi trường.
 
-Laravel kiểm tra trạng thái người dùng, ba vai trò nội bộ và grant theo chi nhánh. Customer dùng quyền thành viên ở từng phiên bàn. Bảng sáu vai trò trong phần ghi nhận ngày trước chỉ mô tả dữ liệu cũ. Outbox FCM đã thử qua biên giả lập. Việc xác nhận nhận push thật, dữ liệu telemetry trên Console, ID token đã xác minh email trả 200 trên bản hiện hành và Google Sign-In native đang chờ nghiệm thu. Lịch sử đã kiểm tra ADC và ID token thật của tài khoản chưa xác minh email có trong [checklist](rebuild/05-firebase-checklist.md).
+Laravel kiểm tra trạng thái người dùng, bốn vai trò nội bộ Staff/Kitchen/Manager/Admin và grant theo chi nhánh. Manager được tách riêng ngày 27/11/2026; xem [kết quả kiểm thử hiện hành](DINEFLOW_WEB_PARITY_2026-11-27.md). Customer dùng quyền thành viên ở từng phiên bàn. Bảng sáu vai trò trong phần ghi nhận ngày trước chỉ mô tả dữ liệu cũ. Outbox FCM đã thử qua biên giả lập. Việc xác nhận nhận push thật, dữ liệu telemetry trên Console, ID token đã xác minh email trả 200 trên bản hiện hành và Google Sign-In native đang chờ nghiệm thu. Lịch sử đã kiểm tra ADC và ID token thật của tài khoản chưa xác minh email có trong [checklist](rebuild/05-firebase-checklist.md).
 
 Chưa chạy đợt phân phối bản thử, thử nghiệm A/B hoặc chiến dịch In-App Messaging. Điều kiện sử dụng thực tế và trạng thái từng nền tảng có trong [biên bản nghiệm thu](testing/UI_UX_ACCEPTANCE.md).
 
@@ -86,7 +86,7 @@ Lệnh `php artisan schedule:work` chạy sender mỗi 10 giây khi đã bật `
 
 ## Đăng ký và duyệt nhân sự
 
-Đăng ký Firebase xong cần xác minh email. Trong màn hình tài khoản chọn Đăng ký workspace. Customer kích hoạt ngay qua `POST /auth/register`. Staff/Cashier/Kitchen/Manager gửi yêu cầu kèm chi nhánh và chờ Admin duyệt. Admin xem mục Duyệt nhân sự và duyệt/từ chối có xác nhận. Mỗi user chỉ có một yêu cầu pending, gửi lại cùng nội dung dùng lại yêu cầu. Các lần gửi sau khi bị từ chối giữ lịch sử riêng.
+Đăng ký Firebase xong cần xác minh email. Trong màn hình tài khoản chọn Đăng ký workspace. Customer kích hoạt ngay qua `POST /auth/register`. Staff/Kitchen gửi yêu cầu kèm chi nhánh và chờ Admin duyệt. Manager do Admin gán trong quản lý nhân sự. Admin xem mục Duyệt nhân sự và duyệt/từ chối có xác nhận. Mỗi user chỉ có một yêu cầu pending, gửi lại cùng nội dung dùng lại yêu cầu. Các lần gửi sau khi bị từ chối giữ lịch sử riêng.
 
 Backend khóa user/request khi xét duyệt, lưu người và thời gian duyệt, chỉ thêm role/branch đã yêu cầu. Endpoint đăng ký không nhận Admin. Theo contract hiện tại, danh sách branch dùng chung giữa các role đã cấp của user. Chuyển workspace vẫn dùng `X-DineFlow-Role` và kiểm tra lại quyền trên từng request.
 

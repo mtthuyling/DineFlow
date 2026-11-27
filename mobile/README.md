@@ -1,6 +1,8 @@
 # DineFlow Mobile
 
-Ngày 27/11/2026 bổ sung **Bếp → biểu tượng thực đơn → Món đang bán / tạm hết** và **Khách → biểu tượng lịch sử → Lịch sử đơn của tôi**. Chi tiết API, đối chiếu web nhóm và kết quả tài khoản ở [báo cáo tích hợp](../docs/DINEFLOW_WEB_PARITY_2026-11-27.md).
+Ngày 27/11/2026 bổ sung **Bếp → biểu tượng thực đơn → Món đang bán / tạm hết**, **Khách → biểu tượng lịch sử → Lịch sử đơn của tôi** và **Manager → tổng quan, bàn, đơn, tình trạng món, yêu cầu khách, báo cáo doanh thu theo chi nhánh**. Chi tiết API, đối chiếu web nhóm và kết quả tài khoản ở [báo cáo tích hợp](../docs/DINEFLOW_WEB_PARITY_2026-11-27.md).
+
+Manager được Admin gán quyền và chi nhánh trong quản lý nhân sự. Chạy `php artisan migrate` trong backend để giữ grant cũ khi nâng cấp. Đăng nhập chọn Quản lý; app chỉ mở các chi nhánh được cấp cho vai trò này.
 
 Flutter Web và Android với scaffold iOS. Giao diện có tiếng Việt và tiếng Anh. E‑Menu dùng nền sáng từ React và KDS có giao diện tối riêng.
 
@@ -90,5 +92,7 @@ Nếu Gradle thiếu bộ nhớ hoặc lỗi đọc đường dẫn sau khi đ�
 $dineflowDefine = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes('DINEFLOW_API_URL=https://dineflow-dev.example/api/v1'))
 .\gradlew.bat :app:assembleDebug "-Ptarget=lib/main.dart" "-Pdart-defines=$dineflowDefine" "-Dorg.gradle.jvmargs=-Xmx2g -XX:MaxMetaspaceSize=1g" --max-workers=2
 ```
+
+Khi gọi Gradle trực tiếp, lấy APK mới tại `build/app/outputs/apk/debug/app-debug.apk` trong thư mục mobile. Thư mục `outputs/flutter-apk` có thể còn bản cũ từ lần chạy Flutter CLI trước.
 
 Màn vận hành dùng role và chi nhánh từ Laravel. Dùng tài khoản Firebase thử có email đã xác minh và hồ sơ Laravel phù hợp theo [checklist](../docs/rebuild/05-firebase-checklist.md). Xem [bàn giao tích hợp Flutter](../docs/DINEFLOW_FLUTTER_INTEGRATION_REPORT.md) để biết màn hình, API và các ca nghiệm thu.

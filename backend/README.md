@@ -1,5 +1,7 @@
 # DineFlow REST API
 
+Manager hiện là workspace riêng theo chi nhánh: bàn, đơn, tình trạng món, yêu cầu khách, thanh toán và báo cáo doanh thu. Mọi API kiểm tra vai trò đang hoạt động và grant chi nhánh; quyền cấu hình chuỗi, hoàn tiền và cấp quyền nhân sự vẫn thuộc Admin. Chạy `php artisan migrate` khi nâng cấp để chuyển grant Manager cũ. Xem [báo cáo kiểm thử và tài khoản](../docs/DINEFLOW_WEB_PARITY_2026-11-27.md).
+
 PHP 8.3 có PDO MySQL/SQLite và sodium, Composer, MySQL. Tạo database và user riêng cho DineFlow v2. Từ root:
 
 ```powershell
