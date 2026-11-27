@@ -1,5 +1,7 @@
 # DineFlow Mobile
 
+Ngày 27/11/2026 bổ sung **Bếp → biểu tượng thực đơn → Món đang bán / tạm hết** và **Khách → biểu tượng lịch sử → Lịch sử đơn của tôi**. Chi tiết API, đối chiếu web nhóm và kết quả tài khoản ở [báo cáo tích hợp](../docs/DINEFLOW_WEB_PARITY_2026-11-27.md).
+
 Flutter Web và Android với scaffold iOS. Giao diện có tiếng Việt và tiếng Anh. E‑Menu dùng nền sáng từ React và KDS có giao diện tối riêng.
 
 LIVE ORDER QUEUE và đăng ký nhân sự đã nối Laravel. Khách mở biểu tượng Theo dõi đơn để xem số, vị trí, ETA và các đơn đã lưu trên thiết bị. Staff xem tab Hàng đợi trực tiếp, Admin xem mục Duyệt nhân sự. [Cấu hình Firebase và nghiệm thu push](../docs/firebase-integration-audit.md).
@@ -27,7 +29,7 @@ flutter gen-l10n
 flutter run -d chrome --web-hostname=localhost --web-port=7357 --dart-define-from-file=web-config.local.json
 ```
 
-Tệp cục bộ `mobile/web-config.local.json` dùng cấu hình Firebase Web đã có và `DINEFLOW_API_URL=http://localhost:8000/api/v1`. Mở Chrome tại [Flutter Web](http://localhost:7357). Bấm `r` trong terminal Flutter để hot reload hoặc `q` để dừng. Đăng nhập tài khoản nhiều vai trò để thấy **Chọn vai trò làm việc** rồi đổi vai trò trong biểu tượng lưới trên AppBar. Để so với React, mở terminal thứ ba tại root và chạy `npm.cmd run dev -- --host localhost`.
+Tệp cục bộ `mobile/web-config.local.json` dùng cấu hình Firebase Web đã có và `DINEFLOW_API_URL=http://localhost:8000/api/v1`. Mở Chrome tại [Flutter Web](http://localhost:7357). Bấm `r` trong terminal Flutter để hot reload hoặc `q` để dừng. Đăng nhập tài khoản nhiều vai trò để thấy **Chọn vai trò làm việc** rồi đổi vai trò trong biểu tượng lưới trên AppBar. Để so với React, mở terminal thứ ba tại root và chạy `npm.cmd --prefix frontend run dev -- --host localhost`.
 
 Trong Flutter, Staff chọn bàn → Mở bàn → QR phiên bàn. Thử trên cùng máy bằng **Sao chép liên kết bàn** rồi mở tab khác. Để quét từ điện thoại, host Flutter Web và API tại URL HTTPS mà điện thoại truy cập được. Bản native cần `--dart-define=DINEFLOW_ORDER_WEB_URL=…` trỏ đến Flutter Web để tạo link.
 
