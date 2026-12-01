@@ -43,6 +43,10 @@ VITE_API_URL trong example hiện là loopback, chưa có URL HTTPS production �
 
 ## Tiến độ
 
+01/12: URL người dùng cung cấp https://dine-flow-kappa-sepia.vercel.app/ trả 200 HTML; /api/v1/branches trả 404 text/plain (kiểm tra HTTP thật). Chưa xác nhận URL Laravel production; không dùng URL frontend này thay API.
+
+Đã thêm API client React để tái sử dụng hợp đồng Laravel: Firebase ID token, role header chỉ chọn workspace, participant header, idempotency key giữ nguyên khi refresh 401, không retry mutation 5xx, từ chối kết quả của phiên/workspace cũ, chặn API loopback/HTTP trong production và nhận biết HTML SPA bị cấu hình nhầm thành API. 5 targeted tests đạt; React build đạt. Client này chưa đồng nghĩa các trang đã được chuyển sang REST.
+
 - [x] Milestone 1: audit source, Git, inventory parity và blocker.
 - [ ] Milestone 2: React thay thế đầy đủ các luồng Flutter rồi mới xóa Flutter.
 - [ ] Milestone 3: hoàn thiện Capacitor, Android build và thiết bị.
