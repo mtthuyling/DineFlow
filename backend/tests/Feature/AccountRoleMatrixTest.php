@@ -178,12 +178,12 @@ class AccountRoleMatrixTest extends TestCase
         $this->withToken('mock-six-roles');
         $this->getJson('/api/v1/auth/me')
             ->assertOk()->assertJsonPath('data.active_role', 'staff')
-            ->assertJsonPath('data.roles', ['admin', 'staff', 'kitchen']);
-        foreach (['staff', 'kitchen', 'admin'] as $role) {
+            ->assertJsonPath('data.roles', ['staff', 'kitchen', 'manager', 'admin']);
+        foreach (['staff', 'kitchen', 'manager', 'admin'] as $role) {
             $this->getJson('/api/v1/auth/me', ['X-DineFlow-Role' => $role])
                 ->assertOk()->assertJsonPath('data.role', 'staff')->assertJsonPath('data.active_role', $role);
         }
-        foreach (['', 'admin,kitchen', 'Kitchen', 'super_admin', 'customer', 'manager', 'cashier'] as $invalid) {
+        foreach (['', 'admin,kitchen', 'Kitchen', 'super_admin', 'customer', 'cashier'] as $invalid) {
             $this->getJson('/api/v1/auth/me', ['X-DineFlow-Role' => $invalid])
                 ->assertForbidden()->assertJsonPath('code', 'role_not_granted');
         }

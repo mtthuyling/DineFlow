@@ -10,6 +10,7 @@ use App\Http\Controllers\DiningTableController;
 use App\Http\Controllers\LiveQueueController;
 use App\Http\Controllers\MenuAvailabilityController;
 use App\Http\Controllers\OrderQuoteController;
+use App\Http\Controllers\PersonnelAccessController;
 use App\Http\Controllers\PushDeviceController;
 use App\Http\Controllers\RegistrationController;
 use App\Http\Controllers\RestaurantProfileController;
@@ -102,6 +103,10 @@ Route::prefix('v1')->middleware([RequireRestaurantHost::class, 'throttle:60,1', 
         Route::post('/{table}/sessions/{session}/close', [DiningTableController::class, 'close'])->whereUlid(['table', 'session']);
     });
     Route::middleware(ResolveFirebaseAccount::class)->prefix('admin')->group(function (): void {
+        Route::get('/personnel', [PersonnelAccessController::class, 'index']);
+        Route::get('/personnel/{user}/access', [PersonnelAccessController::class, 'show'])->whereNumber('user');
+        Route::put('/personnel/{user}/access', [PersonnelAccessController::class, 'update'])->whereNumber('user');
+        Route::get('/personnel/{user}/audit', [PersonnelAccessController::class, 'audit'])->whereNumber('user');
         Route::put('/restaurant', [RestaurantProfileController::class, 'update']);
         Route::get('/registrations', [RegistrationController::class, 'index']);
         Route::patch('/registrations/{application}', [RegistrationController::class, 'review'])->whereNumber('application');

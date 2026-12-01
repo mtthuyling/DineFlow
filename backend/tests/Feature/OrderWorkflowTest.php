@@ -122,7 +122,8 @@ class OrderWorkflowTest extends TestCase
             ->assertJsonPath('data.id', $order['items'][0]['id']);
         $this->patchJson($item, ['status' => 'preparing'])->assertOk();
         $this->patchJson($item, ['status' => 'ready'])->assertOk()->assertJsonPath('data.order_status', 'preparing');
-        $this->withToken('test-admin')->patchJson($otherItem, ['status' => 'preparing'])->assertOk();
+        $this->withToken('test-admin')->patchJson($otherItem, ['status' => 'preparing'])->assertForbidden();
+        $this->withToken('test-kitchen')->patchJson($otherItem, ['status' => 'preparing'])->assertOk();
         $this->withToken('test-kitchen')->patchJson($otherItem, ['status' => 'ready'])->assertOk()
             ->assertJsonPath('data.order_status', 'item_completed');
         $this->patchJson($item, ['status' => 'preparing'])->assertConflict();
@@ -212,9 +213,10 @@ class OrderWorkflowTest extends TestCase
         DB::table('users')->where('firebase_uid', 'uid-kitchen')->update(['status' => 'locked']);
         $this->getJson(self::BRANCH.'/kitchen/orders')->assertForbidden();
         $this->patchJson(self::BRANCH."/kitchen/orders/$id/items/1", ['status' => 'ready'])->assertForbidden();
-        $this->withToken('test-admin')->getJson(self::ROOT.'/branches/other/kitchen/orders')->assertOk();
-        $this->getJson(self::ROOT.'/branches/other/orders')->assertOk();
-        $this->getJson(self::ROOT.'/branches/unknown/kitchen/orders')->assertNotFound();
+        $this->withToken('test-admin')->getJson(self::ROOT.'/branches/other/kitchen/orders')->assertForbidden();
+        $this->getJson(self::ROOT.'/branches/other/orders')->assertForbidden();
+        $this->getJson(self::ROOT.'/admin/branches/other/orders')->assertOk();
+        $this->getJson(self::ROOT.'/branches/unknown/tables')->assertNotFound();
     }
 
     public function test_staff_can_cancel_before_preparation_and_close_the_table(): void

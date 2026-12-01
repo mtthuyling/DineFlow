@@ -61,8 +61,8 @@ class ManagerWorkspaceTest extends TestCase
         $this->getJson('/api/v1/auth/me')->assertOk()->assertJsonPath('data.role_branch_ids.manager', ['demo-q1']);
         DB::table('workspace_branch_grants')->where('user_id', $id)->where('role', 'manager')->delete();
         $user = DB::table('users')->where('id', $id)->first();
-        $this->assertSame(['manager' => []], EmployeeRoles::scopes($user));
-        $this->getJson('/api/v1/branches/demo-q1/tables')->assertForbidden()->assertJsonPath('code', 'branch_unassigned');
+        $this->assertSame([], EmployeeRoles::scopes($user));
+        $this->getJson('/api/v1/branches/demo-q1/tables')->assertForbidden();
     }
 
     private function manager(): int

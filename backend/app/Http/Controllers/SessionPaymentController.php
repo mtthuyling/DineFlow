@@ -43,7 +43,7 @@ class SessionPaymentController extends Controller
 
     public function refund(Request $request, string $branch, string $payment, SessionPayment $payments): JsonResponse
     {
-        $actor = $this->authorize($request, $branch, $payment);
+        $actor = $this->authorize($request, $branch, $payment, RestaurantAccess::RestaurantManage);
         RestaurantAccess::RestaurantManage->authorizeAccount($actor);
         $fields = $request->validate([
             'verified' => ['required', 'accepted'], 'amount' => ['required', 'integer', 'min:1'],
@@ -53,10 +53,10 @@ class SessionPaymentController extends Controller
         return $this->data($payments->refund($payment, $actor, $fields['amount'], $fields['transaction_id'], $fields['reason']));
     }
 
-    private function authorize(Request $request, string $branch, string $payment): array
+    private function authorize(Request $request, string $branch, string $payment, RestaurantAccess $permission = RestaurantAccess::Payment): array
     {
         $actor = $request->attributes->get('dineflow_account');
-        RestaurantAccess::Payment->authorize($actor, $branch);
+        $permission->authorize($actor, $branch);
         abort_unless(DB::table('payments')->where('id', $payment)->where('branch_id', $branch)->exists(), 404);
 
         return $actor;
