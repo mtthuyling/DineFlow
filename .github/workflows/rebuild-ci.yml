@@ -70,6 +70,8 @@ jobs:
           coverage: none
       - run: composer install --no-interaction --prefer-dist
       - run: cp .env.example .env
+      - name: Generate an ephemeral Laravel key for CI
+        run: php artisan key:generate --force
       - run: php artisan test
       - run: |
           php artisan migrate
