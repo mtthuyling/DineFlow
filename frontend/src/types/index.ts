@@ -10,6 +10,11 @@ export interface User {
   status: 'active' | 'locked';
   avatar?: string;
   roles?: UserRole[];
+  accountId?: number;
+  roleBranchIds?: Partial<Record<UserRole, string[]>>;
+  assignedRoles?: UserRole[];
+  assignments?: {role: UserRole; branch_ids: string[]; starts_at: string | null; expires_at: string | null}[];
+  workspacePermissions?: Partial<Record<UserRole, string[]>>;
 }
 
 export interface CustomerMember {

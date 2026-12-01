@@ -253,7 +253,7 @@ export function TrangDangNhap() {
                 {busy ? 'Đang kết nối Google…' : isRegister ? 'Đăng ký nhanh bằng Google' : 'Đăng nhập bằng Google'}
               </button>
               {audience === 'restaurant' && (
-                <p className="auth-google-hint">Tài khoản Phục vụ, Bếp và Admin phải được gán vai trò trong Firestore. Nếu trước đây đăng nhập bằng mật khẩu, hãy liên kết Google với tài khoản cũ trước.</p>
+                <p className="auth-google-hint">Tài khoản Phục vụ, Bếp và Admin cần được quản trị viên cấp quyền. Nếu trước đây đăng nhập bằng mật khẩu, hãy liên kết Google với tài khoản cũ trước.</p>
               )}
 
               {audience === 'customer' && (
