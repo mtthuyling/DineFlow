@@ -64,6 +64,6 @@ class FirebaseAccessTest extends TestCase
         );
 
         $this->withToken('test-token')->getJson('/api/v1/auth/me')->assertForbidden();
-        $this->getJson('/api/v1/auth/me')->assertOk()->assertJsonPath('data.role', 'customer');
+        $this->getJson('/api/v1/auth/me')->assertOk()->assertJsonPath('data.role', null);
     }
 }

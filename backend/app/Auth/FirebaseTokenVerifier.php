@@ -30,14 +30,17 @@ class FirebaseTokenVerifier
         } catch (FirebaseException) {
             abort(503, 'Firebase identity verification is unavailable.');
         }
-        abort_if($user->disabled, 403, 'Account access denied.');
+        if ($user->disabled) {
+            AccountDenial::FirebaseDisabled->reject();
+        }
 
         // Kiểm tra thời điểm bắt đầu phiên, kể cả khi ID token vừa được làm mới.
         $authTime = $claims->get('auth_time');
         abort_unless(is_int($authTime), 401, 'Invalid Firebase session.');
         abort_if($authTime < ($user->tokensValidAfterTime?->getTimestamp() ?? 0), 401, 'Firebase session revoked.');
-        abort_unless($user->emailVerified, 403, 'Email verification required.');
-        abort_unless($user->email !== null && $user->email !== '', 403, 'A verified email is required.');
+        if (! $user->emailVerified || $user->email === null || $user->email === '') {
+            AccountDenial::EmailUnverified->reject();
+        }
 
         return [
             'uid' => $uid,

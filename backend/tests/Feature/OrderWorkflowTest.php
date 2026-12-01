@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Auth\FirebaseTokenVerifier;
+use App\Orders\TableQr;
 use Database\Seeders\DemoMenuSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -20,6 +21,7 @@ class OrderWorkflowTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        config(['app.key' => 'base64:'.base64_encode(random_bytes(32))]);
         $this->seed(DemoMenuSeeder::class);
         DB::table('branches')->insert([
             'id' => 'other', 'name' => 'Other', 'address' => '', 'phone' => '', 'open_hours' => '',
@@ -57,7 +59,13 @@ class OrderWorkflowTest extends TestCase
         $special = $optionFields + ['quantity' => 2, 'size_id' => $size,
             'topping_ids' => [$secondTopping, $topping], 'removed_ingredient_ids' => [$ingredient], 'note' => 'No ice'];
         $payload = ['branch_id' => 'demo-q1', 'items' => [$special, $plain]];
-        $guest = ['X-Table-Session' => $session['code'], 'Idempotency-Key' => str_repeat('a', 32)];
+        $qrRoute = self::BRANCH."/tables/$table/sessions/".$session['id'].'/qr';
+        $this->withToken('test-kitchen')->postJson($qrRoute)->assertForbidden();
+        $code = $this->withToken('test-staff')->postJson($qrRoute)->assertOk()->json('data.code');
+        $this->flushHeaders();
+        $guest = $this->admit($code) + ['Idempotency-Key' => str_repeat('a', 32)];
+        $this->getJson(self::ROOT.'/table-session?branch_id=demo-q1', $guest)->assertOk()
+            ->assertJsonPath('data.branch_id', 'demo-q1')->assertJsonMissingPath('data.code');
         $quote = $this->postJson(self::ROOT.'/order-quotes', $payload, $guest)->assertOk()
             ->assertJsonPath('data.total', 155000)->json('data.quote_version');
         $this->postJson(self::ROOT.'/order-quotes', ['branch_id' => 'demo-q1', 'items' => [
@@ -67,10 +75,17 @@ class OrderWorkflowTest extends TestCase
             array_replace($special, ['size_id' => $size + 100]),
         ]], $guest)->assertUnprocessable();
         $payload['quote_version'] = $quote;
+        $availability = self::BRANCH.'/kitchen/availability/demo-tra-dao';
+        $this->patchJson($availability, ['is_available' => false], ['Authorization' => 'Bearer test-kitchen'])->assertOk();
+        $this->postJson(self::ROOT.'/orders', $payload, $guest)->assertUnprocessable();
+        $this->assertDatabaseCount('orders', 0);
+        $this->patchJson($availability, ['is_available' => true], ['Authorization' => 'Bearer test-kitchen'])->assertOk();
         $order = $this->postJson(self::ROOT.'/orders', $payload, $guest)->assertCreated()->json('data');
         $reordered = $payload;
         $reordered['items'] = [$plain, array_replace($special, ['topping_ids' => [$topping, $secondTopping]])];
         $this->postJson(self::ROOT.'/orders', $reordered, $guest)->assertOk()->assertJsonPath('data.id', $order['id']);
+        $legacy = array_replace($guest, ['X-Table-Session' => $session['code']]);
+        $this->postJson(self::ROOT.'/orders', $reordered, $legacy)->assertForbidden();
         $this->assertDatabaseCount('orders', 1);
         $this->assertDatabaseCount('order_items', 2);
 
@@ -83,7 +98,7 @@ class OrderWorkflowTest extends TestCase
         $customerStatus = self::ROOT."/orders/$id?branch_id=demo-q1";
         $this->getJson($customerStatus)->assertUnauthorized();
         [, $otherSession] = $this->openTable();
-        $this->getJson($customerStatus, ['X-Table-Session' => $otherSession['code']])->assertNotFound();
+        $this->getJson($customerStatus, $this->admit(TableQr::issue($otherSession['id'], 'demo-q1')))->assertNotFound();
         $this->getJson($customerStatus, $guest)->assertOk()->assertJsonPath('data.status', 'pending_confirm');
         $this->withToken('test-staff')->getJson(self::BRANCH.'/orders')->assertOk()->assertJsonPath('data.0.id', $id);
         $this->postJson($close)->assertConflict();
@@ -115,21 +130,66 @@ class OrderWorkflowTest extends TestCase
         $this->getJson("$kitchen?status=completed")->assertOk()->assertJsonPath('data.0.id', $id);
         $this->withToken('test-staff')->getJson(self::BRANCH.'/orders?status=all')->assertOk()
             ->assertJsonPath('data.0.items.0.status', 'ready');
+        $this->getJson(self::BRANCH."/orders?status=all&table_id=$table")->assertOk()
+            ->assertJsonCount(1, 'data')->assertJsonPath('data.0.id', $id);
         $this->postJson("$staffOrder/dispatch")->assertOk()->assertJsonPath('data.status', 'serving');
         $this->postJson("$staffOrder/serve")->assertOk()->assertJsonPath('data.status', 'served');
-        $this->postJson("$staffOrder/payment", ['method' => 'cash'])->assertForbidden();
+        $tableStates = collect($this->getJson(self::BRANCH.'/tables')->assertOk()->json('data'))->keyBy('id');
+        $this->assertTrue($tableStates[$table]['needs_payment']);
+        $this->postJson($close)->assertConflict();
+        $this->getJson(self::BRANCH.'/orders/awaiting-payment')->assertOk();
+        $this->postJson("$staffOrder/payment", ['method' => 'cash'])->assertConflict();
+        $this->withToken('test-cashier')->getJson(self::BRANCH.'/orders/awaiting-payment')->assertOk()
+            ->assertJsonPath('data.0.id', $id);
+        $this->getJson(self::ROOT.'/branches/other/orders/awaiting-payment')->assertForbidden();
         $this->withToken('test-cashier')->postJson("$staffOrder/payment", ['method' => 'vietqr'])->assertUnprocessable();
-        $this->postJson("$staffOrder/payment", ['method' => 'cash'])->assertOk()->assertJsonPath('data.status', 'paid');
-        $this->postJson("$staffOrder/payment", ['method' => 'cash'])->assertOk();
+        $invoice = $this->postJson(self::ROOT.'/customer/payments', ['method' => 'cash'], $guest)->assertOk()->json('data.id');
+        $this->postJson(self::BRANCH."/payments/$invoice/confirm", ['verified' => true])->assertOk()->assertJsonPath('data.status', 'paid');
+        $this->postJson(self::BRANCH."/payments/$invoice/confirm", ['verified' => true])->assertOk();
+        $this->getJson(self::BRANCH.'/orders/awaiting-payment')->assertOk()->assertJsonCount(0, 'data');
         $this->getJson($customerStatus, $guest)->assertOk()->assertJsonPath('data.status', 'paid')
             ->assertJsonPath('data.items.0.status', 'served');
         $this->withToken('test-staff')->postJson($close)->assertOk();
         $this->getJson($customerStatus, $guest)->assertUnauthorized();
+        $this->getJson(self::ROOT.'/table-session?branch_id=demo-q1', $guest)->assertUnauthorized();
 
+        $historyHeaders = ['Authorization' => 'Bearer test-customer'];
+        $this->getJson(self::ROOT.'/customer/orders', $historyHeaders)->assertOk()
+            ->assertJsonPath('data.0.id', $id)->assertJsonPath('data.0.status', 'paid');
+        $this->getJson(self::ROOT."/customer/orders/$id", $historyHeaders)->assertOk()
+            ->assertJsonPath('data.total', 155000)->assertJsonMissingPath('data.code');
+        $this->withToken('test-kitchen')->getJson(self::ROOT.'/customer/orders')->assertOk()->assertJsonCount(0, 'data');
+        $this->getJson(self::ROOT."/customer/orders/$id")->assertNotFound();
+        DB::table('users')->where('firebase_uid', 'uid-customer')->update(['status' => 'locked']);
+        $this->getJson(self::ROOT.'/customer/orders', $historyHeaders)->assertForbidden();
+        DB::table('users')->where('firebase_uid', 'uid-customer')->update(['status' => 'active']);
+
+        $this->travel(2)->minutes();
         $this->withToken('test-admin')->getJson(self::ROOT.'/admin/branches/demo-q1/reports/revenue?from=2026-11-14&to=2026-11-14')
-            ->assertOk()->assertJsonPath('data.orders_paid', 1)->assertJsonPath('data.cash_revenue', 155000);
+            ->assertOk()->assertJsonPath('data.orders_paid', 1)->assertJsonPath('data.cash_revenue', 155000)
+            ->assertJsonPath('data.daily_net.0.date', '2026-11-14')->assertJsonPath('data.daily_net.0.net', 155000);
+        $this->getJson(self::ROOT.'/admin/branches/demo-q1/reports/revenue?from=2026-11-14&to=2026-11-14&weekly_trend=1')
+            ->assertOk()->assertJsonPath('data.branch_status', 'open')->assertJsonCount(7, 'data.daily_net')
+            ->assertJsonPath('data.daily_net.6.net', 155000);
         $this->getJson(self::ROOT.'/admin/branches/other/reports/revenue?from=2026-11-14&to=2026-11-14')
             ->assertOk()->assertJsonPath('data.cash_revenue', 0);
+    }
+
+    public function test_qr_rejects_changed_signatures_mismatched_branches_and_expired_sessions(): void
+    {
+        [$table, $session] = $this->openTable();
+        $path = self::BRANCH."/tables/$table/sessions/".$session['id'].'/qr';
+        $this->postJson($path)->assertUnauthorized();
+        $this->withToken('test-kitchen')->postJson($path)->assertForbidden();
+        $code = $this->withToken('test-staff')->postJson($path)->assertOk()->json('data.code');
+        $this->flushHeaders();
+        $endpoint = self::ROOT.'/table-session?branch_id=';
+        $this->getJson($endpoint.'other', ['X-Table-Session' => $code])->assertUnauthorized();
+        $forged = substr($code, 0, -1).(str_ends_with($code, 'a') ? 'b' : 'a');
+        $this->getJson($endpoint.'demo-q1', ['X-Table-Session' => $forged])->assertUnauthorized();
+        $this->travel(5)->hours();
+        $this->getJson($endpoint.'demo-q1', ['X-Table-Session' => $code])->assertUnauthorized();
+        $this->withToken('test-staff')->postJson($path)->assertConflict();
     }
 
     public function test_operations_reject_missing_tokens_invalid_ids_wrong_branches_and_locked_accounts(): void
@@ -161,7 +221,7 @@ class OrderWorkflowTest extends TestCase
     {
         [$table, $session] = $this->openTable();
         $payload = ['branch_id' => 'demo-q1', 'items' => [['menu_item_id' => 'demo-tra-dao', 'quantity' => 1]]];
-        $headers = ['X-Table-Session' => $session['code'], 'Idempotency-Key' => str_repeat('b', 32)];
+        $headers = $this->admit(TableQr::issue($session['id'], 'demo-q1')) + ['Idempotency-Key' => str_repeat('b', 32)];
         $payload['quote_version'] = $this->postJson(self::ROOT.'/order-quotes', $payload, $headers)
             ->assertOk()->json('data.quote_version');
         $order = $this->postJson(self::ROOT.'/orders', $payload, $headers)->assertCreated()->json('data.id');
@@ -172,6 +232,75 @@ class OrderWorkflowTest extends TestCase
         $this->postJson("$base/cancel")->assertOk();
         $this->postJson("$base/receive")->assertConflict();
         $this->postJson(self::BRANCH."/tables/$table/sessions/".$session['id'].'/close')->assertOk();
+    }
+
+    public function test_two_diners_share_only_the_approved_session_and_bank_payment_is_verified_once(): void
+    {
+        config(['dineflow.payment_demo' => true]);
+        [$table,$session] = $this->openTable();
+        $qr = $this->withToken('test-admin')->postJson(self::BRANCH."/tables/$table/qr")->assertOk()->json('data.code');
+        $this->flushHeaders();
+        $this->postJson(self::ROOT.'/customer/join', ['branch_id' => 'other', 'code' => $qr], ['Authorization' => 'Bearer test-customer'])->assertNotFound();
+        $this->postJson(self::ROOT.'/customer/join', ['branch_id' => 'demo-q1', 'code' => substr($qr, 0, -1).'!'], ['Authorization' => 'Bearer test-customer'])->assertNotFound();
+        $a = $this->admit($qr);
+        $this->getJson(self::ROOT.'/customer/session', array_replace($a, ['Authorization' => 'Bearer test-kitchen']))->assertForbidden();
+        $b = $this->admit($qr, 'kitchen');
+        $orders = [];
+        foreach ([$a, $b, $a] as $guest) {
+            $payload = ['branch_id' => 'demo-q1', 'items' => [['menu_item_id' => 'demo-tra-dao', 'quantity' => 1]]];
+            $payload['quote_version'] = $this->postJson(self::ROOT.'/order-quotes', $payload, $guest)->assertOk()->json('data.quote_version');
+            $orders[] = $this->postJson(self::ROOT.'/orders', $payload, $guest + ['Idempotency-Key' => bin2hex(random_bytes(16))])->assertCreated()->json('data.id');
+        }
+        $this->getJson(self::ROOT.'/customer/session', $b)->assertOk()->assertJsonCount(3, 'data.orders')->assertJsonPath('data.unpaid_total', 135000);
+        $this->postJson(self::ROOT.'/customer/support', ['note' => 'Nước uống'], $b)->assertOk();
+        $staff = ['Authorization' => 'Bearer test-staff'];
+        $this->getJson(self::BRANCH.'/service-desk', $staff)->assertOk()->assertJsonPath('data.support.0.note', 'Nước uống');
+        $path = self::ROOT.'/customer/payments';
+        $this->postJson($path, ['method' => 'bank'], $a)->assertConflict();
+        DB::table('orders')->whereIn('id', $orders)->update(['status' => 'served']);
+        $pending = $this->postJson($path, ['method' => 'bank'], $a)->assertOk()->assertJsonPath('data.status', 'pending')->json('data');
+        $this->assertSame(135000, $pending['amount']);
+        $this->assertStringContainsString('5406135000', $pending['qr_payload']);
+        $this->assertStringContainsString($pending['reference'], $pending['qr_payload']);
+        $this->assertTrue($pending['is_demo']);
+        $this->postJson($path, ['method' => 'bank'], $b)->assertOk()->assertJsonPath('data.id', $pending['id']);
+        $this->postJson(self::ROOT.'/orders', $payload, $b + ['Idempotency-Key' => bin2hex(random_bytes(16))])->assertConflict();
+        $this->postJson("$path/".$pending['id'].'/cancel', [], $b)->assertForbidden();
+        $this->postJson("$path/".$pending['id'].'/cancel', [], $a)->assertOk();
+        $invoice = $this->postJson($path, ['method' => 'bank'], $a)->assertOk()->json('data.id');
+        $confirm = self::BRANCH."/payments/$invoice/confirm";
+        $fields = ['verified' => true, 'transaction_id' => 'bank-fixture', 'amount' => 135000];
+        $this->postJson($confirm, $fields, $a)->assertForbidden();
+        $this->postJson($confirm, ['verified' => false] + $fields, $staff)->assertUnprocessable();
+        $this->postJson($confirm, ['amount' => 1] + $fields, $staff)->assertUnprocessable();
+        $this->assertDatabaseCount('payment_transactions', 0);
+        $this->postJson($confirm, $fields, $staff)->assertOk();
+        $this->postJson($confirm, $fields, $staff)->assertOk();
+        $this->postJson($confirm, ['transaction_id' => 'other-bank-receipt'] + $fields, $staff)->assertConflict();
+        $this->assertDatabaseCount('payment_transactions', 1);
+        $this->getJson(self::ROOT.'/customer/session', $b)->assertOk()->assertJsonPath('data.unpaid_total', 0)->assertJsonPath('data.payment.status', 'paid');
+        $refund = self::BRANCH."/payments/$invoice/refund";
+        $fields = ['verified' => true, 'amount' => 45000, 'transaction_id' => 'refund-fixture', 'reason' => 'Trả món'];
+        $this->postJson($refund, $fields, $staff)->assertForbidden();
+        $this->withToken('test-admin')->postJson($refund, $fields)->assertOk()->assertJsonPath('data.refunded_amount', 45000);
+        $this->postJson($refund, $fields)->assertOk()->assertJsonPath('data.refunded_amount', 45000);
+        $this->assertDatabaseCount('payment_transactions', 2);
+        $this->assertDatabaseCount('orders', 3);
+        DB::table('users')->where('firebase_uid', 'uid-customer')->update(['status' => 'locked']);
+        $this->getJson(self::ROOT.'/customer/session', $a)->assertForbidden();
+    }
+
+    private function admit(string $qr, string $actor = 'customer'): array
+    {
+        $headers = ['Authorization' => 'Bearer test-'.$actor];
+        $input = ['branch_id' => 'demo-q1', 'code' => $qr];
+        $member = $this->postJson(self::ROOT.'/customer/join', $input, $headers)->assertOk()->json('data');
+        $this->assertSame('pending', $member['status']);
+        $this->assertNull($member['code']);
+        $this->patchJson(self::BRANCH.'/participants/'.$member['id'], ['status' => 'approved'], ['Authorization' => 'Bearer test-staff'])->assertOk();
+        $token = $this->postJson(self::ROOT.'/customer/join', $input, $headers)->assertOk()->json('data.code');
+
+        return $headers + ['X-Table-Session' => $token];
     }
 
     private function openTable(): array

@@ -12,7 +12,7 @@ import { canOpenWorkspace } from './lib/authProfile';
 
 const MainContent: React.FC = () => {
   const { currentRole: workspace, currentUser } = useAuth();
-  const currentRole = canOpenWorkspace(currentUser?.role, workspace) ? workspace : 'customer';
+  const currentRole = canOpenWorkspace(currentUser, workspace) ? workspace : 'customer';
   const [isCallInboxOpen, setIsCallInboxOpen] = useState(false);
 
   return (

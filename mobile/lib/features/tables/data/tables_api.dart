@@ -1,8 +1,9 @@
+import 'dart:async';
+
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/network.dart';
-import '../../auth/data/session.dart';
+import '../../../core/authorized_api.dart';
 
 typedef DiningTable = ({
   String id,
@@ -10,28 +11,33 @@ typedef DiningTable = ({
   int capacity,
   bool active,
   String? sessionId,
+  bool needsPayment,
+  int balance,
+  int itemCount,
+  String? attention,
 });
 
-final tablesApiProvider = Provider<TablesApi>((ref) {
-  final api = ref.watch(apiProvider);
-  final user = ref.watch(identityProvider).asData?.value;
-  if (api == null || user == null) throw StateError('Tables API unavailable');
-  return TablesApi(api, (refresh) => user.getIdToken(refresh));
-});
+final tablesApiProvider = Provider<TablesApi>(
+  (ref) => TablesApi(ref.watch(authorizedApiProvider)),
+);
 
 final tablesProvider = FutureProvider.autoDispose
     .family<List<DiningTable>, String>((ref, branch) async {
       final api = ref.watch(tablesApiProvider);
       final cancel = CancelToken();
       ref.onDispose(cancel.cancel);
-      return api.list(branch, cancel);
+      final result = await api.list(branch, cancel);
+      if (ref.mounted) {
+        final timer = Timer(const Duration(seconds: 10), ref.invalidateSelf);
+        ref.onDispose(timer.cancel);
+      }
+      return result;
     });
 
 class TablesApi {
-  TablesApi(this._api, this._token);
+  TablesApi(this._api);
 
-  final Dio _api;
-  final Future<String?> Function(bool refresh) _token;
+  final AuthorizedApi _api;
 
   String _path(String branch) =>
       'branches/${Uri.encodeComponent(branch)}/tables';
@@ -54,6 +60,10 @@ class TablesApi {
           capacity: row['capacity'] as int,
           active: row['active'] as bool,
           sessionId: row['session_id'] as String?,
+          needsPayment: row['needs_payment'] == true,
+          balance: row['balance'] as int? ?? 0,
+          itemCount: row['item_count'] as int? ?? 0,
+          attention: row['attention'] as String?,
         ));
       }
       lastPage = (payload['meta'] as Map)['last_page'] as int;
@@ -78,6 +88,11 @@ class TablesApi {
 
   Future<String> open(String branch, String table) async {
     final response = await _request('POST', '${_path(branch)}/$table/sessions');
+    return (response['data'] as Map)['id'] as String;
+  }
+
+  Future<String> qr(String branch, String table, String? session) async {
+    final response = await _request('POST', '${_path(branch)}/$table/qr');
     return (response['data'] as Map)['code'] as String;
   }
 
@@ -92,29 +107,12 @@ class TablesApi {
     int? page,
     CancelToken? cancel,
   }) async {
-    Future<Map<String, dynamic>> send(bool refresh) async {
-      final token = await _token(refresh);
-      if (token == null || token.isEmpty) throw StateError('Missing ID token');
-      final result = await _api.request<Map<String, dynamic>>(
-        path,
-        data: data,
-        queryParameters: page == null ? null : {'page': page},
-        options: Options(
-          method: method,
-          followRedirects: false,
-          headers: {'Authorization': 'Bearer $token'},
-        ),
-        cancelToken: cancel,
-      );
-      return result.data!;
-    }
-
-    try {
-      return await send(false);
-    } on DioException catch (error) {
-      // API trả 401 ở middleware trước khi có bất kỳ thay đổi nào.
-      if (error.response?.statusCode != 401) rethrow;
-      return send(true);
-    }
+    return _api.request(
+      method,
+      path,
+      data: data,
+      query: page == null ? null : {'page': page},
+      cancel: cancel,
+    );
   }
 }

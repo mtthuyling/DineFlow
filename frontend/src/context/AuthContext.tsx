@@ -14,38 +14,19 @@ import { doc, getDocFromServer, setDoc } from 'firebase/firestore';
 import type { User as FirebaseUser } from 'firebase/auth';
 import type { User, UserRole, CustomerMember } from '../types';
 import { firebaseAuth, firebaseDb, isFirebaseConfigured } from '../lib/firebase';
-import { authErrorMessage, canOpenWorkspace, matchesLoginRole, profileToUser, workspaceBranch } from '../lib/authProfile';
+import { authErrorMessage, canOpenWorkspace, loginWorkspace, profileToUser, restoreWorkspace, workspaceBranch } from '../lib/authProfile';
 import type { LoginRole } from '../lib/authProfile';
-import { initialUsers, initialCustomers, DEMO_DEFAULT_PASSWORD } from '../data/duLieuKhoiTao';
-
-function getStoredStaffAccounts(): User[] {
-  try {
-    const raw = localStorage.getItem('df_staff_list');
-    if (!raw) return initialUsers;
-    const parsed = JSON.parse(raw) as User[];
-    // Gộp cả tài khoản mẫu mới nếu localStorage cũ chưa có
-    const existingEmails = new Set(parsed.map(u => u.email.toLowerCase()));
-    const merged = [...parsed, ...initialUsers.filter(u => !existingEmails.has(u.email.toLowerCase()))];
-    return merged;
-  } catch {
-    return initialUsers;
-  }
-}
 
 interface AuthContextType {
   currentUser: User | null;
   currentRole: UserRole;
   activeBranchId: string;
   currentMember: CustomerMember | null;
-  demoAccounts: User[];
-  demoMembers: CustomerMember[];
   loading: boolean;
   authError: string;
   isLoginPage: boolean;
   loginAudience: 'customer' | 'restaurant';
   login: (email: string, password: string, role: LoginRole) => Promise<void>;
-  loginDemoUser: (userIdOrEmail: string) => void;
-  loginDemoMember: (memberIdOrEmail: string) => void;
   registerCustomer: (name: string, email: string, password: string) => Promise<void>;
   loginWithGoogle: (role: LoginRole) => Promise<void>;
   linkGoogleAccount: () => Promise<void>;
@@ -62,83 +43,23 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 async function readUser(identity: FirebaseUser): Promise<User> {
   if (!firebaseDb) throw new Error('Dịch vụ đăng nhập chưa được cấu hình.');
-  try {
-    const profile = await getDocFromServer(doc(firebaseDb, 'users', identity.uid));
-    if (profile.exists()) {
-      return profileToUser(identity, profile.data());
-    }
-  } catch {
-    // Nếu Firestore chưa bật hoặc Rules chặn đọc, fallback xuống kiểm tra email nhân sự hoặc hồ sơ khách hàng
-  }
-  const email = (identity.email || '').trim().toLowerCase();
-  if (email) {
-    const matchedStaff = getStoredStaffAccounts().find(u => u.email.toLowerCase() === email && u.status === 'active');
-    if (matchedStaff) {
-      return {
-        ...matchedStaff,
-        id: identity.uid,
-        name: identity.displayName || matchedStaff.name,
-      };
-    }
-  }
-  return profileToUser(identity, undefined);
+  const profile = await getDocFromServer(doc(firebaseDb, 'users', identity.uid));
+  return profileToUser(identity, profile.exists() ? profile.data() : undefined);
+}
+
+function workspaceStorageKey(uid: string) {
+  return `dineflow_workspace:${uid}`;
 }
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [currentUser, setCurrentUser] = useState<User | null>(() => {
-    try {
-      const saved = sessionStorage.getItem('dineflow_demo_user');
-      return saved ? (JSON.parse(saved) as User) : null;
-    } catch {
-      return null;
-    }
-  });
-  const [demoMemberProfile, setDemoMemberProfile] = useState<CustomerMember | null>(() => {
-    try {
-      const saved = sessionStorage.getItem('dineflow_demo_member');
-      return saved ? (JSON.parse(saved) as CustomerMember) : null;
-    } catch {
-      return null;
-    }
-  });
-  const [currentRole, setCurrentRole] = useState<UserRole>(() => {
-    try {
-      const saved = sessionStorage.getItem('dineflow_demo_user');
-      if (saved) {
-        const u = JSON.parse(saved) as User;
-        return u.role;
-      }
-    } catch {
-      // ignore
-    }
-    return 'customer';
-  });
-  const [activeBranchId, updateBranchId] = useState(() => {
-    const params = new URLSearchParams(window.location.search);
-    const qrBranch = params.get('branch');
-    if (qrBranch && qrBranch.trim()) {
-      localStorage.setItem('dineflow_active_branch', qrBranch.trim());
-      return qrBranch.trim();
-    }
-    return localStorage.getItem('dineflow_active_branch') || 'b-q1';
-  });
-  const [loading, setLoading] = useState(() => {
-    const params = new URLSearchParams(window.location.search);
-    if (params.get('table')) return false;
-    return isFirebaseConfigured && !sessionStorage.getItem('dineflow_demo_user');
-  });
+  const [currentUser, setCurrentUser] = useState<User | null>(null);
+  const [currentRole, setCurrentRole] = useState<UserRole>('customer');
+  const [activeBranchId, updateBranchId] = useState(() => localStorage.getItem('dineflow_active_branch') || 'b-q1');
+  const [loading, setLoading] = useState(isFirebaseConfigured);
   const [authError, setAuthError] = useState('');
-  const [isLoginPage, setIsLoginPage] = useState(() => {
-    const params = new URLSearchParams(window.location.search);
-    if (params.get('table')) {
-      sessionStorage.setItem('dineflow_guest', 'true');
-      return false;
-    }
-    return (
-      window.location.pathname === '/login' ||
-      (sessionStorage.getItem('dineflow_guest') !== 'true' && !sessionStorage.getItem('dineflow_demo_user'))
-    );
-  });
+  const [isLoginPage, setIsLoginPage] = useState(
+    () => window.location.pathname === '/login' || sessionStorage.getItem('dineflow_guest') !== 'true',
+  );
   const [loginAudience, setLoginAudience] = useState<'customer' | 'restaurant'>('customer');
   const signingIn = useRef(false);
   const generation = useRef(0);
@@ -173,25 +94,18 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     let alive = true;
     const unsubscribe = onAuthStateChanged(firebaseAuth, async identity => {
       if (signingIn.current) return;
-      // Nếu đang dùng tài khoản giả lập (demo), giữ nguyên phiên giả lập khi chưa có Firebase user
-      if (!identity && sessionStorage.getItem('dineflow_demo_user')) {
-        setLoading(false);
-        return;
-      }
       const version = ++generation.current;
       setLoading(true);
       setCurrentUser(null);
       setCurrentRole('customer');
       try {
         if (identity) {
-          sessionStorage.removeItem('dineflow_demo_user');
-          sessionStorage.removeItem('dineflow_demo_member');
-          setDemoMemberProfile(null);
           const user = await readUser(identity);
           if (!alive || version !== generation.current) return;
           setCurrentUser(user);
-          setCurrentRole(user.role);
-          if (user.branchId) updateBranchId(user.branchId);
+          const workspace = restoreWorkspace(user, sessionStorage.getItem(workspaceStorageKey(user.id)));
+          setCurrentRole(workspace);
+          updateBranchId(previous => workspaceBranch(user, workspace, previous));
           setIsLoginPage(window.location.pathname === '/login');
           setAuthError('');
         } else {
@@ -208,128 +122,33 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return () => { alive = false; unsubscribe(); };
   }, []);
 
-  const loginDemoUser = (userIdOrEmail: string) => {
-    const staffAccounts = getStoredStaffAccounts();
-    const target = staffAccounts.find(
-      u => u.id === userIdOrEmail || u.email.toLowerCase() === userIdOrEmail.trim().toLowerCase(),
-    );
-    if (!target) {
-      setAuthError('Không tìm thấy tài khoản giả lập này.');
-      return;
-    }
-    if (target.status === 'locked') {
-      setAuthError(`Tài khoản "${target.name}" hiện đang bị khóa trong mục Quản lý nhân sự.`);
-      return;
-    }
-    sessionStorage.setItem('dineflow_demo_user', JSON.stringify(target));
-    sessionStorage.removeItem('dineflow_demo_member');
-    sessionStorage.removeItem('dineflow_guest');
-    setDemoMemberProfile(null);
-    setCurrentUser(target);
-    setCurrentRole(target.role);
-    if (target.branchId) {
-      updateBranchId(target.branchId);
-      localStorage.setItem('dineflow_active_branch', target.branchId);
-    }
-    setAuthError('');
-    navigate(false);
-  };
-
-  const loginDemoMember = (memberIdOrEmail: string) => {
-    const member = initialCustomers.find(
-      c => c.id === memberIdOrEmail || c.email.toLowerCase() === memberIdOrEmail.trim().toLowerCase(),
-    );
-    if (!member) {
-      setAuthError('Không tìm thấy hồ sơ hội viên giả lập.');
-      return;
-    }
-    const asUser: User = {
-      id: member.id,
-      name: member.name,
-      email: member.email,
-      phone: member.phone,
-      role: 'customer',
-      status: 'active',
-    };
-    sessionStorage.setItem('dineflow_demo_user', JSON.stringify(asUser));
-    sessionStorage.setItem('dineflow_demo_member', JSON.stringify(member));
-    sessionStorage.removeItem('dineflow_guest');
-    setDemoMemberProfile(member);
-    setCurrentUser(asUser);
-    setCurrentRole('customer');
-    setAuthError('');
-    navigate(false);
-  };
-
   const login = async (email: string, password: string, role: LoginRole) => {
-    const cleanEmail = email.trim().toLowerCase();
-    const staffAccounts = getStoredStaffAccounts();
-    const matchedDemoStaff = staffAccounts.find(u => u.email.toLowerCase() === cleanEmail);
-    const matchedDemoMember = initialCustomers.find(c => c.email.toLowerCase() === cleanEmail);
-
-    // Ưu tiên đăng nhập Firebase Auth thật trước để có phiên `request.auth` ghi được vào Cloud Firestore
-    if (firebaseAuth) {
-      signingIn.current = true;
-      generation.current++;
-      setAuthError('');
-      setCurrentUser(null);
-      setCurrentRole('customer');
-      try {
-        const credential = await signInWithEmailAndPassword(firebaseAuth, email.trim(), password);
-        const user = await readUser(credential.user);
-        if (!matchesLoginRole(user.role, role)) {
-          throw new Error('Tài khoản không thuộc vai trò đã chọn. Hãy chọn đúng vai trò hoặc liên hệ quản trị viên.');
-        }
-        sessionStorage.removeItem('dineflow_demo_user');
-        sessionStorage.removeItem('dineflow_demo_member');
-        setCurrentUser(user);
-        setCurrentRole(user.role);
-        if (user.branchId) updateBranchId(user.branchId);
-        sessionStorage.removeItem('dineflow_guest');
-        navigate(false);
-        return;
-      } catch (error) {
-        await signOut(firebaseAuth).catch(() => undefined);
-        // Nếu tài khoản chưa tạo trên Firebase Auth nhưng khớp tài khoản demo cục bộ thì fallback sang demo
-        if (matchedDemoStaff && (password === DEMO_DEFAULT_PASSWORD || password === 'dineflow123')) {
-          if (matchedDemoStaff.status === 'locked') {
-            throw new Error(`Tài khoản "${matchedDemoStaff.name}" đã bị khóa quyền truy cập.`);
-          }
-          if (!matchesLoginRole(matchedDemoStaff.role, role)) {
-            throw new Error('Tài khoản không thuộc vai trò đã chọn. Hãy chọn đúng vai trò hoặc liên hệ quản trị viên.');
-          }
-          loginDemoUser(matchedDemoStaff.id);
-          return;
-        }
-        if (matchedDemoMember && role === 'customer' && (password === DEMO_DEFAULT_PASSWORD || password === 'dineflow123')) {
-          loginDemoMember(matchedDemoMember.id);
-          return;
-        }
-        throw new Error(authErrorMessage(error));
-      } finally {
-        signingIn.current = false;
-        setLoading(false);
-      }
-    }
-
-    // Fallback khi chưa cấu hình Firebase
-    if (matchedDemoStaff && (password === DEMO_DEFAULT_PASSWORD || password === 'dineflow123')) {
-      if (matchedDemoStaff.status === 'locked') {
-        throw new Error(`Tài khoản "${matchedDemoStaff.name}" đã bị khóa quyền truy cập.`);
-      }
-      if (!matchesLoginRole(matchedDemoStaff.role, role)) {
+    if (!firebaseAuth) throw new Error('Dịch vụ đăng nhập chưa được thiết lập.');
+    signingIn.current = true;
+    generation.current++;
+    setAuthError('');
+    setCurrentUser(null);
+    setCurrentRole('customer');
+    try {
+      const credential = await signInWithEmailAndPassword(firebaseAuth, email.trim(), password);
+      const user = await readUser(credential.user);
+      const workspace = loginWorkspace(user, role);
+      if (!workspace) {
         throw new Error('Tài khoản không thuộc vai trò đã chọn. Hãy chọn đúng vai trò hoặc liên hệ quản trị viên.');
       }
-      loginDemoUser(matchedDemoStaff.id);
-      return;
+      setCurrentUser(user);
+      setCurrentRole(workspace);
+      updateBranchId(previous => workspaceBranch(user, workspace, previous));
+      sessionStorage.setItem(workspaceStorageKey(user.id), workspace);
+      sessionStorage.removeItem('dineflow_guest');
+      navigate(false);
+    } catch (error) {
+      await signOut(firebaseAuth).catch(() => undefined);
+      throw new Error(authErrorMessage(error));
+    } finally {
+      signingIn.current = false;
+      setLoading(false);
     }
-
-    if (matchedDemoMember && role === 'customer' && (password === DEMO_DEFAULT_PASSWORD || password === 'dineflow123')) {
-      loginDemoMember(matchedDemoMember.id);
-      return;
-    }
-
-    throw new Error('Dịch vụ đăng nhập Firebase chưa được thiết lập.');
   };
 
   // Tự đăng ký chỉ dành cho khách hàng/thành viên.
@@ -392,36 +211,33 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const previousUser = firebaseAuth.currentUser;
     let googleSignedIn = false;
     try {
-      const provider = new GoogleAuthProvider();
-      provider.setCustomParameters({ prompt: 'select_account' });
-      const credential = await signInWithPopup(firebaseAuth, provider);
+      const credential = await signInWithPopup(firebaseAuth, new GoogleAuthProvider());
       googleSignedIn = true;
       const identity = credential.user;
       const profileRef = doc(firebaseDb, 'users', identity.uid);
+      const snapshot = await getDocFromServer(profileRef);
 
-      try {
-        const snapshot = await getDocFromServer(profileRef);
-        if (!snapshot.exists() && role === 'customer') {
-          const safeName = (identity.displayName || identity.email?.split('@')[0] || 'Thành viên')
-            .trim().slice(0, 80);
-          const name = safeName.length >= 2 ? safeName : 'Thành viên';
-          await setDoc(profileRef, { name, role: 'customer', status: 'active' });
+      if (!snapshot.exists()) {
+        // Tài khoản Google chưa được quản trị viên gán quyền.
+        if (role !== 'customer') {
+          throw new Error('Tài khoản Google này chưa có quyền nhân viên. Hãy đăng nhập bằng tài khoản đã được cấp và liên kết Google trước.');
         }
-      } catch {
-        // Bỏ qua lỗi đọc/ghi Firestore nếu Firestore Rules chưa publish để đăng nhập Google cho khách hàng vẫn hoạt động mượt
+        const safeName = (identity.displayName || identity.email?.split('@')[0] || 'Thành viên')
+          .trim().slice(0, 80);
+        const name = safeName.length >= 2 ? safeName : 'Thành viên';
+        await setDoc(profileRef, { name, role: 'customer', status: 'active' });
       }
 
       const user = await readUser(identity);
-      if (!matchesLoginRole(user.role, role)) {
+      const workspace = loginWorkspace(user, role);
+      if (!workspace) {
         throw new Error('Tài khoản Google không có quyền vào vai trò đã chọn. Hãy chọn đúng vai trò hoặc liên hệ Admin.');
       }
 
-      sessionStorage.removeItem('dineflow_demo_user');
-      sessionStorage.removeItem('dineflow_demo_member');
-      setDemoMemberProfile(null);
       setCurrentUser(user);
-      setCurrentRole(user.role);
-      if (user.branchId) updateBranchId(user.branchId);
+      setCurrentRole(workspace);
+      updateBranchId(previous => workspaceBranch(user, workspace, previous));
+      sessionStorage.setItem(workspaceStorageKey(user.id), workspace);
       sessionStorage.removeItem('dineflow_guest');
       navigate(false);
     } catch (error) {
@@ -488,10 +304,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const logout = async () => {
     try {
-      sessionStorage.removeItem('dineflow_demo_user');
-      sessionStorage.removeItem('dineflow_demo_member');
-      setDemoMemberProfile(null);
       if (firebaseAuth) await signOut(firebaseAuth);
+      if (currentUser) sessionStorage.removeItem(workspaceStorageKey(currentUser.id));
       generation.current++;
       setCurrentUser(null);
       setCurrentRole('customer');
@@ -505,9 +319,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const switchRole = (role: UserRole) => {
-    if (canOpenWorkspace(currentUser?.role, role)) {
+    if (canOpenWorkspace(currentUser, role)) {
       setCurrentRole(role);
       updateBranchId(workspaceBranch(currentUser, role, activeBranchId));
+      if (currentUser) sessionStorage.setItem(workspaceStorageKey(currentUser.id), role);
       navigate(false);
     } else if (!currentUser) {
       setLoginAudience('restaurant');
@@ -516,7 +331,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const setActiveBranchId = (id: string) => {
-    if (currentRole !== 'customer' && currentUser?.role !== 'admin' && currentUser?.branchId !== id) return;
+    if (currentRole !== 'customer' && currentRole !== 'admin' && currentUser?.branchId !== id) return;
     updateBranchId(id);
     localStorage.setItem('dineflow_active_branch', id);
   };
@@ -539,24 +354,21 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     catch (error) { throw new Error(authErrorMessage(error)); }
   };
 
-  const currentMember: CustomerMember | null = demoMemberProfile || (currentUser?.role === 'customer' ? {
+  const currentMember: CustomerMember | null = currentUser && currentRole === 'customer' && loginWorkspace(currentUser, 'customer') ? {
     id: currentUser.id,
     name: currentUser.name,
     email: currentUser.email,
     phone: currentUser.phone,
-    points: 150,
-    tier: 'Silver',
+    points: 0,
+    tier: 'Bronze',
     favoriteItemIds: [],
-  } : null);
-
-  const demoAccounts = getStoredStaffAccounts();
+  } : null;
 
   return (
     <AuthContext.Provider value={{
       currentUser, currentRole, activeBranchId, currentMember,
-      demoAccounts, demoMembers: initialCustomers,
       loading, authError, isLoginPage, loginAudience,
-      login, loginDemoUser, loginDemoMember, registerCustomer, loginWithGoogle, linkGoogleAccount, logout, switchRole, setActiveBranchId,
+      login, registerCustomer, loginWithGoogle, linkGoogleAccount, logout, switchRole, setActiveBranchId,
       memberLogout: logout, enterGuest, openLogin, resetPassword,
     }}>
       {children}

@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'app.dart';
 import 'core/firebase_config.dart';
+import 'core/firebase_services.dart';
 import 'features/auth/data/session.dart';
 
 Future<void> main() async {
@@ -16,6 +17,7 @@ Future<void> main() async {
     if (!kIsWeb || options != null) {
       await Firebase.initializeApp(options: options);
       firebaseReady = true;
+      await FirebaseServices.initialize();
     }
   } on FirebaseException {
     // Khách vẫn có thể duyệt thực đơn nếu bản cài chưa có cấu hình Firebase.

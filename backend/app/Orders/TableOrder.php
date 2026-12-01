@@ -33,14 +33,15 @@ class TableOrder
         return $this->pricedItems($session, $this->canonicalItems($input['items']));
     }
 
-    public function place(?string $code, string $key, array $input): array
+    public function place(?string $code, string $key, array $input, ?int $userId = null): array
     {
         $items = $this->canonicalItems($input['items']);
         // Giữ fingerprint của các đơn không có tùy chọn đã lưu trước migration.
         $plain = count(array_filter($items, fn (array $item) => count($item) === 2)) === count($items);
         $fingerprint = $this->digest([$plain ? array_column($items, 'quantity', 'menu_item_id') : $items, $input['quote_version']]);
 
-        return DB::transaction(function () use ($code, $key, $input, $items, $fingerprint): array {
+        return DB::transaction(function () use ($code, $key, $input, $items, $fingerprint, $userId): array {
+            app(LiveOrderQueue::class)->lockBranch($input['branch_id']);
             // Khóa cùng hàng bàn với thao tác đóng phiên. Một phiên chỉ xử lý một lệnh ghi tại một thời điểm.
             $session = $this->session($code, $input['branch_id'], lock: true);
             $existing = DB::table('orders')->where('table_session_id', $session->id)
@@ -52,11 +53,12 @@ class TableOrder
             }
 
             // Kiểm tra lại giá đang phục vụ trong transaction. Bắt khách duyệt lại nếu giá thay đổi.
+            abort_if($session->payment_lock_id !== null, 409, 'Table invoice is locked.');
             $quote = $this->pricedItems($session, $items, lock: true);
             abort_unless(hash_equals($quote['quote_version'], $input['quote_version']), 409, 'Order quote changed.');
             $id = (string) Str::ulid();
             DB::table('orders')->insert([
-                'id' => $id, 'table_session_id' => $session->id,
+                'id' => $id, 'placed_by' => $userId, 'table_session_id' => $session->id,
                 'branch_id' => $session->branch_id, 'table_name' => $session->table_name,
                 'total' => $quote['total'], 'idempotency_key' => $key, 'request_hash' => $fingerprint,
                 'created_at' => now(), 'updated_at' => now(),
@@ -76,21 +78,36 @@ class TableOrder
 
     public function show(?string $code, string $branch, string $id): array
     {
-        $session = $this->session($code, $branch);
+        $session = $this->session($code, $branch, readOnly: true);
         $order = DB::table('orders')->where('table_session_id', $session->id)->where('branch_id', $branch)->where('id', $id)->first();
         abort_if($order === null, 404);
+        $activeSession = $session->closed_at === null && $session->expires_at > now()->toDateTimeString()
+            && $session->table_active && $session->branch_status === 'open';
+        $ongoingQueue = $order->queue_number !== null
+            && in_array($order->status, ['received', 'preparing', 'item_completed', 'serving'], true);
+        // Đơn đã vào hàng đợi tiếp tục được theo dõi khi phiên bàn hết hạn trước giờ hẹn.
+        abort_unless($activeSession || $ongoingQueue, 401, 'A valid table session is required.');
 
         return self::receipt($order);
     }
 
-    private function session(?string $code, string $branch, bool $lock = false): object
+    public function table(?string $code, string $branch): array
     {
-        abort_unless(is_string($code) && preg_match('/\A[a-f0-9]{48}\z/', $code), 401,
-            'A valid table session is required.');
-        $hash = hash('sha256', $code);
+        $session = $this->session($code, $branch);
+
+        return ['branch_id' => $session->branch_id, 'table_name' => $session->table_name, 'expires_at' => $session->expires_at];
+    }
+
+    private function session(?string $code, string $branch, bool $lock = false, bool $readOnly = false): object
+    {
+        abort_unless(is_string($code), 401, 'A valid table session is required.');
+        $legacy = preg_match('/\A[a-f0-9]{48}\z/', $code) === 1;
+        $column = $legacy ? 'token_hash' : 'id';
+        $value = $legacy ? hash('sha256', $code) : TableQr::sessionId($code, $branch);
+        abort_if($value === null, 401, 'A valid table session is required.');
 
         if ($lock) {
-            $tableId = DB::table('table_sessions')->where('token_hash', $hash)->value('table_id');
+            $tableId = DB::table('table_sessions')->where($column, $value)->value('table_id');
             abort_if($tableId === null, 401, 'A valid table session is required.');
             DB::table('dining_tables')->where('id', $tableId)->lockForUpdate()->first();
         }
@@ -98,10 +115,13 @@ class TableOrder
         $query = DB::table('table_sessions as session')
             ->join('dining_tables as dining', 'dining.id', '=', 'session.table_id')
             ->join('branches as branch', 'branch.id', '=', 'dining.branch_id')
-            ->where('session.token_hash', $hash)
-            ->whereNull('session.closed_at')->where('session.expires_at', '>', now())
-            ->where('dining.active', true)->where('branch.status', 'open')
-            ->select('session.id', 'dining.branch_id', 'dining.name as table_name');
+            ->where('session.'.$column, $value)
+            ->select('session.id', 'session.payment_lock_id', 'session.expires_at', 'session.closed_at', 'dining.branch_id',
+                'dining.name as table_name', 'dining.active as table_active', 'branch.status as branch_status');
+        if (! $readOnly) {
+            $query->whereNull('session.closed_at')->where('session.expires_at', '>', now())
+                ->where('dining.active', true)->where('branch.status', 'open');
+        }
         $session = ($lock ? $query->lockForUpdate() : $query)->first();
         abort_if($session === null || $session->branch_id !== $branch, 401, 'A valid table session is required.');
 
@@ -219,6 +239,7 @@ class TableOrder
         return [
             'id' => $order->id, 'branch_id' => $order->branch_id, 'table_name' => $order->table_name,
             'status' => $order->status, 'currency' => $order->currency, 'total' => (int) $order->total,
+            'queue' => app(LiveOrderQueue::class)->snapshot($order),
             'items' => $lines->map(fn (object $line) => [
                 'id' => $line->id, 'status' => $line->status,
                 'menu_item_id' => $line->menu_item_id, 'name' => $line->name,

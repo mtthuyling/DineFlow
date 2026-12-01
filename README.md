@@ -8,7 +8,7 @@ DineFlow là giải pháp phần mềm khép kín phục vụ ngành F&B (Nhà h
 
 Dự án được phân chia rõ ràng thành 3 phân hệ độc lập tại thư mục gốc:
 - **`frontend/`**: Ứng dụng Web React 19 + TypeScript + Vite (Giao diện Thực khách E-Menu, Nhân viên, Bếp KDS, Quản trị viên).
-- **`backend/`**: Hệ thống REST API viết bằng Laravel 11 / PHP 8.3 (Quản lý danh mục, đơn hàng, bàn ăn, xác thực Firebase token).
+- **`backend/`**: Hệ thống REST API viết bằng Laravel 12 / PHP 8.3 (Quản lý danh mục, đơn hàng, bàn ăn, xác thực Firebase token).
 - **`mobile/`**: Ứng dụng di động đa nền tảng viết bằng Flutter / Dart.
 
 Toàn bộ các file giao diện trong thư mục `frontend/src/` đã được đặt tên bằng tiếng Việt trực quan, chuẩn PascalCase để bạn có thể mở ra và chỉnh sửa ngay mà không mất thời gian tìm kiếm:

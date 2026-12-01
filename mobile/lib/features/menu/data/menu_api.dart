@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -12,7 +14,12 @@ typedef MenuQuery = ({
   String search,
   String? category,
 });
-typedef MenuPageData = ({List<MenuItem> items, int lastPage});
+typedef MenuVisual = ({String? image, bool bestSeller, bool isNew});
+typedef MenuPageData = ({
+  List<MenuItem> items,
+  int lastPage,
+  Map<String, MenuVisual> visuals,
+});
 
 final branchesProvider = FutureProvider.autoDispose<List<Branch>>((ref) async {
   final api = ref.watch(apiProvider)!;
@@ -40,6 +47,8 @@ final branchesProvider = FutureProvider.autoDispose<List<Branch>>((ref) async {
 
 final menuProvider = FutureProvider.autoDispose.family<MenuPageData, MenuQuery>(
   (ref, query) async {
+    final refresh = Timer(const Duration(seconds: 20), ref.invalidateSelf);
+    ref.onDispose(refresh.cancel);
     final api = ref.watch(apiProvider)!;
     final token = CancelToken();
     ref.onDispose(token.cancel);
@@ -56,6 +65,18 @@ final menuProvider = FutureProvider.autoDispose.family<MenuPageData, MenuQuery>(
     final payload = data.data!;
     final rows = payload['data'] as List;
     return (
+      visuals: {
+        for (final row in rows)
+          row['id'] as String: (
+            image: row['image'] == null
+                ? null
+                : Uri.parse(api.options.baseUrl)
+                      .resolve(row['image'] as String)
+                      .toString(),
+            bestSeller: row['is_best_seller'] == true,
+            isNew: row['is_new'] == true,
+          ),
+      },
       items: rows
           .map(
             (row) => (

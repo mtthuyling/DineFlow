@@ -16,13 +16,14 @@ class DineFlowApiTest extends TestCase
         $this->getJson('/api/v1/auth/me')->assertUnauthorized();
     }
 
-    public function test_unmapped_and_locked_accounts_are_forbidden(): void
+    public function test_new_identity_has_no_employee_grants_and_lock_denies_access(): void
     {
         $this->verifiedIdentity();
 
-        $this->withToken('test-token')->getJson('/api/v1/auth/me')->assertForbidden();
+        $this->withToken('test-token')->getJson('/api/v1/auth/me')->assertOk()->assertJsonPath('data.roles', []);
+        $this->getJson('/api/v1/admin/branches')->assertForbidden();
 
-        DB::table('users')->insert([
+        DB::table('users')->where('firebase_uid', 'test-uid')->update([
             'firebase_uid' => 'test-uid', 'email' => 'example@example.test',
             'name' => 'Cashier', 'role' => 'cashier', 'status' => 'locked',
         ]);
@@ -37,13 +38,13 @@ class DineFlowApiTest extends TestCase
             'firebase_uid' => 'test-uid', 'email' => 'example@example.test',
             'name' => 'Cashier', 'role' => 'cashier',
         ]);
-        $this->withToken('test-token')->getJson('/api/v1/auth/me')->assertForbidden();
+        $this->withToken('test-token')->getJson('/api/v1/branches/b-q1/tables')->assertForbidden();
 
         DB::table('user_branches')->insert(['user_id' => $id, 'branch_id' => 'b-q1']);
         $this->withToken('test-token')
             ->getJson('/api/v1/auth/me?role=admin&branch_id=b-q3')
             ->assertOk()
-            ->assertJsonPath('data.role', 'cashier')
+            ->assertJsonPath('data.role', 'staff')
             ->assertJsonPath('data.branch_ids', ['b-q1']);
     }
 
@@ -56,7 +57,7 @@ class DineFlowApiTest extends TestCase
             $this->withToken('test-token')
                 ->getJson('/api/v1/auth/me?role=admin')
                 ->assertOk()
-                ->assertJsonPath('data.role', 'customer')
+                ->assertJsonPath('data.role', null)
                 ->assertJsonPath('data.branch_ids', []);
         }
         $this->assertDatabaseCount('users', 1);

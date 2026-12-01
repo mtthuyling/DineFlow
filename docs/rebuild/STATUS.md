@@ -1,6 +1,25 @@
 # Tiến độ DineFlow 2.0
 
+## Bản thương mại ngày 21/11/2026
+
+Nhánh `codex/qr-restaurant-flow`. Commit `4072935` đưa vào QR theo phiên, hàng đợi và thanh toán đã xác minh. Commit `d526d09` nối các workspace Flutter, bản nháp giỏ và theo dõi. Commit `43ec8e1` bổ sung nhật ký quyền và báo cáo tuần. Commit `06a8e69` đưa vào in QR Web, chi tiết hóa đơn và KPI chi nhánh. Các mục phía dưới ghi lại kết quả tại những mốc trước.
+
+| Phạm vi | Trạng thái hiện tại |
+|---|---|
+| Khách gọi món | Thực đơn 11 món với 11 ảnh. Quét QR, giữ đúng bàn qua đăng nhập, Staff duyệt từng người, nhiều khách gọi chung phiên, giỏ phục hồi và gửi lại theo cùng khóa khi mất phản hồi. |
+| Hàng đợi | Tab **Đơn của bàn** có mã đơn, số phiếu, tiến độ, số đơn phía trước và thời gian cập nhật. ETA hiển thị khi chi nhánh có đủ lịch sử. Hàng đợi và KDS cập nhật định kỳ qua Laravel. |
+| Vận hành | Staff nhận đơn, theo dõi bàn, duyệt khách, xử lý yêu cầu và xác nhận thu tiền. Kitchen cập nhật món theo chi nhánh. Admin chọn workspace trong một lần đăng nhập. |
+| Admin | Hồ sơ nhà hàng, chi nhánh, bàn, menu, nhân sự, phân quyền và báo cáo. Có bản in QR bàn trên Web, KPI hôm nay, trạng thái chi nhánh và dãy doanh thu thuần bảy ngày từ SQL. |
+| Thanh toán | Chi tiết hóa đơn ghi số lượng, đơn giá và thành tiền từ Laravel. Tiền mặt và VietQR chốt phía server. Mã QR tại localhost dùng tài khoản demo. Staff xác minh tiền trước khi cập nhật paid. Giao dịch chống ghi trùng. Hoàn tiền đối soát thủ công qua API Admin. |
+| Kiểm toán | Laravel ghi nhận tác nhân, tài khoản được sửa, quyền theo chi nhánh và thay đổi trạng thái tài khoản. Quyết định duyệt ghi cùng giao dịch cấp quyền. Biên lai và hoàn tiền có nhật ký nghiệp vụ. |
+| Test đã chạy | Laravel 61 test, 883 assertions. Flutter analyze sạch và 29 test. Build Web JavaScript và APK debug PASS. Chrome đọc catalog MySQL ở 390 và 1440 px, đồng thời dựng thành công trang in QR qua fixture riêng. APK dùng ánh xạ tạm X: để Gradle đọc đúng cache. |
+| Điều kiện còn mở | E2E Chrome từ đăng nhập Firebase thật đến thu tiền, FCM đến thiết bị thật, Google native, E2E Android và iOS, quét QR in thật, dữ liệu tải giờ cao điểm và diễn tập phục hồi. Chưa công bố production. |
+
+Mở **Admin → Vận hành → Bàn** để xem hoặc in QR bàn. Với khách, chọn **Đơn của bàn** sau khi gọi món và chờ Staff nhận đơn để có số phiếu. Báo cáo đầy đủ và cách chạy lại nằm ở cuối mỗi tài liệu. [Nghiệm thu](../testing/UI_UX_ACCEPTANCE.md) · [Cách chạy và chuẩn bị phát hành](../release/PRODUCTION_READINESS.md) · [Kiến trúc và API](../architecture/TECHNICAL_ARCHITECTURE.md)
+
 Ngày 14/11/2026. Nhánh `feature/dineflow-v2-mobile-rebuild`, tạo từ `main` (`77ef2ae`) sau khi xác nhận `work` trùng với remote `personal`. Commit nền tảng `a4538c4`. Hai chỉnh sửa React có sẵn được giữ nguyên. Workspace duy nhất `D:\Các Môn Học\LT thiết bị di động\DineFlow`.
+
+Cập nhật 15/11/2026. Giai đoạn tích hợp Flutter chạy trên `feature/dineflow-flutter-mobile`, mốc Backend `9350244`, working tree ban đầu sạch.
 
 ## Kế hoạch hiện tại
 
@@ -10,14 +29,18 @@ Máy 8 GB dùng Flutter Web trên Chrome và Laravel/SQLite cục bộ cho vòng
 | --- | --- | --- |
 | 0 | DONE | Audit code thật, đối chiếu Git và 17 bảng SQL, kiểm tra công cụ và React baseline. |
 | 1 | DONE | Flutter Android, Web và iOS scaffold, Material 3 sáng/tối, tiếng Việt/Anh, Riverpod, GoRouter, Dio. |
-| 2 | Backend đã triển khai | E‑Menu có tùy chọn món, quản lý phiên bàn, báo giá, đặt đơn, theo dõi, tiếp nhận và phục vụ. Ca `staff` với Firebase thật còn chờ email đã xác minh. |
-| 3 | REST KDS đã triển khai | Hàng đợi và tiến độ món theo role/chi nhánh. KDS Flutter, Reverb, đồng bộ lại và thông báo còn ở kế hoạch. |
-| 4–7 | Triển khai từng phần | Backend có quản trị chi nhánh, danh mục, nhân sự và doanh thu tiền mặt. QR, POS/VietQR, kho, CRM, báo cáo nâng cao, cache offline và App Check còn ở backlog. |
+| 2 | Flutter đã nối API | E‑Menu có tùy chọn món, báo giá, đặt và theo dõi đơn. Staff có bàn, phiên, nhận đơn và phục vụ. Ca `staff` với Firebase thật còn chờ nghiệm thu. |
+| 3 | Flutter KDS đã nối REST | Hàng đợi và tiến độ món theo role/chi nhánh. Reverb và thông báo còn ở kế hoạch. |
+| 4–7 | Triển khai từng phần | Flutter Admin có quản trị chi nhánh, bàn, danh mục, món, nhân sự, đơn và báo cáo tiền mặt. QR, VietQR, kho, CRM, báo cáo nâng cao, cache offline và App Check còn ở backlog. |
 
 ## Kiểm thử
 
+- Giai đoạn 2 đã kiểm tra Chrome headless tại 1440px/390px với Laravel và SQLite demo riêng. Luồng khách → thực đơn → chi tiết món trả giá thật từ API và qua CORS. Đây là smoke khách, còn vòng đời đơn qua workspace có Firebase thật chờ nghiệm thu.
+- PASS giai đoạn 2 `flutter pub get --offline`, `flutter gen-l10n`, `dart analyze` và 13 ca `flutter test --no-pub`. Ca 360px kiểm tra chọn tùy chọn, báo giá, đặt món và theo dõi qua HTTP mock.
+- PASS giai đoạn 2 Flutter Web build JavaScript và Laravel regression 36 ca, 408 assertions. Wasm dry run có cảnh báo từ thư viện Google Sign-In Web gián tiếp.
+- PASS giai đoạn 2 Android debug APK qua Gradle với ổ ánh xạ, giới hạn Gradle 2 GB và 2 worker. Android E2E và Google Sign-In native vẫn BLOCKED.
 - Đợt Backend API có 34 route. Bộ test Laravel mới chạy trên SQLite trong RAM với Firebase mock; xem số liệu cuối đợt trong [audit API](../DINEFLOW_API_AUDIT.md). Migration mới đã chạy, rollback và chạy lại trên MariaDB 10.11.16 riêng. Database `dineflow_v2` chưa nhận migration.
-- Các kết quả Flutter và Chrome dưới đây thuộc đợt trước. Đợt API tạm dừng chỉnh giao diện và giữ các thay đổi giao diện đang dở đã có trong working tree.
+- Các kết quả sau đây là lịch sử kiểm thử trước giai đoạn 2.
 - PASS `flutter analyze --no-pub` và `flutter test --no-pub`, 6 unit/widget test. Ca đặt món giả lập mất phản hồi và xác nhận lần thử lại giữ nguyên key cùng payload.
 - PASS Laravel, 24 feature test và 175 assertion trên SQLite. Ma trận 5 role và lệnh smoke mới dùng test double tại biên xác thực. Ca `staff` tại `b-q1` xem đúng dữ liệu, mở/đóng phiên, nhận 403 khi truy cập chi nhánh khác và 404 khi dùng ID bàn ngoại chi nhánh trên URL `b-q1`. Khi locked, đọc và ghi trả 403; phiên đang mở giữ nguyên.
 - PASS HTTP Laravel cục bộ. Danh mục, lọc món và CORS preflight đã trả dữ liệu demo qua API thật. Migration bàn/phiên đã chạy, rollback và chạy lại trên MariaDB 10.11.16 riêng.
@@ -35,7 +58,7 @@ Máy 8 GB dùng Flutter Web trên Chrome và Laravel/SQLite cục bộ cho vòng
 
 ## Hướng dẫn và bước tiếp theo
 
-- [Đối chiếu giao diện React và phương án Flutter](UI-COMPARISON.md). Phương án đã duyệt theo từng đợt. Tạm dừng chỉnh giao diện theo yêu cầu ưu tiên backend.
+- [Đối chiếu giao diện React và Flutter](UI-COMPARISON.md) và [báo cáo tích hợp giai đoạn 2](../DINEFLOW_FLUTTER_INTEGRATION_REPORT.md).
 - [Audit API](../DINEFLOW_API_AUDIT.md) và [hợp đồng API Flutter](../DINEFLOW_FLUTTER_API_CONTRACT.md)
 - [Flutter Web trên Chrome và build Android](../../mobile/README.md)
 - [Laravel và CORS](../../backend/README.md)
@@ -47,3 +70,31 @@ Máy 8 GB dùng Flutter Web trên Chrome và Laravel/SQLite cục bộ cho vòng
 Khi có email thử đã xác minh, chạy `dineflow:check-firebase-staff` để kiểm tra token và quyền trên SQLite trong RAM. Sau đó gán UID thử vào database phát triển và kiểm tra màn hình Phục vụ trên Chrome theo checklist. Các tài liệu và mã đang ở local.
 
 Kiểm tra qua ADC đối với UID staff được cung cấp trong đợt đối chiếu giao diện. Firebase tìm thấy tài khoản đang bật, email chưa xác minh. SQLite demo chưa có chi nhánh `b-q1` và chưa có ánh xạ cho UID. Chưa đủ điều kiện kiểm thử `/api/v1/auth/me` trả 200 cho tài khoản này.
+## Cập nhật trải nghiệm bàn và QR · 15/11/2026
+
+- 37 route Laravel. Staff/Admin mở QR cho phiên hiện tại, khách mở E‑Menu đúng bàn bằng QR, Cashier xem đơn đã phục vụ và xác nhận tiền mặt. Đóng bàn kiểm tra các đơn đã hoàn tất thanh toán hoặc hủy.
+- Kiểm thử SQLite riêng đã đi qua Chrome đặt đơn từ QR và HTTP Staff → Kitchen → Staff → Cashier → Staff đóng bàn. Firebase là test double với năm role. MySQL phát triển được kiểm tra chỉ đọc cho ca Staff.
+- PASS bản cuối `dart analyze`, 14 test Flutter, 37 test Laravel / 437 assertions, Web JavaScript build và APK debug. Chrome đối chiếu đăng nhập/E‑Menu của cả hai app ở 390×844 và 1440×900. Android E2E và Google Sign-In native chưa được nghiệm thu.
+- Firebase UID Staff đã xác minh email. Profile Laravel active ở `demo-q1`, `b-q1` chưa tồn tại. Đăng nhập và thao tác bằng Firebase thật theo vai trò vẫn chờ nghiệm thu.
+- MySQL loopback `dineflow_v2` đã nhận migration `000004` tồn đọng sau khi sao lưu cục bộ. Đối chiếu số dòng trước/sau pass, gồm đơn và phiên đang mở.
+- [Báo cáo UX và kiểm thử](../DINEFLOW_UX_REDESIGN_REPORT.md) · [Chạy trong VS Code](../../mobile/README.md#chạy-trong-vs-code)
+
+## Điều hướng đăng nhập đa vai trò · 16/11/2026
+
+- Flutter dùng lựa chọn trên màn đăng nhập email hoặc Google sau khi đối chiếu quyền trong Laravel. Khi thiếu quyền hoặc chi nhánh cho workspace đã chọn, ứng dụng hiện thông báo và các lựa chọn hợp lệ. React đối chiếu hồ sơ Firestore cho cả hai cách đăng nhập và khôi phục workspace đã chọn theo UID.
+- Tài khoản review có vai trò chính Admin trên MySQL cục bộ đã được bổ sung năm vai trò còn lại và gán `demo-q1`. Laravel trả `200` trên `/api/v1/auth/me` cho cả sáu vai trò với Firebase mô phỏng và trả `403` khi Kitchen gọi API Admin. Chưa nghiệm thu việc đăng nhập bằng email này trên Firebase thật.
+- `dart analyze --fatal-infos` sạch. PASS 19 test Flutter, 40 test Laravel với 507 assertions và 7 test React. Flutter Web JavaScript và React build thành công.
+- [Báo cáo điều hướng và kiểm thử đa vai trò](../DINEFLOW_MULTI_ROLE_REPORT.md).
+
+## Firebase và LIVE ORDER QUEUE · 20/11/2026
+
+- Nhánh `codex/firebase-approval-ux`. LIVE ORDER QUEUE là P0, dùng orders và table sessions hiện có. Staff/Admin nhận đơn sẽ cấp số theo chi nhánh/ngày Việt Nam trong transaction. Hẹn giờ chế biến giữ số theo ngày phục vụ và chỉ xuất hiện trong queue/KDS khi đến giờ.
+- Customer thấy số, vị trí thực tế, ETA theo lịch sử chi nhánh và giờ cập nhật. Màn hình poll 10 giây. Staff có tab queue, Kitchen thấy số phiếu. Counter và unique index giữ số không trùng và không tái dùng khi hủy. Đơn cũ có số null và còn chế biến vẫn được tính trong backlog.
+- FCM có đăng ký token theo đúng capability của đơn, token được mã hóa, sự kiện/delivery có khóa chống trùng. Timeout gửi được giữ trạng thái unknown để kiểm tra thủ công. Push tới thiết bị thật chờ VAPID/APNs và cấu hình Console.
+- Đăng ký Customer dùng ngay sau xác minh email. Đăng ký nhân sự cần Admin duyệt role/branch. Tài khoản review hiện có vẫn đủ sáu quyền ở `demo-q1`. ADC xác nhận email verified, Firebase đang bật và UID khớp Laravel.
+- Hai migration mới đã chạy trên MySQL loopback sau khi sao lưu vào thư mục private được Git ignore. So sánh bản ghi cũ của 13 bảng nghiệp vụ trước/sau trùng khớp.
+- PASS Laravel 55 test / 639 assertions, gồm unit ETA, API queue, hẹn giờ, quyền, duyệt và App Check. Test đồng thời dùng 7 tiến trình nhận 6 đơn trên SQLite file riêng, có request nhận lặp, cấp đúng sáu số. Ca mất phản hồi nhận đơn khi bếp đã bắt đầu trả trạng thái hiện hành và giữ nguyên số. MySQL concurrency chưa chạy.
+- PASS `flutter analyze --no-pub`, 21 test Flutter, Web JavaScript build và Android debug APK ở lượt cuối. Có test lưu và khôi phục tham chiếu đơn theo identity, cập nhật liên tiếp và chống lưu trùng. Android E2E/Google Sign-In native vẫn BLOCKED, iOS cần macOS và app config.
+- SDK Analytics/Crashlytics/Performance/Remote Config/App Check đã nối vào Flutter với cờ bật riêng. App Check backend mặc định off, có monitor và enforce để nghiệm thu. Các Dashboard/attestation thật còn chờ Console. In-App Messaging chờ use case, App Distribution/A/B Testing ở bước chuẩn bị.
+- Phần menu điện thoại dùng list card gọn, role chooser có mô tả và menu đổi workspace rõ hơn trên desktop. Đợt dọn React/JavaScript được thực hiện sau theo yêu cầu.
+- [Báo cáo Firebase và hướng dẫn Console](../firebase-integration-audit.md).

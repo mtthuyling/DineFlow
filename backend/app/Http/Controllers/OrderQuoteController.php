@@ -9,11 +9,19 @@ use Illuminate\Validation\ValidationException;
 
 class OrderQuoteController extends Controller
 {
+    public function table(Request $request, TableOrder $orders): JsonResponse
+    {
+        $branch = $request->validate(['branch_id' => ['required', 'string', 'max:50']])['branch_id'];
+
+        return response()->json(['data' => $orders->table($request->attributes->get('order_session_code'), $branch)])
+            ->header('Cache-Control', 'no-store');
+    }
+
     public function show(Request $request, string $order, TableOrder $orders): JsonResponse
     {
         $branch = $request->validate(['branch_id' => ['required', 'string', 'max:50']])['branch_id'];
 
-        return response()->json(['data' => $orders->show($request->header('X-Table-Session'), $branch, $order)])
+        return response()->json(['data' => $orders->show($request->attributes->get('order_session_code'), $branch, $order)])
             ->header('Cache-Control', 'no-store');
     }
 
@@ -21,7 +29,7 @@ class OrderQuoteController extends Controller
     {
         $input = $request->validate(TableOrder::itemRules());
 
-        return response()->json(['data' => $orders->quote($request->header('X-Table-Session'), $input)])
+        return response()->json(['data' => $orders->quote($request->attributes->get('order_session_code'), $input)])
             ->header('Cache-Control', 'no-store');
     }
 
@@ -35,7 +43,7 @@ class OrderQuoteController extends Controller
             throw ValidationException::withMessages(['idempotency_key' => 'A valid idempotency key is required.']);
         }
 
-        [$receipt, $created] = $orders->place($request->header('X-Table-Session'), $key, $input);
+        [$receipt, $created] = $orders->place($request->attributes->get('order_session_code'), $key, $input, $request->attributes->get('table_participant')->user_id);
 
         return response()->json(['data' => $receipt], $created ? 201 : 200)
             ->header('Cache-Control', 'no-store');

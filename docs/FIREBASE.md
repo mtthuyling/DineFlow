@@ -1,5 +1,7 @@
 # Đăng nhập Firebase cho DineFlow
 
+Phần dưới mô tả bản React cũ. Flutter hiện sử dụng project `dineflow-676d8`, Firebase Auth xác minh danh tính và Laravel cấp quyền/workspace. Thiết lập hiện hành, dịch vụ Firebase và quy trình duyệt nhân sự có trong [kiểm toán Firebase](firebase-integration-audit.md).
+
 DineFlow dùng Firebase Authentication (email/mật khẩu) để xác thực, Cloud Firestore để đọc vai trò. Trang `/login` có hai lối vào:
 
 - **Khách hàng**: xem thực đơn và gọi món ngay, không cần đăng nhập. Nút **Đăng nhập thành viên** dành cho tài khoản đã được tạo.
@@ -7,7 +9,7 @@ DineFlow dùng Firebase Authentication (email/mật khẩu) để xác thực, C
 
 ## 1. Tạo project và bật đăng nhập
 
-1. Vào [Firebase Console](https://console.firebase.google.com/), chọn **Add project / Thêm dự án**. Google Analytics là tùy chọn.
+1. Vào [Firebase Console](https://console.firebase.google.com/), chọn project hiện có **dineflow-676d8**.
 2. Trong **Project settings → General → Your apps**, thêm ứng dụng **Web** (`</>`). Không bắt buộc bật Firebase Hosting.
 3. Lấy `firebaseConfig` ở mục SDK setup. Tạo `.env.local` ở thư mục gốc DineFlow bằng cách sao chép `.env.example`, rồi điền:
 

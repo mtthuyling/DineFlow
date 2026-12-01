@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:convert';
+
 import 'package:dio/dio.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
@@ -21,13 +24,21 @@ final identityProvider = StreamProvider<User?>((ref) {
   );
 });
 
-final registrationProvider = NotifierProvider<Registration, bool>(
+enum VerificationDelivery { sent, failed }
+
+typedef RegistrationStatus = ({
+  bool busy,
+  String? uid,
+  VerificationDelivery? delivery,
+});
+
+final registrationProvider = NotifierProvider<Registration, RegistrationStatus>(
   Registration.new,
 );
 
-class Registration extends Notifier<bool> {
+class Registration extends Notifier<RegistrationStatus> {
   @override
-  bool build() => false;
+  RegistrationStatus build() => (busy: false, uid: null, delivery: null);
 
   Future<void> submit(
     FirebaseAuth auth, {
@@ -35,18 +46,36 @@ class Registration extends Notifier<bool> {
     required String email,
     required String password,
   }) async {
-    if (state) return;
-    state = true;
+    if (state.busy) return;
+    state = (busy: true, uid: null, delivery: null);
+    User? created;
+    VerificationDelivery? delivery;
     try {
       final credential = await auth.createUserWithEmailAndPassword(
         email: email,
         password: password,
       );
-      final user = credential.user!;
-      await user.updateDisplayName(name);
-      await user.sendEmailVerification();
+      final user = created = credential.user!;
+      try {
+        await user.updateDisplayName(name);
+      } on FirebaseAuthException {
+        // A profile update can fail after Firebase has created the account.
+      }
+      try {
+        await user.sendEmailVerification();
+        delivery = VerificationDelivery.sent;
+      } on FirebaseAuthException {
+        delivery = VerificationDelivery.failed;
+      }
     } finally {
-      state = false;
+      if (ref.mounted) {
+        final uid = created?.uid;
+        if (uid != null &&
+            ref.read(identityProvider).asData?.value?.uid != uid) {
+          ref.invalidate(identityProvider);
+        }
+        state = (busy: false, uid: uid, delivery: delivery);
+      }
     }
   }
 }
@@ -66,6 +95,7 @@ final accountProvider = FutureProvider.autoDispose<Account?>((ref) async {
       throw const FormatException('Missing ID token');
     }
     return api.get<Map<String, dynamic>>(
+      // Lấy các vai trò trước khi có lựa chọn, kể cả khi quyền vừa được cập nhật.
       'auth/me',
       options: Options(
         followRedirects: false,
@@ -75,18 +105,55 @@ final accountProvider = FutureProvider.autoDispose<Account?>((ref) async {
     );
   }
 
-  Response<Map<String, dynamic>> response;
-  try {
-    response = await fetch();
-  } on DioException catch (error) {
-    if (error.response?.statusCode != 401) rethrow;
-    response = await fetch(refresh: true);
+  Future<Response<Map<String, dynamic>>> fetchWithRetry() async {
+    try {
+      return await fetch();
+    } on DioException catch (error) {
+      if (error.response?.statusCode != 401) rethrow;
+      return fetch(refresh: true);
+    }
   }
+
+  final response = await fetchWithRetry();
   final data = response.data?['data'];
   if (data is! Map<String, dynamic>) {
     throw const FormatException('Missing account');
   }
-  return Account.fromJson(data);
+  final account = Account.fromJson(data);
+  final baseline = jsonEncode(data);
+  var checking = false;
+  // Keep the mounted workspace stable while checking unchanged permissions.
+  // Only reload the account when grants change or the server rejects the session.
+  final timer = Timer.periodic(const Duration(seconds: 15), (_) async {
+    if (checking || !ref.mounted) return;
+    checking = true;
+    try {
+      final fresh = await fetchWithRetry();
+      if (ref.mounted && jsonEncode(fresh.data?['data']) != baseline) {
+        ref.invalidateSelf();
+      }
+    } catch (error) {
+      final rejected =
+          error is DioException &&
+          const [401, 403].contains(error.response?.statusCode);
+      final expired =
+          error is FirebaseAuthException &&
+          const {
+            'user-token-expired',
+            'invalid-user-token',
+            'user-disabled',
+            'user-not-found',
+          }.contains(error.code);
+      if (ref.mounted && (rejected || expired || error is FormatException)) {
+        ref.invalidateSelf();
+      }
+      // Transient network errors leave the current UI in place; each API action still authorizes on the server.
+    } finally {
+      checking = false;
+    }
+  });
+  ref.onDispose(timer.cancel);
+  return account;
 });
 
 final googleInitializationProvider = FutureProvider<void>(
@@ -107,14 +174,13 @@ Future<void> signOut(FirebaseAuth auth) async {
   }
 }
 
-Future<void> signInWithGoogle(
+Future<UserCredential> signInWithGoogle(
   FirebaseAuth auth,
   Future<void> Function() initializeNative,
 ) async {
   // Chrome cần mở popup ngay trong thao tác bấm. Android dùng credential native.
   if (kIsWeb) {
-    await auth.signInWithPopup(GoogleAuthProvider());
-    return;
+    return auth.signInWithPopup(GoogleAuthProvider());
   }
   await initializeNative();
   final account = await GoogleSignIn.instance.authenticate();
@@ -122,7 +188,7 @@ Future<void> signInWithGoogle(
   if (token == null || token.isEmpty) {
     throw const FormatException('Missing Google ID token');
   }
-  await auth.signInWithCredential(
+  return auth.signInWithCredential(
     GoogleAuthProvider.credential(idToken: token),
   );
 }

@@ -135,8 +135,7 @@ class AdminCatalogController extends Controller
 
     private function authorizeCatalog(Request $request): void
     {
-        $role = $request->attributes->get('dineflow_account')['role'];
-        abort_unless(RestaurantAccess::RestaurantManage->allows($role), 403);
+        RestaurantAccess::RestaurantManage->authorizeAccount($request->attributes->get('dineflow_account'));
     }
 
     private function rules(string $resource, bool $patch): array

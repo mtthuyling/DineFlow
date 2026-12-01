@@ -9,6 +9,7 @@ export interface User {
   branchId?: string;
   status: 'active' | 'locked';
   avatar?: string;
+  roles?: UserRole[];
 }
 
 export interface CustomerMember {
