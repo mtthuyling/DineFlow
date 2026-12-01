@@ -43,9 +43,21 @@ VITE_API_URL trong example hiện là loopback, chưa có URL HTTPS production �
 
 ## Tiến độ
 
+### Dẫn chứng hiện tại và bản nháp PR
+
+- 7c05553: audit nguồn, Git và checklist parity.
+- 4d1dfb3: API client React/Laravel và 5 targeted tests đạt.
+- Trang Nhân sự REST: TypeScript/Vite build đạt; targeted oxlint không có cảnh báo. Chưa có browser E2E cho component mới. Bundle ứng dụng còn cảnh báo kích thước khoảng 1,23 MB trước gzip.
+- Chưa chạy lại Laravel/Flutter tests vì các thay đổi hiện tại không sửa backend hoặc Flutter. Chưa build APK mới cho nhánh này; chưa có thay đổi Capacitor để tuyên bố sync/build mới đạt.
+- BLOCKED nghiệm thu production: URL Laravel HTTPS chưa xác định. URL Vercel đã cung cấp phục vụ Web, endpoint API được kiểm tra trả 404. Không thay DNS, Vercel, Firebase Console hay dữ liệu production.
+
+PR dự kiến: **WIP: migrate React/Capacitor to Laravel-authoritative operations and dynamic RBAC**. Base main, head feature/react-capacitor-dynamic-rbac. Nội dung hiện tại: audit, client REST an toàn và thay màn nhân sự mẫu bằng API quyền hỗ trợ hiện có. Chưa sẵn sàng merge: còn auth authority migration, parity nghiệp vụ, temporary/Admin grants, navigation, camera/native auth và kiểm thử tích hợp. Không đưa việc xóa Flutter vào PR trước khi checklist parity đạt.
+
 01/12: URL người dùng cung cấp https://dine-flow-kappa-sepia.vercel.app/ trả 200 HTML; /api/v1/branches trả 404 text/plain (kiểm tra HTTP thật). Chưa xác nhận URL Laravel production; không dùng URL frontend này thay API.
 
 Đã thêm API client React để tái sử dụng hợp đồng Laravel: Firebase ID token, role header chỉ chọn workspace, participant header, idempotency key giữ nguyên khi refresh 401, không retry mutation 5xx, từ chối kết quả của phiên/workspace cũ, chặn API loopback/HTTP trong production và nhận biết HTML SPA bị cấu hình nhầm thành API. 5 targeted tests đạt; React build đạt. Client này chưa đồng nghĩa các trang đã được chuyển sang REST.
+
+Trang Nhân sự React đã bỏ luồng ghi df_staff_list: dùng Laravel admin/branches và danh sách nhân sự phân trang, mở quyền hiện tại từ server, lưu checkbox Staff/Kitchen qua PUT workspaces với expected_roles để tránh ghi đè. Dialog native hỗ trợ focus/Escape; không đóng khi đang lưu, không báo thành công khi request lỗi. Chưa có UI cấp Admin, thời hạn, audit, tạo nhân sự, quản lý branch grants hoặc khóa tài khoản mới trong component này; các phần đó vẫn thuộc milestone RBAC tiếp theo. Tìm kiếm hiện chỉ lọc trang đang xem, được ghi rõ trên UI. Màn này fail closed khi thiếu URL/API/quyền và không dùng danh sách mẫu dự phòng. Backend kiểm tra Firebase verified email và quyền Admin độc lập với role React/Firestore. Chưa nghiệm thu UI với tài khoản thật; chưa tuyên bố workspace mới tự xuất hiện trên client React khi AuthContext vẫn đọc Firestore.
 
 - [x] Milestone 1: audit source, Git, inventory parity và blocker.
 - [ ] Milestone 2: React thay thế đầy đủ các luồng Flutter rồi mới xóa Flutter.
