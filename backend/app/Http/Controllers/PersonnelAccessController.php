@@ -96,7 +96,7 @@ class PersonnelAccessController extends Controller
                 abort_unless(! empty($grant['starts_at']) && ! empty($grant['expires_at']), 422, 'Custom assignment requires start and expiry.');
                 $start = CarbonImmutable::parse($grant['starts_at'])->utc();
                 $end = CarbonImmutable::parse($grant['expires_at'])->utc();
-                abort_unless($end > $start && $end > now(), 422, 'Invalid assignment window.');
+                abort_unless($end > $start, 422, 'Invalid assignment window.');
             }
             $branches = $role === 'admin' ? [null] : $grant['branch_ids'];
             abort_if($role === 'admin' && $grant['branch_ids'] !== [], 422, 'Admin is a global workspace.');

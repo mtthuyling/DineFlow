@@ -6,6 +6,7 @@ use App\Http\Controllers\BranchOrderController;
 use App\Http\Controllers\CatalogController;
 use App\Http\Controllers\CustomerOrderHistoryController;
 use App\Http\Controllers\CustomerSessionController;
+use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DiningTableController;
 use App\Http\Controllers\LiveQueueController;
 use App\Http\Controllers\MenuAvailabilityController;
@@ -104,6 +105,7 @@ Route::prefix('v1')->middleware([RequireRestaurantHost::class, 'throttle:60,1', 
     });
     Route::middleware(ResolveFirebaseAccount::class)->prefix('admin')->group(function (): void {
         Route::get('/personnel', [PersonnelAccessController::class, 'index']);
+        Route::get('/branches/{branch}/dashboard', DashboardController::class);
         Route::get('/personnel/{user}/access', [PersonnelAccessController::class, 'show'])->whereNumber('user');
         Route::put('/personnel/{user}/access', [PersonnelAccessController::class, 'update'])->whereNumber('user');
         Route::get('/personnel/{user}/audit', [PersonnelAccessController::class, 'audit'])->whereNumber('user');

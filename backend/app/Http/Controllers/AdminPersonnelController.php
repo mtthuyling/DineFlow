@@ -75,9 +75,11 @@ class AdminPersonnelController extends Controller
         try {
             $account = DB::transaction(function () use ($fields, $identity, $branch, $actor): object {
                 $id = DB::table('users')->insertGetId($fields + [
-                    'email' => $identity->email, 'status' => 'active', 'created_at' => now(), 'updated_at' => now(),
+                    'email' => $identity->email, 'status' => 'active', 'branch_grants_scoped' => true, 'created_at' => now(), 'updated_at' => now(),
                 ]);
                 DB::table('user_branches')->insert(['user_id' => $id, 'branch_id' => $branch]);
+                DB::table('user_roles')->insert(['user_id' => $id, 'role' => $fields['role'], 'assigned_by' => $actor['id'], 'assigned_at' => now()]);
+                DB::table('workspace_branch_grants')->insert(['user_id' => $id, 'role' => $fields['role'], 'branch_id' => $branch, 'assigned_by' => $actor['id'], 'assigned_at' => now()]);
 
                 AccessAudit::record($actor['id'], $id, 'staff.created', [
                     'role' => $fields['role'], 'branch_id' => $branch,

@@ -70,6 +70,9 @@ final class EmployeeRoles
         if ($user->branch_grants_scoped) {
             return;
         }
+        if (in_array('admin', self::forUser($user), true)) {
+            DB::table('user_roles')->insertOrIgnore(['user_id' => $user->id, 'role' => 'admin']);
+        }
         foreach (self::scopes($user) as $role => $branches) {
             foreach ($branches as $branch) {
                 DB::table('workspace_branch_grants')->insertOrIgnore(['user_id' => $user->id, 'role' => $role, 'branch_id' => $branch]);
