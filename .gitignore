@@ -27,3 +27,10 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Retired Flutter local build/config residue; source is removed from Git.
+/mobile/
+**/GoogleService-Info.plist
+**/google-services.json
+*.jks
+*.keystore

@@ -141,7 +141,7 @@ export function EditRecord({
   onSaved: () => void;
 }) {
   const { api } = useAuth();
-  const [draft, setDraft] = useState(() => ({
+  const [draft, setDraft] = useState<Row>(() => ({
     ...initial,
     ...(initial.image && api ? { image: new URL(initial.image, api.base + '/').href } : {}),
   }));

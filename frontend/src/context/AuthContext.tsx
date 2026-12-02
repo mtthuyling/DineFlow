@@ -1,4 +1,12 @@
-import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import React, {
+  createContext,
+  useContext,
+  useEffect,
+  useEffectEvent,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import {
   onIdTokenChanged,
   signInWithEmailAndPassword,
@@ -9,7 +17,7 @@ import {
   sendEmailVerification,
   type User as FirebaseUser,
 } from 'firebase/auth';
-import type { User, UserRole, CustomerMember } from '../types';
+import type { User, UserRole } from '../types';
 import { firebaseAuth, isFirebaseConfigured } from '../lib/firebase';
 import { ApiClient, ApiError, type ApiSession } from '../lib/apiClient';
 import { apiProfile, availableWorkspace, resolveWorkspace } from '../lib/apiProfile';
@@ -21,7 +29,7 @@ interface AuthContextType {
   currentUser: User | null;
   currentRole: UserRole;
   activeBranchId: string;
-  currentMember: CustomerMember | null;
+
   loading: boolean;
   authError: string;
   isLoginPage: boolean;
@@ -33,7 +41,7 @@ interface AuthContextType {
   loginWithGoogle: (role: LoginRole) => Promise<void>;
   linkGoogleAccount: () => Promise<void>;
   logout: () => Promise<void>;
-  memberLogout: () => Promise<void>;
+
   switchRole: (role: UserRole) => void;
   setActiveBranchId: (branch: string) => void;
   enterGuest: () => void;
@@ -190,6 +198,35 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
     }
   };
+  const identityChanged = useEffectEvent((identity: FirebaseUser | null) => {
+    if (signingIn.current) return;
+    setLoading(true);
+    if (!identity) {
+      version.current++;
+      authority.set(null);
+      setUser(null);
+      setRole('customer');
+      setVerification(false);
+      setLoading(false);
+      return;
+    }
+    const requestVersion = version.current + 1;
+    finish(identity)
+      .catch((e) => {
+        if (mounted.current && version.current === requestVersion) {
+          authority.set(null);
+          setUser(null);
+          setError(errorText(e));
+          navigate(true);
+        }
+      })
+      .finally(() => {
+        if (mounted.current && version.current === requestVersion) setLoading(false);
+      });
+  });
+  const refreshAuthority = useEffectEvent(() => {
+    void refreshProfile();
+  });
   useEffect(() => {
     mounted.current = true;
     for (const key of ['dineflow_current_user', 'dineflow_current_role', 'dineflow_current_member'])
@@ -198,40 +235,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setLoading(false);
       return;
     }
-    const unsubscribe = onIdTokenChanged(firebaseAuth, (identity) => {
-      if (signingIn.current) return;
-      setLoading(true);
-      if (!identity) {
-        version.current++;
-        authority.set(null);
-        setUser(null);
-        setRole('customer');
-        setVerification(false);
-        setLoading(false);
-        return;
-      }
-      const requestVersion = version.current + 1;
-      finish(identity)
-        .catch((e) => {
-          if (mounted.current && version.current === requestVersion) {
-            authority.set(null);
-            setUser(null);
-            setError(errorText(e));
-            navigate(true);
-          }
-        })
-        .finally(() => {
-          if (mounted.current && version.current === requestVersion) setLoading(false);
-        });
-    });
+    const unsubscribe = onIdTokenChanged(firebaseAuth, (identity) => identityChanged(identity));
     const timer = window.setInterval(() => {
-      void refreshProfile();
+      refreshAuthority();
     }, 15000);
     const resume = () => {
-      if (document.visibilityState === 'visible') void refreshProfile();
+      if (document.visibilityState === 'visible') refreshAuthority();
     };
     const invalidated = () => {
-      void refreshProfile();
+      refreshAuthority();
     };
     const pop = () => setLoginPage(window.location.pathname === '/login');
     document.addEventListener('visibilitychange', resume);
@@ -249,7 +261,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       window.removeEventListener('dineflow:permissions-invalidated', invalidated);
       window.removeEventListener('popstate', pop);
     };
-  }, [config.api]);
+  }, [config.api, authority]);
   const authenticate = async (role: UserRole, action: () => Promise<FirebaseUser>) => {
     signingIn.current = true;
     version.current++;
@@ -360,7 +372,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         currentUser,
         currentRole,
         activeBranchId,
-        currentMember: null,
+
         loading,
         authError,
         isLoginPage,
@@ -377,7 +389,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           await googleLink(user);
         },
         logout,
-        memberLogout: logout,
+
         switchRole,
         setActiveBranchId,
         enterGuest,

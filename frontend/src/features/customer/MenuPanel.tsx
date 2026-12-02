@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { Search, Plus, ShoppingBag } from 'lucide-react';
+import { Search, Plus, ShoppingBag, Utensils } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { ApiError } from '../../lib/apiClient';
 import { addCartLine, type CartLine } from '../../lib/cartLines';
@@ -155,15 +155,11 @@ export function MenuPanel({ branch, onOrders }: { branch: string; onOrders: () =
               aria-label={`Xem ${item.name}`}
               onClick={() => setDetail(item.id)}
             >
-              {item.image ? (
-                <img
-                  loading="lazy"
-                  src={new URL(item.image, api?.base + '/').toString()}
-                  alt={item.name}
-                />
-              ) : (
-                <div className="df-image-placeholder">DineFlow</div>
-              )}
+              <MealImage
+                key={item.image}
+                src={item.image ? new URL(item.image, api?.base + '/').toString() : undefined}
+                name={item.name}
+              />
               {item.is_best_seller && <span className="df-dish-tag">Được yêu thích</span>}
             </button>
             <div className="df-dish-content">
@@ -304,6 +300,18 @@ export function MenuPanel({ branch, onOrders }: { branch: string; onOrders: () =
         </Modal>
       )}
     </>
+  );
+}
+
+function MealImage({ src, name }: { src?: string; name: string }) {
+  const [failed, setFailed] = useState(false);
+  return src && !failed ? (
+    <img loading="lazy" src={src} alt={name} onError={() => setFailed(true)} />
+  ) : (
+    <div className="df-image-placeholder" role="img" aria-label={`Chưa có ảnh ${name}`}>
+      <Utensils size={26} />
+      <span>Ảnh chưa sẵn sàng</span>
+    </div>
   );
 }
 

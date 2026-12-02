@@ -1,3 +1,5 @@
+> Hồ sơ lịch sử trước migration React + Capacitor (02/12/2026). Hướng dẫn chạy và trạng thái hiện tại ở [README](../README.md); các đường dẫn Flutter bên dưới không còn dùng cho bản đang phát triển.
+
 # DineFlow · Đối chiếu giao diện, QR bàn và phân quyền
 
 Ngày 15/11/2026. Workspace `DineFlow`, nhánh `feature/dineflow-flutter-mobile`. Mốc Git `9350244` và checkpoint cục bộ `.rebuild-check/ux-before` lưu cả thay đổi đang làm ở giai đoạn trước. Checkpoint gồm mã nguồn và tài liệu, nằm trong Git ignore.

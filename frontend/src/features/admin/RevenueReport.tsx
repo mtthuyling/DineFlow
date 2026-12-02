@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useResource, type Row } from '../shared/apiHooks';
 import { Heading, money, Status } from '../shared/ui';
 export function RevenueReport({ branch }: { branch: string }) {
-  const today = new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 10);
+  const [today] = useState(() => new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 10));
   const [from, setFrom] = useState(today);
   const [to, setTo] = useState(today);
   const result = useResource<{ data: Row }>(

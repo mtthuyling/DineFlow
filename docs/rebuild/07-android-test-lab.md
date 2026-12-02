@@ -1,3 +1,5 @@
+> Hồ sơ lịch sử trước migration React + Capacitor (02/12/2026). Hướng dẫn chạy và trạng thái hiện tại ở [README](../../README.md); các đường dẫn Flutter bên dưới không còn dùng cho bản đang phát triển.
+
 # Android từ xa với Firebase Test Lab
 
 Flutter Web trên Chrome là môi trường kiểm thử hằng ngày cho máy 8 GB. Android giữ build APK riêng. Trạng thái Android E2E và Google Sign-In native là BLOCKED cho đến khi có kết quả trên môi trường Android phù hợp.

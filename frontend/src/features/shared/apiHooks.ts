@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { ApiError, type ApiClient } from '../../lib/apiClient';
 
@@ -112,7 +112,8 @@ export function useResource<T>(
       window.removeEventListener('dineflow:data-updated', changed);
     };
   }, [api, path, key, version, currentRole, currentUser?.id]);
-  return { ...state, refresh: () => setVersion((n) => n + 1) };
+  const refresh = useCallback(() => setVersion((n) => n + 1), []);
+  return { ...state, refresh };
 }
 export function useAction() {
   const { api } = useAuth();

@@ -118,19 +118,19 @@ export function RestShell() {
       : (user?.roleBranchIds?.[role] ?? []).map(
           (id) => known.find((b) => b.id === id) ?? { id, name: id },
         );
-  const scopeKey = JSON.stringify(branches.map((b) => b.id));
+  const refreshBranches = branchData.refresh;
   useEffect(() => {
     if (branches.length && !branches.some((b) => b.id === branch))
       auth.setActiveBranchId(branches[0].id);
-  }, [scopeKey, branch, role]);
+  }, [branches, branch, auth]);
   useEffect(() => {
     if (table.locator && role === 'customer') auth.setActiveBranchId(table.locator.branch);
-  }, [table.locator?.branch, role]);
+  }, [table.locator, role, auth]);
   useEffect(() => {
     const network = () =>
       setOffline(!navigator.onLine || document.documentElement.dataset.offline === 'true');
     const notification = (event: Event) => setToast(String((event as CustomEvent).detail));
-    const updated = () => branchData.refresh();
+    const updated = () => refreshBranches();
     const back = (event: Event) => {
       if (tab !== 'home') {
         event.preventDefault();
@@ -151,7 +151,7 @@ export function RestShell() {
       window.removeEventListener('dineflow:branches-updated', updated);
       window.removeEventListener('dineflow:back', back);
     };
-  }, [tab]);
+  }, [tab, refreshBranches]);
   useEffect(() => {
     if (!toast) return;
     const timer = setTimeout(() => setToast(''), 6500);

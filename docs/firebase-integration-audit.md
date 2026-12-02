@@ -1,3 +1,5 @@
+> Hồ sơ lịch sử trước migration React + Capacitor (02/12/2026). Hướng dẫn chạy và trạng thái hiện tại ở [README](../README.md); các đường dẫn Flutter bên dưới không còn dùng cho bản đang phát triển.
+
 # Kiểm toán Firebase và LIVE ORDER QUEUE
 
 ## Phạm vi ngày 21/11/2026

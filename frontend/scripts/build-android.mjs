@@ -14,7 +14,9 @@ run(process.execPath, [
   '--mode',
   production ? 'production' : 'development',
 ]);
-run(process.execPath, ['node_modules/@capacitor/cli/bin/capacitor', 'sync', 'android']);
+run(process.execPath, ['node_modules/@capacitor/cli/bin/capacitor', 'sync', 'android'], {
+  env: { ...process.env, DINEFLOW_NATIVE_DEV: production ? 'false' : 'true' },
+});
 // Invoke the checked-in wrapper directly. Windows batch loses Vietnamese path characters.
 const java = process.env.JAVA_HOME
   ? resolve(process.env.JAVA_HOME, 'bin', process.platform === 'win32' ? 'java.exe' : 'java')

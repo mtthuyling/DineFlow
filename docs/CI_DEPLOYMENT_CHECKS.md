@@ -15,3 +15,7 @@ Owner cần kiểm tra loại repo (public/private), plan, GitHub Login Connecti
 Hobby không hỗ trợ cộng tác private repositories; không thể hứa chỉ mời collaborator là giải quyết được. Với plan hỗ trợ cộng tác, owner cấp/duyệt quyền phù hợp rồi triển khai lại. Không yêu cầu mua gói hoặc đổi repo public. Nếu nhóm giữ cấu hình hiện tại, owner cần review PR và thực hiện triển khai theo phương thức Vercel cho phép; không tự merge PR khi checks còn lỗi.
 
 Tin nhắn bàn giao gợi ý: “Laravel CI thiếu APP_KEY đã có bản sửa trên feature branch. Vercel đang chặn tác giả commit của mình vì chưa có quyền deployment. Nhờ bạn kiểm tra plan/project permissions và cách approve/deploy hợp lệ cho PR này. Mình giữ nguyên tác giả commit, không đổi main hoặc cấu hình production.”
+
+## Cập nhật React + Capacitor 02/12/2026
+
+CI hiện kiểm tra React/TypeScript/browser, Laravel/MySQL và Android JDK 21; job Flutter đã bỏ sau parity. Build frontend production preflight API JSON, không tự coi HTTPS frontend là Laravel. Render URL bổ sung trả lỗi Vite preview.allowedHosts; bản sửa source allowlist chính xác host đã thử local 200, host khác 403. Cần owner deploy Web và xác định Laravel API riêng. Toàn bộ code được đẩy Hoang-Lam; không sửa main hoặc project/domain.

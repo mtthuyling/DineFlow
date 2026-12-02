@@ -16,7 +16,7 @@ php artisan migrate
 php artisan serve --host=127.0.0.1 --port=8000
 ```
 
-Để Chrome chạy Flutter Web ở cổng 7357, đặt `$env:DINEFLOW_WEB_ORIGINS='http://localhost:7357'` trong terminal Laravel trước khi chạy server. Biến này là danh sách origin cách nhau bằng dấu phẩy. Tệp `.env.example` mặc định để trống.
+Để React Web gọi Laravel ở cổng 5173, đặt `$env:DINEFLOW_WEB_ORIGINS='http://localhost:5173,http://127.0.0.1:5173,https://localhost,capacitor://localhost'` trong terminal Laravel trước khi chạy server. Biến này là danh sách origin cách nhau bằng dấu phẩy. Tệp `.env.example` mặc định để trống.
 
 Nếu PHP XAMPP chưa bật sodium và zip trong `php.ini`, có thể dùng các DLL đã cài cho riêng lệnh. Ví dụ, thay `composer install` bằng `php -d extension=sodium -d extension=zip "$env:ProgramData/ComposerSetup/bin/composer.phar" install` và thêm `-d extension=sodium` sau `php` khi chạy Artisan.
 

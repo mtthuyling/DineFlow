@@ -1,3 +1,5 @@
+> Hồ sơ lịch sử trước migration React + Capacitor (02/12/2026). Hướng dẫn chạy và trạng thái hiện tại ở [README](../../README.md); các đường dẫn Flutter bên dưới không còn dùng cho bản đang phát triển.
+
 # Milestone 3 · Bếp, realtime và thông báo
 
 REST hàng đợi và cập nhật món đã được triển khai, kiểm thử với Firebase mock. Nghiệm thu tích hợp vẫn cần ca Firebase thật với email đã xác minh, `staff` tại `b-q1`, kiểm tra phạm vi chi nhánh và trạng thái locked. Luồng khách từ E‑Menu đến mã đơn trên Chrome cũng chờ nghiệm thu.

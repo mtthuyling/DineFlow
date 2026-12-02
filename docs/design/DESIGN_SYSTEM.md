@@ -1,16 +1,21 @@
-# DineFlow · Thiết kế Flutter
+# Design system React
 
-| Thành phần | Giá trị hoặc quy tắc đang dùng | Nguồn |
-|---|---|---|
-| Hành động chính | Xanh #17765A trên nền sáng, trắng trên nút chính. | `mobile/lib/core/app_theme.dart` |
-| Chữ và bề mặt | Chữ chính #122520, phụ #54665E, nền #F7F8F5, thẻ trắng, viền #E7EAE5. Chế độ tối có bộ màu riêng. | `dineFlowTheme` |
-| Typography | Plus Jakarta Sans, cấp chữ của Material 3. Giá theo định dạng tiền của giao diện. | `app_theme.dart`, `dine_widgets.dart` |
-| Điều hướng | NavigationBar và NavigationDestination có nhãn. Badge đếm từ dữ liệu khi có việc đang chờ. | `product_navigation.dart` |
-| Danh tính | DineBrand giữ tên DineFlow mặc định. Admin sửa tên và URL logo HTTPS. Menu lấy từ API hồ sơ nhà hàng. | `restaurant_profile_form.dart`, `menu_page.dart` |
-| Thực đơn | Ảnh JPEG theo món, tên, giá, tùy chọn và hành động thêm. Dùng danh sách trên màn hẹp và lưới thích ứng trên màn rộng. | `menu_page.dart`, `dish_sheet.dart` |
-| Phiếu | Số phiếu, bàn, trạng thái bằng chữ và thời gian. Tiền, thời gian chờ, số đơn phía trước đều lấy từ Laravel. | `customer_session_pane.dart`, `order_boards.dart` |
-| Thanh toán | Bước xác nhận riêng cho thu tiền. Chữ cảnh báo tài khoản demo đặt cạnh mã QR. Báo cáo có nhãn số tiền cho từng ngày. | `service_desk.dart`, `admin_workspace.dart` |
+Giao diện chạy trong `frontend/src/App.css`, thành phần dùng chung trong `frontend/src/features/shared/ui.tsx`. Màn đăng nhập tiếp tục dùng thiết kế thương hiệu hiện có và stylesheet riêng.
 
-Khoảng cách trong nội dung thường 8, 12, 16 hoặc 24 dp. Các màn phục vụ, bếp và quản trị dùng bố cục thích ứng. Admin và Kitchen đổi bố cục ở 850 dp. Tên món và ghi chú phải xuống dòng khi chữ lớn. Giữ biểu tượng kèm nhãn cho trạng thái và hành động có hậu quả tài chính.
+| Thành phần | Quy tắc |
+| --- | --- |
+| Typography | Plus Jakarta Sans đóng gói tại public/fonts; giá VND định dạng vi-VN. Font/giấy phép được giữ từ tài nguyên dùng chung. |
+| Nền/chữ | Nền #F6F5F0, thẻ trắng, chữ #26342F, chữ phụ #63716B, viền #DBE1DC. |
+| Hành động chính | #9B4627 và chữ trắng; trạng thái có nhãn chữ, không chỉ dựa vào màu. |
+| Kitchen | Bề mặt tối riêng để đọc phiếu và trạng thái chế biến. |
+| Khoảng cách | Các khoảng nội dung chủ đạo 8–26px; thẻ/modal có bo góc nhất quán. |
+| Điều hướng | Điện thoại 5 tab cố định theo workspace, badge yêu cầu phục vụ. Desktop sidebar. Header có chi nhánh và workspace hợp lệ. |
+| Controls | Vùng nhấn tối thiểu 44px, label/aria-label, focus ring, nút disabled khi đang ghi server. Không thay icon bằng emoji. |
+| Modal | HTML dialog có focus và Escape; không đóng khi đang lưu. Native Back ưu tiên dialog trên cùng. |
+| Trạng thái | Skeleton khi tải, trạng thái rỗng, lỗi có thử lại, toast sau phản hồi thật và cảnh báo offline. |
+| Safe area | CSS env trên Web/iOS; Android SystemBars native insets. Bottom nav có chừa chỗ trong nội dung. |
+| Chuyển động | Chuyển màu nhẹ; tôn trọng prefers-reduced-motion, không hiệu ứng ăn mừng che nghiệp vụ. |
 
-Phạm vi kiểm chứng responsive có trong [nghiệm thu UI](../testing/UI_UX_ACCEPTANCE.md). Cần kiểm toán tương phản, trình đọc màn hình, bàn phím và hình ảnh thực tế của mọi workspace trước phát hành.
+Không dùng dữ liệu mẫu dự phòng khi API lỗi. Dashboard hiển thị lỗi/chưa có dữ liệu dựa trên phản hồi server. Thông báo về thanh toán chỉ thành công sau xác minh và ghi server.
+
+Nguồn kiểm chứng hiện tại: [nghiệm thu UI](../testing/UI_UX_ACCEPTANCE.md). Tương phản/trình đọc màn hình trên thiết bị thật vẫn cần nghiệm thu trước phát hành.

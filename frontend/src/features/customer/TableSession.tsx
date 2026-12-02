@@ -1,4 +1,12 @@
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useEffectEvent,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { parseTableLocator, type TableLocator } from '../../lib/tableLocator';
 import { apiError, type Row } from '../shared/apiHooks';
@@ -59,6 +67,10 @@ export function TableSessionProvider({ children }: { children: ReactNode }) {
       else sessionStorage.removeItem(attemptKey);
     }
   };
+  const locationChanged = useEffectEvent(() => {
+    const value = parseTableLocator(window.location.href);
+    if (value) select(value);
+  });
   useEffect(() => {
     generation.current++;
     setBusy(false);
@@ -66,10 +78,7 @@ export function TableSessionProvider({ children }: { children: ReactNode }) {
     setDraft([]);
     setAttemptState(null);
     setError('');
-    const update = () => {
-      const value = parseTableLocator(window.location.href);
-      if (value) select(value);
-    };
+    const update = () => locationChanged();
     window.addEventListener('dineflow:table-link', update);
     window.addEventListener('hashchange', update);
     return () => {
@@ -94,7 +103,7 @@ export function TableSessionProvider({ children }: { children: ReactNode }) {
     } catch {
       sessionStorage.removeItem(attemptKey);
     }
-  }, [attemptKey]);
+  }, [attemptKey, locator?.branch]);
   const join = async (value?: TableLocator) => {
     const target = value ?? locator;
     if (!api || !target || !uid || busy) return;
@@ -151,7 +160,7 @@ export function TableSessionProvider({ children }: { children: ReactNode }) {
       cancel.abort();
       clearTimeout(timer);
     };
-  }, [api, uid, locator?.branch, locator?.code, participant?.status]);
+  }, [api, uid, locator, participant?.status]);
   return (
     <Context.Provider
       value={{

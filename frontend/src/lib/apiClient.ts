@@ -109,7 +109,18 @@ export class ApiClient {
     if (!options.public && !session) throw new Error('Cần đăng nhập trước khi gọi API.');
     if (session?.workspace === 'customer' && !options.identityOnly)
       throw new Error('Khách hàng không có workspace nhân viên.');
+    // Android WebViews can support AbortController without AbortSignal.any/timeout.
+    const requestAbort = new AbortController();
+    const forwardAbort = () => requestAbort.abort(options.signal?.reason);
+    const timeout = setTimeout(
+      () => requestAbort.abort(new DOMException('Quá thời gian chờ Laravel.', 'TimeoutError')),
+      25000,
+    );
+    if (options.signal?.aborted) forwardAbort();
+    else options.signal?.addEventListener('abort', forwardAbort, { once: true });
+    const signal = requestAbort.signal;
     const ensureCurrent = () => {
+      if (signal.aborted) throw signal.reason ?? new DOMException('Yêu cầu đã hủy.', 'AbortError');
       const current = this.session();
       if (
         options.signal?.aborted ||
@@ -118,8 +129,6 @@ export class ApiClient {
         throw new DOMException('Phiên hoặc workspace đã thay đổi.', 'AbortError');
       }
     };
-    const timeout = AbortSignal.timeout(25000);
-    const signal = options.signal ? AbortSignal.any([options.signal, timeout]) : timeout;
     const send = async (refresh: boolean) => {
       ensureCurrent();
       const headers: Record<string, string> = { Accept: 'application/json' };
@@ -166,6 +175,9 @@ export class ApiClient {
         this.onSessionDenied();
       }
       throw error;
+    } finally {
+      clearTimeout(timeout);
+      options.signal?.removeEventListener('abort', forwardAbort);
     }
   }
 }

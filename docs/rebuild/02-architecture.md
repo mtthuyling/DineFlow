@@ -1,3 +1,5 @@
+> Hồ sơ lịch sử trước migration React + Capacitor (02/12/2026). Hướng dẫn chạy và trạng thái hiện tại ở [README](../../README.md); các đường dẫn Flutter bên dưới không còn dùng cho bản đang phát triển.
+
 # Kiến trúc DineFlow 2.0
 
 ## Kiến trúc hiện hành ngày 21/11/2026
@@ -32,7 +34,7 @@ Manager giữ quyền cấu hình/vận hành bàn theo chi nhánh. Cashier gi�
 
 Flutter dùng hồ sơ Laravel để chặn deep link. React hiện dùng hồ sơ Firestore cho giao diện cũ và localStorage cho nghiệp vụ demo. Quyền Laravel áp dụng cho mọi client gọi API. Chuyển React sang `/auth/me` và dữ liệu Laravel là bước tích hợp riêng, cần giữ bố cục React gốc.
 
-Milestone 2 có danh mục, phiên bàn, đặt đơn, tiếp nhận và phục vụ. Milestone 3 có REST KDS và tiến độ món, còn realtime/thông báo. Phần quản trị có REST cho danh mục, chi nhánh, nhân sự, đơn và doanh thu tiền mặt. Xem [hợp đồng API](../DINEFLOW_FLUTTER_API_CONTRACT.md).
+Milestone 2 có danh mục, phiên bàn, đặt đơn, tiếp nhận và phục vụ. Milestone 3 có REST KDS và tiến độ món, còn realtime/thông báo. Phần quản trị có REST cho danh mục, chi nhánh, nhân sự, đơn và doanh thu tiền mặt. Xem [hợp đồng API](../../backend/README.md).
 
 ## Nghiệp vụ
 
