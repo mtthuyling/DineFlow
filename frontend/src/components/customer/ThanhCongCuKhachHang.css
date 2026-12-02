@@ -1,0 +1,108 @@
+.df-customer-bottom-nav {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 95;
+  background: #ffffff;
+  border-top: 1px solid var(--border-light);
+  box-shadow: 0 -4px 16px rgba(61, 44, 30, 0.08);
+  padding: 6px 8px calc(8px + env(safe-area-inset-bottom, 0px));
+}
+
+.df-customer-bottom-nav-inner {
+  max-width: 680px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  align-items: center;
+  gap: 2px;
+}
+
+.df-bottom-nav-item {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 6px 4px;
+  border: none;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: color 0.16s ease, background 0.16s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.df-bottom-nav-item:hover {
+  color: var(--text-main);
+  background: rgba(252, 249, 234, 0.85);
+}
+
+.df-bottom-nav-item-active {
+  color: var(--primary-hover);
+  font-weight: 700;
+}
+
+.df-bottom-nav-item-active::before {
+  content: '';
+  position: absolute;
+  top: -6px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 28px;
+  height: 3px;
+  border-radius: 0 0 999px 999px;
+  background: var(--primary);
+}
+
+.df-bottom-nav-icon-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 24px;
+}
+
+.df-bottom-nav-badge {
+  position: absolute;
+  top: -4px;
+  right: -8px;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: var(--primary);
+  color: #ffffff;
+  font-size: 10px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 5px rgba(219, 149, 88, 0.45);
+}
+
+.df-bottom-nav-dot {
+  position: absolute;
+  top: -1px;
+  right: -3px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--primary);
+  border: 1.5px solid #ffffff;
+}
+
+.df-bottom-nav-label {
+  font-size: 11px;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+
+/* Nâng thanh tạm tính giỏ hàng lên trên Bottom Nav để không bị đè */
+.df-customer-has-bottom-nav .sticky-bottom-bar {
+  bottom: 66px;
+}

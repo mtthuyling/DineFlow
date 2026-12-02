@@ -1,8 +1,6 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useRef, useEffect } from 'react';
 import { useRestaurant } from '../../context/RestaurantContext';
 import { useAuth } from '../../context/AuthContext';
-import { ThanhDanhMucMon } from './ThanhDanhMucMon';
-import { TheMonAn } from './TheMonAn';
 import { TuyChonMonAnModal } from './TuyChonMonAnModal';
 import { GioHangModal } from './GioHangModal';
 import { TheoDoiDonHang } from './TheoDoiDonHang';
@@ -13,6 +11,9 @@ import { HoiVienModal } from './HoiVienModal';
 import { TroLyAmThucAI } from './TroLyAmThucAI';
 import { GoiYChiNhanhGanNhatModal } from './GoiYChiNhanhGanNhatModal';
 import { ChinhSuaAnhMonModal } from '../common/ChinhSuaAnhMonModal';
+import { QuetMaQrModal } from '../auth/QuetMaQrModal';
+import { TrangChuKhachHang } from './TrangChuKhachHang';
+import { TrangThucDon } from './TrangThucDon';
 import { MenuItem, OrderItem } from '../../types';
 import { formatVND, formatSTT } from '../../utils/dinhDang';
 import {
@@ -22,19 +23,27 @@ import {
   MapPin,
   Award,
   ChevronRight,
-  Search,
   Navigation,
   X,
+  Home,
+  UtensilsCrossed,
+  Package,
+  User,
+  QrCode,
 } from 'lucide-react';
+import './ThanhCongCuKhachHang.css';
+import './TrangChuHero.css';
 
 export const GiaoDienKhachHang: React.FC = () => {
   const {
     branches,
     categories,
     menuItems,
+    vouchers,
     tables,
     orders,
     activeTableId,
+    setActiveTableId,
     placeOrder,
     updateMenuItem,
   } = useRestaurant();
@@ -66,7 +75,75 @@ export const GiaoDienKhachHang: React.FC = () => {
       return true;
     }
   });
-  const [viewMode, setViewMode] = useState<'menu' | 'tracking'>('menu');
+  const [viewMode, setViewMode] = useState<'home' | 'menu' | 'tracking'>(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      return params.get('table') ? 'menu' : 'home';
+    } catch {
+      return 'home';
+    }
+  });
+  const [isQrScannerOpen, setIsQrScannerOpen] = useState(false);
+  const [hasBoundTable, setHasBoundTable] = useState(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      return Boolean(params.get('table')) || sessionStorage.getItem('df_qr_table_bound') === 'true';
+    } catch {
+      return false;
+    }
+  });
+  const [showQrNudge, setShowQrNudge] = useState(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('table') || sessionStorage.getItem('df_qr_table_bound') === 'true') return false;
+      return sessionStorage.getItem('df_show_qr_nudge') === 'true';
+    } catch {
+      return false;
+    }
+  });
+  const menuSectionRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const openScanner = () => setIsQrScannerOpen(true);
+    const onSwitchView = (ev: Event) => {
+      const target = (ev as CustomEvent<'home' | 'menu' | 'tracking'>).detail;
+      if (target === 'home' || target === 'menu' || target === 'tracking') {
+        setViewMode(target);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    };
+    const syncQrState = () => {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const bound = Boolean(params.get('table')) || sessionStorage.getItem('df_qr_table_bound') === 'true';
+        setHasBoundTable(bound);
+        if (bound) setShowQrNudge(false);
+      } catch {
+        // ignore storage errors
+      }
+    };
+    window.addEventListener('df:open-qr-scanner', openScanner);
+    window.addEventListener('df:qr-table-updated', syncQrState);
+    window.addEventListener('df:customer-view', onSwitchView);
+    return () => {
+      window.removeEventListener('df:open-qr-scanner', openScanner);
+      window.removeEventListener('df:qr-table-updated', syncQrState);
+      window.removeEventListener('df:customer-view', onSwitchView);
+    };
+  }, []);
+
+  useEffect(() => {
+    window.dispatchEvent(new CustomEvent('df:customer-view-changed', { detail: viewMode }));
+  }, [viewMode]);
+
+  const dismissQrNudge = () => {
+    setShowQrNudge(false);
+    try {
+      sessionStorage.removeItem('df_show_qr_nudge');
+    } catch {
+      // ignore
+    }
+  };
 
   const handleOpenNearestBranch = (autoRequest = true) => {
     setAutoRequestLocation(autoRequest);
@@ -165,53 +242,175 @@ export const GiaoDienKhachHang: React.FC = () => {
   const totalCartPrice = cartItems.reduce((acc, i) => acc + i.price * i.quantity, 0);
 
   return (
-    <div style={{ minHeight: 'calc(100vh - var(--header-height))', paddingBottom: totalCartCount > 0 ? '80px' : '40px' }}>
-      {/* Hero Header Thông tin Bàn & QR */}
-      <div
-        style={{
-          background: 'linear-gradient(135deg, #ffffff 0%, #FCF9EA 65%, rgba(151, 168, 122, 0.4) 100%)',
-          borderBottom: '1px solid var(--border-light)',
-          padding: '16px 0',
-        }}
-      >
+    <div
+      className="df-customer-has-bottom-nav"
+      style={{ minHeight: 'calc(100vh - var(--header-height))', paddingBottom: totalCartCount > 0 ? '156px' : '92px' }}
+    >
+      {/* Notification gợi ý khách quét mã QR ngay trên bàn khi vào từ "Khám phá thực đơn" */}
+      {showQrNudge && !hasBoundTable && (
+        <div
+          role="status"
+          style={{
+            position: 'fixed',
+            top: 'calc(var(--header-offset, 64px) + 14px)',
+            right: '16px',
+            left: 'auto',
+            maxWidth: 'min(420px, calc(100vw - 32px))',
+            zIndex: 110,
+            background: '#fffdf7',
+            border: '1.5px solid var(--primary)',
+            borderRadius: '16px',
+            padding: '14px 16px',
+            boxShadow: '0 14px 34px rgba(61, 44, 30, 0.16)',
+            display: 'flex',
+            alignItems: 'flex-start',
+            gap: '12px',
+          }}
+        >
+          <div
+            style={{
+              width: '38px',
+              height: '38px',
+              borderRadius: '11px',
+              background: 'rgba(219, 149, 88, 0.18)',
+              color: '#b46a2c',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              flexShrink: 0,
+            }}
+          >
+            <QrCode size={20} />
+          </div>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <div style={{ fontWeight: 800, fontSize: '0.9rem', color: '#3d2c1e', marginBottom: '3px' }}>
+              Quét mã QR ngay trên bàn để đặt món nhanh gọn!
+            </div>
+            <div style={{ fontSize: '0.79rem', color: 'var(--text-muted)', lineHeight: 1.45, marginBottom: '10px' }}>
+              Bạn đang ở chế độ xem thực đơn. Hãy bấm <strong>Quét mã QR</strong> để nhận diện đúng bàn và gọi món ngay tại chỗ.
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <button
+                type="button"
+                className="btn btn-primary btn-sm"
+                style={{ borderRadius: 'var(--radius-full)', padding: '6px 14px', fontSize: '0.78rem' }}
+                onClick={() => {
+                  dismissQrNudge();
+                  setIsQrScannerOpen(true);
+                }}
+              >
+                <QrCode size={14} />
+                <span>Quét mã QR ngay</span>
+              </button>
+              <button
+                type="button"
+                onClick={dismissQrNudge}
+                style={{
+                  border: 'none',
+                  background: 'transparent',
+                  color: 'var(--text-subtle)',
+                  fontSize: '0.78rem',
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                  padding: '6px 8px',
+                }}
+              >
+                Để sau
+              </button>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={dismissQrNudge}
+            aria-label="Đóng gợi ý quét mã QR"
+            style={{
+              border: 'none',
+              background: 'transparent',
+              color: 'var(--text-subtle)',
+              cursor: 'pointer',
+              padding: '2px',
+              flexShrink: 0,
+            }}
+          >
+            <X size={16} />
+          </button>
+        </div>
+      )}
+
+      {/* Trang Chủ Văn Hóa & Ẩm Thực Việt (mẫu OTTO) */}
+      {viewMode === 'home' && (
+        <TrangChuKhachHang
+          branches={branches}
+          currentBranch={currentBranch}
+          currentTable={currentTable}
+          hasBoundTable={hasBoundTable}
+          menuItems={menuItems}
+          vouchers={vouchers}
+          onExploreMenu={() => {
+            setViewMode('menu');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }}
+          onOpenQr={() => setIsQrScannerOpen(true)}
+          onOpenNearestBranch={() => handleOpenNearestBranch(true)}
+          onOpenMember={() => setIsMemberAuthOpen(true)}
+          onSelectItem={setSelectedItemForDetail}
+        />
+      )}
+
+      {/* Dải thông tin chi nhánh & tiện ích nhanh (hiển thị ở chế độ Thực đơn & Theo dõi) */}
+      {viewMode !== 'home' && (
+      <div className="df-home-quick-strip">
         <div className="container">
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
-            <div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+          <div className="df-home-quick-strip-inner">
+            <div className="df-home-branch-meta">
+              {hasBoundTable ? (
                 <span
                   style={{
                     background: 'var(--primary)',
                     color: '#ffffff',
                     padding: '4px 12px',
                     borderRadius: 'var(--radius-full)',
-                    fontSize: '0.85rem',
+                    fontSize: '0.8rem',
                     fontWeight: 800,
-                    letterSpacing: '0.02em',
                     boxShadow: '0 2px 6px var(--primary-glow)',
                   }}
                 >
-                  {currentTable.name}
+                  {currentTable.name} • {currentTable.zone}
                 </span>
-                <span style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>
-                  {currentTable.zone}
-                </span>
-              </div>
-              <h2 style={{ fontSize: '1.4rem', fontWeight: 800, marginTop: '6px', color: '#533416' }}>
-                DineFlow hân hạnh phục vụ quý thực khách !
-              </h2>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '12px', fontSize: '0.78rem', color: 'var(--text-muted)', marginTop: '2px' }}>
-                <span style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-                  <MapPin size={13} color="var(--primary)" /> {currentBranch.name}
-                </span>
-                <span>•</span>
-                <span style={{ display: 'center', alignItems: 'center', gap: '4px' }}>
-                  <Clock size={13} /> {currentBranch.openHours}
-                </span>
-              </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setIsQrScannerOpen(true)}
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '5px',
+                    background: 'var(--primary)',
+                    color: '#ffffff',
+                    border: 'none',
+                    padding: '5px 12px',
+                    borderRadius: 'var(--radius-full)',
+                    fontSize: '0.8rem',
+                    fontWeight: 800,
+                    cursor: 'pointer',
+                    boxShadow: '0 2px 8px var(--primary-glow)',
+                  }}
+                >
+                  <QrCode size={14} />
+                  <span>Quét mã QR</span>
+                </button>
+              )}
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontWeight: 600, color: 'var(--text-main)' }}>
+                <MapPin size={13} color="var(--primary)" /> {currentBranch.name}
+              </span>
+              <span>•</span>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                <Clock size={13} /> {currentBranch.openHours}
+              </span>
             </div>
 
             {/* Quick Actions Header */}
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+            <div className="df-home-quick-buttons">
               <button
                 onClick={() => handleOpenNearestBranch(true)}
                 className="btn btn-secondary btn-sm"
@@ -319,6 +518,30 @@ export const GiaoDienKhachHang: React.FC = () => {
           )}
         </div>
       </div>
+      )}
+
+      {/* Trợ lý Ẩm thực AI (Nút tròn logo luôn xuất hiện trên Trang chủ & Thực đơn) */}
+      <TroLyAmThucAI
+        menuItems={menuItems}
+        cartItems={cartItems}
+        tableName={currentTable.name}
+        customerName={currentMember?.name}
+        onSelectItem={setSelectedItemForDetail}
+        onQuickAddToCart={(item, quantity, note) =>
+          handleAddToCart({
+            menuItemId: item.id,
+            name: item.name,
+            price: item.price,
+            quantity,
+            selectedSize: item.sizes[0],
+            selectedToppings: [],
+            removedIngredients: [],
+            note: note || '',
+          })
+        }
+        onOpenCart={() => setIsCartOpen(true)}
+        onCallStaff={() => setIsCallStaffOpen(true)}
+      />
 
       {/* Hiển thị chế độ Xem tiến độ Order hoặc Thực đơn */}
       {viewMode === 'tracking' && activeOrder ? (
@@ -329,46 +552,11 @@ export const GiaoDienKhachHang: React.FC = () => {
           onOpenReview={() => setIsReviewOpen(true)}
           onBackToMenu={() => setViewMode('menu')}
         />
-      ) : (
-        <>
-          {/* Thanh danh mục & Tìm kiếm */}
-          <ThanhDanhMucMon
-            categories={categories}
-            selectedCategoryId={selectedCategoryId}
-            onSelectCategory={setSelectedCategoryId}
-            searchQuery={searchQuery}
-            onSearchChange={setSearchQuery}
-            priceFilter={priceFilter}
-            onPriceFilterChange={setPriceFilter}
-          />
-
-          {/* Trợ lý Ẩm thực AI gợi ý món ăn (Chỉ xuất hiện ở giao diện Khách hàng) */}
-          <TroLyAmThucAI
-            menuItems={menuItems}
-            cartItems={cartItems}
-            tableName={currentTable.name}
-            customerName={currentMember?.name}
-            onSelectItem={setSelectedItemForDetail}
-            onQuickAddToCart={(item, quantity, note) =>
-              handleAddToCart({
-                menuItemId: item.id,
-                name: item.name,
-                price: item.price,
-                quantity,
-                selectedSize: item.sizes[0],
-                selectedToppings: [],
-                removedIngredients: [],
-                note: note || '',
-              })
-            }
-            onOpenCart={() => setIsCartOpen(true)}
-            onCallStaff={() => setIsCallStaffOpen(true)}
-          />
-
-          {/* Lưới món ăn */}
-          <div className="container" style={{ marginTop: '20px' }}>
-            {/* Banner nếu bàn đã có order đang chuẩn bị (Chỉ hiển thị khi khách đã đăng nhập thành viên) */}
-            {currentMember && activeOrder && (
+      ) : viewMode === 'menu' ? (
+        <div ref={menuSectionRef}>
+          {/* Banner nếu bàn đã có order đang chuẩn bị */}
+          {currentMember && activeOrder && (
+            <div className="container" style={{ marginTop: '16px' }}>
               <div
                 onClick={() => setViewMode('tracking')}
                 style={{
@@ -376,7 +564,6 @@ export const GiaoDienKhachHang: React.FC = () => {
                   border: '1.5px solid #A8BBA3',
                   borderRadius: 'var(--radius-md)',
                   padding: '12px 18px',
-                  marginBottom: '20px',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'space-between',
@@ -414,42 +601,27 @@ export const GiaoDienKhachHang: React.FC = () => {
                   <ChevronRight size={16} />
                 </div>
               </div>
-            )}
+            </div>
+          )}
 
-            {filteredMenuItems.length === 0 ? (
-              <div style={{ textAlign: 'center', padding: '60px 20px', color: 'var(--text-muted)' }}>
-                <Search size={40} style={{ margin: '0 auto 12px auto', opacity: 0.4 }} />
-                <h3 style={{ fontSize: '1.1rem', fontWeight: 700, marginBottom: '6px' }}>
-                  Không tìm thấy món ăn phù hợp
-                </h3>
-                <p style={{ fontSize: '0.85rem' }}>
-                  Hãy thử tìm kiếm với từ khóa khác hoặc bỏ các bộ lọc danh mục/mức giá.
-                </p>
-              </div>
-            ) : (
-              <div
-                style={{
-                  display: 'grid',
-                  gridTemplateColumns: 'repeat(auto-fill, minmax(242px, 1fr))',
-                  gap: '18px',
-                }}
-              >
-                {filteredMenuItems.map(item => (
-                  <TheMonAn
-                    key={item.id}
-                    item={item}
-                    onSelectItem={setSelectedItemForDetail}
-                    onEditImage={canEditDishImage ? setEditingImageItem : undefined}
-                  />
-                ))}
-              </div>
-            )}
-          </div>
-        </>
-      )}
+          {/* Trang Thực Đơn chuẩn mẫu OTTO tách biệt hoàn toàn với Trang Chủ */}
+          <TrangThucDon
+            categories={categories}
+            menuItems={menuItems}
+            selectedCategoryId={selectedCategoryId}
+            onSelectCategory={setSelectedCategoryId}
+            searchQuery={searchQuery}
+            onSearchChange={setSearchQuery}
+            priceFilter={priceFilter}
+            onPriceFilterChange={setPriceFilter}
+            onSelectItem={setSelectedItemForDetail}
+            onEditImage={canEditDishImage ? setEditingImageItem : undefined}
+          />
+        </div>
+      ) : null}
 
       {/* Floating Giỏ hàng dưới đáy (Mobile/Desktop friendly) */}
-      {totalCartCount > 0 && viewMode === 'menu' && (
+      {totalCartCount > 0 && viewMode !== 'tracking' && (
         <div className="sticky-bottom-bar">
           <div className="container" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
@@ -570,6 +742,107 @@ export const GiaoDienKhachHang: React.FC = () => {
           onSaveImage={(itemId, newImageUrl) => updateMenuItem(itemId, { image: newImageUrl })}
         />
       )}
+      <QuetMaQrModal
+        isOpen={isQrScannerOpen}
+        onClose={() => setIsQrScannerOpen(false)}
+        branches={branches}
+        tables={tables}
+        onSelectTable={setActiveTableId}
+        onSuccess={() => {
+          setIsQrScannerOpen(false);
+          setHasBoundTable(true);
+          setShowQrNudge(false);
+        }}
+      />
+
+      {/* Thanh công cụ menu dưới đáy (giống bố cục OTTO, giữ màu sắc DineFlow) */}
+      <nav className="df-customer-bottom-nav" aria-label="Thanh điều hướng nhanh khách hàng">
+        <div className="df-customer-bottom-nav-inner">
+          <button
+            type="button"
+            className={`df-bottom-nav-item ${viewMode === 'home' && !isCartOpen && !isMemberAuthOpen ? 'df-bottom-nav-item-active' : ''}`}
+            onClick={() => {
+              setViewMode('home');
+              setIsCartOpen(false);
+              setIsMemberAuthOpen(false);
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+          >
+            <span className="df-bottom-nav-icon-wrap">
+              <Home size={20} strokeWidth={1.9} />
+            </span>
+            <span className="df-bottom-nav-label">Trang chủ</span>
+          </button>
+
+          <button
+            type="button"
+            className={`df-bottom-nav-item ${viewMode === 'menu' && !isCartOpen && !isMemberAuthOpen ? 'df-bottom-nav-item-active' : ''}`}
+            onClick={() => {
+              setViewMode('menu');
+              setIsCartOpen(false);
+              setIsMemberAuthOpen(false);
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+          >
+            <span className="df-bottom-nav-icon-wrap">
+              <UtensilsCrossed size={20} strokeWidth={1.9} />
+            </span>
+            <span className="df-bottom-nav-label">Thực đơn</span>
+          </button>
+
+          <button
+            type="button"
+            className={`df-bottom-nav-item ${isCartOpen ? 'df-bottom-nav-item-active' : ''}`}
+            onClick={() => {
+              setIsMemberAuthOpen(false);
+              setIsCartOpen(true);
+            }}
+          >
+            <span className="df-bottom-nav-icon-wrap">
+              <ShoppingBag size={20} strokeWidth={1.9} />
+              {totalCartCount > 0 && (
+                <span className="df-bottom-nav-badge">{totalCartCount}</span>
+              )}
+            </span>
+            <span className="df-bottom-nav-label">Giỏ hàng</span>
+          </button>
+
+          <button
+            type="button"
+            className={`df-bottom-nav-item ${viewMode === 'tracking' && !isCartOpen && !isMemberAuthOpen ? 'df-bottom-nav-item-active' : ''}`}
+            onClick={() => {
+              setIsCartOpen(false);
+              setIsMemberAuthOpen(false);
+              if (activeOrder) {
+                setViewMode('tracking');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              } else {
+                setIsCartOpen(true);
+              }
+            }}
+          >
+            <span className="df-bottom-nav-icon-wrap">
+              <Package size={20} strokeWidth={1.9} />
+              {activeOrder && <span className="df-bottom-nav-dot" />}
+            </span>
+            <span className="df-bottom-nav-label">Đơn hàng</span>
+          </button>
+
+          <button
+            type="button"
+            className={`df-bottom-nav-item ${isMemberAuthOpen ? 'df-bottom-nav-item-active' : ''}`}
+            onClick={() => {
+              setIsCartOpen(false);
+              setIsMemberAuthOpen(true);
+            }}
+          >
+            <span className="df-bottom-nav-icon-wrap">
+              <User size={20} strokeWidth={1.9} />
+            </span>
+            <span className="df-bottom-nav-label">Tài khoản</span>
+          </button>
+        </div>
+      </nav>
     </div>
   );
 };

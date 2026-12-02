@@ -34,7 +34,46 @@ export const ThanhDieuHuong: React.FC<ThanhDieuHuongProps> = ({ onOpenCallInbox 
   const [showBranchMenu, setShowBranchMenu] = useState(false);
   const [showTableMenu, setShowTableMenu] = useState(false);
   const [isHeaderHidden, setIsHeaderHidden] = useState(false);
+  const [hasBoundTable, setHasBoundTable] = useState(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      return Boolean(params.get('table')) || sessionStorage.getItem('df_qr_table_bound') === 'true';
+    } catch {
+      return false;
+    }
+  });
+  const [customerView, setCustomerView] = useState<'home' | 'menu' | 'tracking'>(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      return params.get('table') ? 'menu' : 'home';
+    } catch {
+      return 'home';
+    }
+  });
   const lastScrollYRef = useRef(0);
+
+  useEffect(() => {
+    const syncBound = () => {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        setHasBoundTable(Boolean(params.get('table')) || sessionStorage.getItem('df_qr_table_bound') === 'true');
+      } catch {
+        setHasBoundTable(false);
+      }
+    };
+    const syncView = (ev: Event) => {
+      const next = (ev as CustomEvent<'home' | 'menu' | 'tracking'>).detail;
+      if (next === 'home' || next === 'menu' || next === 'tracking') {
+        setCustomerView(next);
+      }
+    };
+    window.addEventListener('df:qr-table-updated', syncBound);
+    window.addEventListener('df:customer-view-changed', syncView);
+    return () => {
+      window.removeEventListener('df:qr-table-updated', syncBound);
+      window.removeEventListener('df:customer-view-changed', syncView);
+    };
+  }, []);
 
   useEffect(() => {
     const handleScroll = () => {
@@ -182,6 +221,41 @@ export const ThanhDieuHuong: React.FC<ThanhDieuHuongProps> = ({ onOpenCallInbox 
           </div>
         </div>
 
+        {/* Thanh chuyển trang tách biệt (Trang chủ | Thực đơn) cho khách hàng giống mẫu OTTO */}
+        {currentRole === 'customer' && visibleRoles.length === 0 && (
+          <nav className="df-hide-sm" aria-label="Điều hướng trang khách hàng" style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+            {(
+              [
+                { id: 'home', label: 'Trang chủ' },
+                { id: 'menu', label: 'Thực đơn' },
+              ] as const
+            ).map(item => {
+              const active = customerView === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => window.dispatchEvent(new CustomEvent('df:customer-view', { detail: item.id }))}
+                  style={{
+                    padding: '7px 16px',
+                    borderRadius: 'var(--radius-full)',
+                    border: 'none',
+                    fontSize: '0.84rem',
+                    fontWeight: active ? 700 : 600,
+                    background: active ? 'var(--primary)' : 'transparent',
+                    color: active ? '#ffffff' : 'var(--text-muted)',
+                    boxShadow: active ? '0 3px 10px var(--primary-glow)' : 'none',
+                    cursor: 'pointer',
+                    transition: 'all 0.16s ease',
+                  }}
+                >
+                  {item.label}
+                </button>
+              );
+            })}
+          </nav>
+        )}
+
         {/* Nút chuyển đổi vai trò (chỉ hiển thị cho nhân sự có quyền mở nhiều không gian làm việc) */}
         {visibleRoles.length > 0 && (
           <div className="df-role-switcher">
@@ -218,8 +292,8 @@ export const ThanhDieuHuong: React.FC<ThanhDieuHuongProps> = ({ onOpenCallInbox 
 
         {/* Hành động bên phải: Số bàn QR + Trạng thái Realtime 8s + Chuông + Đăng nhập / Hồ sơ */}
         <div className="df-header-right">
-          {/* Chọn bàn giả lập (khi ở chế độ khách) - đặt bên phải cạnh nút Đăng nhập */}
-          {currentRole === 'customer' && (
+          {/* Chỉ hiển thị nút đổi bàn QR sau khi khách đã quét mã QR gắn bàn */}
+          {currentRole === 'customer' && hasBoundTable && (
             <div style={{ position: 'relative' }}>
               <button
                 onClick={() => {
@@ -230,7 +304,7 @@ export const ThanhDieuHuong: React.FC<ThanhDieuHuongProps> = ({ onOpenCallInbox 
                 style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: '0.76rem', padding: '5px 9px' }}
                 title="Đổi mã QR / bàn khách đang ngồi"
               >
-                <span>QR: <strong>{activeTable ? activeTable.name : 'Bàn 08'}</strong></span>
+                <span>QR: <strong>{activeTable ? activeTable.name : 'Bàn 01'}</strong></span>
                 <ChevronDown size={13} />
               </button>
 
@@ -331,12 +405,12 @@ export const ThanhDieuHuong: React.FC<ThanhDieuHuongProps> = ({ onOpenCallInbox 
                   {currentRole === 'customer'
                     ? 'Thành viên'
                     : currentRole === 'admin'
-                    ? 'Admin'
-                    : currentRole === 'manager'
-                    ? 'Quản lý'
-                    : currentRole === 'kitchen'
-                    ? 'Bếp KDS'
-                    : 'Phục vụ'}
+                      ? 'Admin'
+                      : currentRole === 'manager'
+                        ? 'Quản lý'
+                        : currentRole === 'kitchen'
+                          ? 'Bếp KDS'
+                          : 'Phục vụ'}
                 </span>
               </div>
               <button
