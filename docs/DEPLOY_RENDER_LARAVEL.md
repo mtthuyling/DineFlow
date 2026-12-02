@@ -56,6 +56,8 @@ Dùng [mẫu biến](../backend/deploy/render.env.example). Mẫu không chứa 
 
 Ví dụ DINEFLOW_WEB_ORIGINS: https://dine-flow-git-hoang-lam-mlinh.vercel.app,https://localhost,capacitor://localhost . Thêm domain Web production thực tế của nhóm; không dùng wildcard toàn bộ Vercel.
 
+APP_URL phải là URL backend mới, không phải URL Vercel hay localhost. Production kiểm tra hostname API theo APP_URL (hoặc DINEFLOW_RESTAURANT_HOST nếu đã đặt); dùng sai host sẽ trả 404 dù /up vẫn hoạt động. Nếu có DINEFLOW_RESTAURANT_HOST cũ, cập nhật thành hostname backend mới, không kèm https:// hay đường dẫn.
+
 Nếu hệ thống hoàn toàn mới, tạo APP_KEY trên máy trong thư mục backend: `php artisan key:generate --show`. Chép kết quả vào Render; không đổi mỗi lần deploy. Lệnh --show không sửa khóa local.
 
 Trong Render Environment → Secret Files, thêm:
