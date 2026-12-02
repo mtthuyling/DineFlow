@@ -41,7 +41,6 @@ export const ManHinhBepKDS: React.FC = () => {
   const [filterTab, setFilterTab] = useState<'all' | 'pending' | 'cooking' | 'history'>('all');
   const [soundEnabled, setSoundEnabled] = useState(true);
   const [nowClock, setNowClock] = useState(() => new Date());
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   // Modal Báo Hết món (86'd) & Modal Xuất kho / Hao hụt
   const [isOutOfStockOpen, setIsOutOfStockOpen] = useState(false);
@@ -399,34 +398,6 @@ export const ManHinhBepKDS: React.FC = () => {
 
   return (
     <div style={{ minHeight: 'calc(100vh - var(--header-height))', background: '#FCF9EA', display: 'flex', flexDirection: 'column' }}>
-      {/* Toast thông báo ngắn */}
-      {toastMessage && (
-        <div
-          style={{
-            position: 'fixed',
-            bottom: '16px',
-            right: '14px',
-            maxWidth: 'calc(100vw - 28px)',
-            zIndex: 9999,
-            background: '#DB9558',
-            color: '#ffffff',
-            padding: '11px 16px',
-            borderRadius: '12px',
-            boxShadow: '0 8px 24px rgba(83, 52, 22, 0.25)',
-            fontSize: '0.84rem',
-            fontWeight: 700,
-            display: 'flex',
-            alignItems: 'center',
-            gap: '10px',
-          }}
-        >
-          <span>{toastMessage}</span>
-          <button type="button" onClick={() => setToastMessage(null)} style={{ color: '#ffffff' }}>
-            <X size={15} />
-          </button>
-        </div>
-      )}
-
       {/* Thanh công cụ KDS trên cùng (1 hàng gọn gàng giống hình mẫu) */}
       <div
         style={{
