@@ -24,6 +24,7 @@ import { apiProfile, availableWorkspace, resolveWorkspace } from '../lib/apiProf
 import type { LoginRole } from '../lib/authProfile';
 import { authErrorMessage } from '../lib/authProfile';
 import { googleSignIn, googleLink } from '../lib/nativeAuth';
+import { syncEmailVerification } from '../lib/emailVerification';
 
 interface AuthContextType {
   currentUser: User | null;
@@ -92,6 +93,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const version = useRef(0);
   const signingIn = useRef(false);
   const mounted = useRef(true);
+  const pendingRole = useRef<UserRole | undefined>(undefined);
   const config = useMemo(() => {
     try {
       return {
@@ -156,7 +158,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
   const finish = async (identity: FirebaseUser, preference?: UserRole) => {
     const stamp = ++version.current;
-    if (!identity.emailVerified) {
+    const verified = await syncEmailVerification(identity);
+    if (!mounted.current || version.current !== stamp || firebaseAuth?.currentUser?.uid !== identity.uid) return;
+    if (!verified) {
       authority.set(null);
       setUser(null);
       setVerification(true);
@@ -177,11 +181,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       else throw new Error('Tài khoản chưa được cấp vai trò đã chọn trong Laravel.');
     }
     apply(user, desired);
+    pendingRole.current = undefined;
     if (preference !== undefined || window.location.pathname !== '/login') setLoginPage(false);
   };
   const refreshProfile = async () => {
     const identity = firebaseAuth?.currentUser;
-    if (!identity?.emailVerified || signingIn.current) return;
+    if (!identity || signingIn.current) return;
+    if (verificationRequired) {
+      try { await checkVerification(); } catch { /* Keep verification screen until Firebase confirms. */ }
+      return;
+    }
+    if (!identity.emailVerified) return;
     const stamp = ++version.current;
     try {
       const user = await read(identity);
@@ -263,6 +273,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     };
   }, [config.api, authority]);
   const authenticate = async (role: UserRole, action: () => Promise<FirebaseUser>) => {
+    pendingRole.current = role;
     signingIn.current = true;
     version.current++;
     authority.set(null);
@@ -321,6 +332,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setUser(null);
     setRole('customer');
     setVerification(false);
+    pendingRole.current = undefined;
     setError('');
     sessionStorage.removeItem('dineflow_guest');
     navigate(true);
@@ -360,11 +372,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
   const checkVerification = async () => {
     const identity = requireAuth().currentUser;
-    if (!identity) return;
-    await identity.reload();
-    if (!identity.emailVerified) throw new Error('Email chưa được xác minh.');
-    await identity.getIdToken(true);
-    await finish(identity);
+    if (!identity || signingIn.current) return;
+    const preference = pendingRole.current;
+    signingIn.current = true;
+    try {
+      await identity.reload();
+      if (!identity.emailVerified) throw new Error('Email chưa được xác minh.');
+      await identity.getIdToken(true);
+      await finish(identity, preference);
+    } finally {
+      signingIn.current = false;
+    }
   };
   return (
     <AuthContext.Provider
