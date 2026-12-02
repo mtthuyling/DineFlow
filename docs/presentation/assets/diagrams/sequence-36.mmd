@@ -1,0 +1,10 @@
+sequenceDiagram
+ participant A0 as Web
+ participant A1 as Firebase Auth
+ participant A2 as Firestore
+ participant A3 as Workspace
+ A0->>A1: Email/password hoặc Google
+ A1->>A0: Firebase identity và phiên
+ A0->>A2: Đọc users theo UID
+ A2->>A0: Vai trò, trạng thái, chi nhánh
+ A0->>A3: Mở workspace được cấp

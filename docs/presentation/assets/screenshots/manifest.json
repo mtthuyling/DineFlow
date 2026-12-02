@@ -1,0 +1,194 @@
+{
+  "capturedAt": "2026-12-02T10:45:28.702Z",
+  "productionWrites": 0,
+  "blockedRequests": 0,
+  "fixtureDisclosure": "Actual React components from main 3fa863f; isolated demo data and local identity/API fixtures. Not production screenshots or proof of end-to-end deployment.",
+  "screenshots": [
+    {
+      "file": "login.png",
+      "sourceCommit": "3fa863f",
+      "mode": "local demo fixture",
+      "url": "?login=1"
+    },
+    {
+      "file": "customer-home-desktop.png",
+      "sourceCommit": "3fa863f",
+      "mode": "local demo fixture",
+      "url": "?workspace=customer"
+    },
+    {
+      "file": "customer-home-mobile.png",
+      "sourceCommit": "3fa863f",
+      "mode": "local demo fixture",
+      "url": "?workspace=customer"
+    },
+    {
+      "file": "customer-menu-desktop.png",
+      "sourceCommit": "3fa863f",
+      "mode": "local demo fixture",
+      "url": "?workspace=customer"
+    },
+    {
+      "file": "customer-menu-mobile.png",
+      "sourceCommit": "3fa863f",
+      "mode": "local demo fixture",
+      "url": "?workspace=customer"
+    },
+    {
+      "file": "customer-promotions.png",
+      "sourceCommit": "3fa863f",
+      "mode": "local demo fixture",
+      "url": "?workspace=customer"
+    },
+    {
+      "file": "customer-stores.png",
+      "sourceCommit": "3fa863f",
+      "mode": "local demo fixture",
+      "url": "?workspace=customer"
+    },
+    {
+      "file": "customer-tracking.png",
+      "sourceCommit": "3fa863f",
+      "mode": "local demo fixture",
+      "url": "?workspace=customer&table=t-05&branch=b-q1"
+    },
+    {
+      "file": "customer-tracking-mobile.png",
+      "sourceCommit": "3fa863f",
+      "mode": "local demo fixture",
+      "url": "?workspace=customer&table=t-05&branch=b-q1"
+    },
+    {
+      "file": "customer-payment.png",
+      "sourceCommit": "3fa863f",
+      "mode": "local demo fixture",
+      "url": "?workspace=customer&table=t-05&branch=b-q1"
+    },
+    {
+      "file": "customer-payment-focus.png",
+      "sourceCommit": "3fa863f",
+      "mode": "local demo fixture",
+      "scope": "Actual modal crop"
+    },
+    {
+      "file": "customer-dish-options.png",
+      "sourceCommit": "3fa863f",
+      "mode": "local demo fixture",
+      "url": "?workspace=customer&table=t-01&branch=b-q1"
+    },
+    {
+      "file": "customer-dish-options-focus.png",
+      "sourceCommit": "3fa863f",
+      "mode": "local demo fixture",
+      "scope": "Actual modal crop"
+    },
+    {
+      "file": "customer-cart.png",
+      "sourceCommit": "3fa863f",
+      "mode": "local demo fixture",
+      "url": "?workspace=customer&table=t-01&branch=b-q1"
+    },
+    {
+      "file": "customer-cart-focus.png",
+      "sourceCommit": "3fa863f",
+      "mode": "local demo fixture",
+      "scope": "Actual modal crop"
+    },
+    {
+      "file": "customer-assistant.png",
+      "sourceCommit": "3fa863f",
+      "mode": "local demo fixture",
+      "url": "?workspace=customer"
+    },
+    {
+      "file": "staff-tables.png",
+      "sourceCommit": "3fa863f",
+      "mode": "local demo fixture",
+      "url": "?workspace=staff"
+    },
+    {
+      "file": "staff-table-qr.png",
+      "sourceCommit": "3fa863f",
+      "mode": "local demo fixture",
+      "url": "?workspace=staff"
+    },
+    {
+      "file": "staff-table-qr-focus.png",
+      "sourceCommit": "3fa863f",
+      "mode": "local demo fixture",
+      "scope": "Actual modal crop"
+    },
+    {
+      "file": "staff-orders.png",
+      "sourceCommit": "3fa863f",
+      "mode": "local demo fixture",
+      "url": "?workspace=staff"
+    },
+    {
+      "file": "kitchen-kds.png",
+      "sourceCommit": "3fa863f",
+      "mode": "local demo fixture",
+      "url": "?workspace=kitchen"
+    },
+    {
+      "file": "kitchen-kds-focus.png",
+      "sourceCommit": "3fa863f",
+      "mode": "local demo fixture",
+      "scope": "Actual preparation ticket crop"
+    },
+    {
+      "file": "admin-dashboard.png",
+      "sourceCommit": "3fa863f",
+      "mode": "local demo fixture",
+      "url": "?workspace=admin"
+    },
+    {
+      "file": "admin-orders.png",
+      "sourceCommit": "3fa863f",
+      "mode": "local demo fixture",
+      "url": "?workspace=admin"
+    },
+    {
+      "file": "admin-crm.png",
+      "sourceCommit": "3fa863f",
+      "mode": "local demo fixture",
+      "url": "?workspace=admin"
+    },
+    {
+      "file": "admin-personnel.png",
+      "sourceCommit": "3fa863f",
+      "mode": "local demo fixture",
+      "url": "?workspace=admin"
+    },
+    {
+      "file": "admin-permissions.png",
+      "sourceCommit": "3fa863f",
+      "mode": "local demo fixture",
+      "url": "?workspace=admin"
+    },
+    {
+      "file": "admin-permissions-focus.png",
+      "sourceCommit": "3fa863f",
+      "mode": "local demo fixture",
+      "scope": "Actual modal crop"
+    },
+    {
+      "file": "admin-settings.png",
+      "sourceCommit": "3fa863f",
+      "mode": "local demo fixture",
+      "url": "?workspace=admin"
+    },
+    {
+      "file": "admin-menu.png",
+      "sourceCommit": "3fa863f",
+      "mode": "local demo fixture",
+      "url": "?workspace=admin"
+    },
+    {
+      "file": "admin-tables.png",
+      "sourceCommit": "3fa863f",
+      "mode": "local demo fixture",
+      "url": "?workspace=admin"
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+sequenceDiagram
+ participant A0 as Khách
+ participant A1 as Báo giá API
+ participant A2 as Đặt đơn API
+ participant A3 as Database
+ A0->>A1: Gửi lựa chọn món
+ A1->>A0: Giá và phiên báo giá
+ A0->>A2: Đặt đơn cùng idempotency key
+ A2->>A3: Transaction và khóa duy nhất
+ A2->>A0: Trả cùng đơn nếu gửi lại

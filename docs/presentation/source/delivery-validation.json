@@ -1,0 +1,37 @@
+{
+  "sourceCommit": "3fa863f41c6dbe912b691b52bfb531b2a74c81e5",
+  "decks": [
+    {
+      "file": "DineFlow_Product_Showcase.pptx",
+      "slides": 43,
+      "pdfPages": 43,
+      "notes": 43,
+      "nativeCharts": 1,
+      "sha256": "2208f1e79ef3e4e0d5eb3e6d555ece797627568052f06152f0d7f8021ebb1263",
+      "structuralValidation": "pass",
+      "layoutValidation": "pass"
+    },
+    {
+      "file": "DineFlow_Technical_Portfolio_EN.pptx",
+      "slides": 10,
+      "pdfPages": 10,
+      "notes": 10,
+      "nativeCharts": 0,
+      "sha256": "f08bacca826205574c2cb9a4660d41a408f4998118beebec7595b361e9186e23",
+      "structuralValidation": "pass",
+      "layoutValidation": "pass"
+    }
+  ],
+  "qr": {
+    "decoder": "jsQR 1.4.0",
+    "decoded": "https://dine-flow-kappa-sepia.vercel.app/",
+    "imageSize": [
+      720,
+      720
+    ],
+    "imageSha256": "8e51a95629bff60ab0eb47e730dc42c908120fcb658a06e69f86a4de2e5919af",
+    "passed": true
+  },
+  "wordPdfPages": 15,
+  "requiredFilesPresent": true
+}

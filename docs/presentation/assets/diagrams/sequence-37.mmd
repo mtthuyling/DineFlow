@@ -1,0 +1,10 @@
+sequenceDiagram
+ participant A0 as Khách
+ participant A1 as Laravel API
+ participant A2 as Phục vụ
+ participant A3 as Database
+ A0->>A1: POST customer/join
+ A1->>A3: Ghi yêu cầu tham gia
+ A2->>A1: Duyệt participant
+ A1->>A3: Cập nhật quyền phiên bàn
+ A0->>A1: Đọc customer/session

@@ -1,0 +1,2873 @@
+{
+  "commit": "3fa863f41c6dbe912b691b52bfb531b2a74c81e5",
+  "generatedAt": "2026-12-02T10:31:04.594Z",
+  "files": [
+    {
+      "path": ".github/workflows/rebuild-ci.yml",
+      "lines": 87,
+      "sha256": "bd3de5fd09de5cf2211b132a928f34b51d320425c03f7c111759cb5e6f9500e9",
+      "exports": [],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "README.md",
+      "lines": 209,
+      "sha256": "267f953ad9871ba30f03236880ef4b62d9855626fbc6bf40a7aa8ce63bd9dd3f",
+      "exports": [],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "TAI_KHOAN_PHAN_QUYEN.md",
+      "lines": 14,
+      "sha256": "7bc03cde578fbb01e6b9aa423f4e5ae3052d4f2d5cad5bad8340f0be6f6388d7",
+      "exports": [],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "backend/README.md",
+      "lines": 42,
+      "sha256": "6acf265cb6b8050076099bc2064e56ebd1c95b3a100c02b1f85e05ba4b1d8f54",
+      "exports": [],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "backend/app/Auth/AccessAudit.php",
+      "lines": 20,
+      "sha256": "61694910376c21150a9c4ac826bd0bffbe58a3b65cd2c220bf95251ef3e3d6fc",
+      "exports": [],
+      "methods": [
+        "record"
+      ],
+      "tables": []
+    },
+    {
+      "path": "backend/app/Auth/AccountDenial.php",
+      "lines": 20,
+      "sha256": "b681b0b186fcad86c67b58f9b8ead3049b192b0b0374f4a4e571b92a6a69f99d",
+      "exports": [],
+      "methods": [
+        "reject"
+      ],
+      "tables": []
+    },
+    {
+      "path": "backend/app/Auth/EmployeeRoles.php",
+      "lines": 85,
+      "sha256": "32988c908bc66d41db5c956e7fc8879e7d734b0a7a03e21b4b8a3a3b0b7122c0",
+      "exports": [],
+      "methods": [
+        "forUser",
+        "scopes",
+        "scopeLegacyGrants",
+        "canonical",
+        "identityUser"
+      ],
+      "tables": []
+    },
+    {
+      "path": "backend/app/Auth/FirebaseTokenVerifier.php",
+      "lines": 52,
+      "sha256": "4ee61bf9198535779006ba97585885888e73259c860258b5231c282df48f927f",
+      "exports": [],
+      "methods": [
+        "__construct",
+        "verify"
+      ],
+      "tables": []
+    },
+    {
+      "path": "backend/app/Auth/FirestoreProfileSync.php",
+      "lines": 95,
+      "sha256": "6230feb85b8336f5d0fe2fbbeadaa3016b9b47d3070c39062309f5c2137f933c",
+      "exports": [],
+      "methods": [
+        "sync"
+      ],
+      "tables": []
+    },
+    {
+      "path": "backend/app/Auth/RestaurantAccess.php",
+      "lines": 47,
+      "sha256": "a66066d14feef2553b91b09f543a30bfa2133b3280e3a82c5d4ee2a0beed1b70",
+      "exports": [],
+      "methods": [
+        "allows",
+        "authorizeAccount",
+        "authorize"
+      ],
+      "tables": []
+    },
+    {
+      "path": "backend/app/Console/Commands/CheckFirebaseStaff.php",
+      "lines": 180,
+      "sha256": "97cf3470cfa3b3f0af353140f9001ee4849887b75eee25856cd0b2676d53d719",
+      "exports": [],
+      "methods": [
+        "handle",
+        "webSettings",
+        "fixtures",
+        "checkRoutes",
+        "request"
+      ],
+      "tables": []
+    },
+    {
+      "path": "backend/app/Console/Commands/DeliverQueueNotifications.php",
+      "lines": 42,
+      "sha256": "d44d0cdc5cb325486349869f1c78b121d9e1816ab065ff415129056843c115dd",
+      "exports": [],
+      "methods": [
+        "handle"
+      ],
+      "tables": []
+    },
+    {
+      "path": "backend/app/Console/Commands/ImportFirebaseProfiles.php",
+      "lines": 109,
+      "sha256": "ffbf63e17b9bcec7c516c5c7fda7b77273d89825e15f19327ce9f7be61a516bb",
+      "exports": [],
+      "methods": [
+        "handle"
+      ],
+      "tables": []
+    },
+    {
+      "path": "backend/app/Console/Commands/SendFirebaseTestPush.php",
+      "lines": 53,
+      "sha256": "155ed8c31065cfd0f85d421323681135318607626c793030f97dac0fe310c981",
+      "exports": [],
+      "methods": [
+        "handle"
+      ],
+      "tables": []
+    },
+    {
+      "path": "backend/app/Http/Controllers/AdminCatalogController.php",
+      "lines": 183,
+      "sha256": "d843b5793eb674e2dac09330947387417d3a87b646b4f2c778c3da2240795e5c",
+      "exports": [],
+      "methods": [
+        "index",
+        "show",
+        "save",
+        "table",
+        "branchMenu",
+        "branchMenuIndex",
+        "saveOption",
+        "authorizeCatalog",
+        "rules",
+        "data"
+      ],
+      "tables": []
+    },
+    {
+      "path": "backend/app/Http/Controllers/AdminPersonnelController.php",
+      "lines": 374,
+      "sha256": "8d7d11a8395485c8837c92d7109fb17a9ca75b8890e7a2cf379614d551733f56",
+      "exports": [],
+      "methods": [
+        "index",
+        "store",
+        "update",
+        "workspaces",
+        "updateWorkspaces",
+        "employeeInBranch",
+        "enabledSupportRoles",
+        "workspaceProfile",
+        "profile",
+        "data"
+      ],
+      "tables": []
+    },
+    {
+      "path": "backend/app/Http/Controllers/BranchOrderController.php",
+      "lines": 236,
+      "sha256": "d4d8536c26db7c931fb187cda7b486001c0faa3be4d791e237b9c89b266b57d8",
+      "exports": [],
+      "methods": [
+        "index",
+        "payments",
+        "receive",
+        "serve",
+        "dispatch",
+        "cancel",
+        "kitchen",
+        "updateItem",
+        "review",
+        "pay",
+        "transition",
+        "orders",
+        "page",
+        "data"
+      ],
+      "tables": []
+    },
+    {
+      "path": "backend/app/Http/Controllers/CatalogController.php",
+      "lines": 126,
+      "sha256": "3352bf5401c2e30fc0c6fe8bc2c3faf6ca352a7b415a5eda22ea0f62ebafa668",
+      "exports": [],
+      "methods": [
+        "branches",
+        "menu",
+        "item",
+        "availableMenu",
+        "categories",
+        "paginationRules",
+        "paginated"
+      ],
+      "tables": []
+    },
+    {
+      "path": "backend/app/Http/Controllers/Controller.php",
+      "lines": 9,
+      "sha256": "25d1c1ef8e6cc8a376553faacfba2b07d9dfaee9bdbb84f14f77517580e9deb1",
+      "exports": [],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "backend/app/Http/Controllers/CustomerOrderHistoryController.php",
+      "lines": 38,
+      "sha256": "919f64f1a0019c316c609bc4dc1efde34982b27761b46c6b48bd9b87b41e11cb",
+      "exports": [],
+      "methods": [
+        "index",
+        "show"
+      ],
+      "tables": []
+    },
+    {
+      "path": "backend/app/Http/Controllers/CustomerSessionController.php",
+      "lines": 118,
+      "sha256": "a229ed452cacd4dbd3b4d78e745b781264eeeb4cf5d526e5c682ce18e4121abc",
+      "exports": [],
+      "methods": [
+        "join",
+        "show",
+        "support",
+        "desk",
+        "approve",
+        "resolveSupport",
+        "data"
+      ],
+      "tables": []
+    },
+    {
+      "path": "backend/app/Http/Controllers/DiningTableController.php",
+      "lines": 215,
+      "sha256": "554a1d3315eaa0748bdd389421463d3b5d581793549195c3266e7b1a7cd22d8a",
+      "exports": [],
+      "methods": [
+        "index",
+        "tableQr",
+        "qr",
+        "store",
+        "update",
+        "open",
+        "close",
+        "authorizeBranch",
+        "findTable",
+        "activeSession",
+        "tableRules",
+        "tableData"
+      ],
+      "tables": []
+    },
+    {
+      "path": "backend/app/Http/Controllers/LiveQueueController.php",
+      "lines": 42,
+      "sha256": "e76fda722f8e5525b72bfc818823b07f5e7b5b22814de18136241f448532b0fb",
+      "exports": [],
+      "methods": [
+        "index",
+        "subscribe"
+      ],
+      "tables": []
+    },
+    {
+      "path": "backend/app/Http/Controllers/MenuAvailabilityController.php",
+      "lines": 52,
+      "sha256": "c5d8d1bf32446fbdea29e0feb3441fbd48f5421ee0d0db9aa4fd58adb41461cc",
+      "exports": [],
+      "methods": [
+        "index",
+        "update"
+      ],
+      "tables": []
+    },
+    {
+      "path": "backend/app/Http/Controllers/OrderQuoteController.php",
+      "lines": 52,
+      "sha256": "929853c65400b7103ce09517cc980cc24b08dcbc4b034a08b008835be07c04c6",
+      "exports": [],
+      "methods": [
+        "table",
+        "show",
+        "__invoke",
+        "store"
+      ],
+      "tables": []
+    },
+    {
+      "path": "backend/app/Http/Controllers/PushDeviceController.php",
+      "lines": 39,
+      "sha256": "84a4c79ebf864c5e41f7823ba4c424b5e039e5cc59d40e225c208c99341f9e84",
+      "exports": [],
+      "methods": [
+        "store",
+        "destroy"
+      ],
+      "tables": []
+    },
+    {
+      "path": "backend/app/Http/Controllers/RegistrationController.php",
+      "lines": 129,
+      "sha256": "dc5a7f5ffc727cd8737eae1fe445d8af3040818c8b4ece8a8a3033f53689d65f",
+      "exports": [],
+      "methods": [
+        "show",
+        "store",
+        "index",
+        "review",
+        "data"
+      ],
+      "tables": []
+    },
+    {
+      "path": "backend/app/Http/Controllers/RestaurantProfileController.php",
+      "lines": 30,
+      "sha256": "8a35b341cf4c0152091d1df5b1f5e18487c34c4a53202077945be80343c6aed5",
+      "exports": [],
+      "methods": [
+        "show",
+        "update"
+      ],
+      "tables": []
+    },
+    {
+      "path": "backend/app/Http/Controllers/RevenueController.php",
+      "lines": 63,
+      "sha256": "10ba00214bc91bbf8d6c8fe6f2a267d05618bccae0a1ac649ea66fe16bd95182",
+      "exports": [],
+      "methods": [
+        "__invoke"
+      ],
+      "tables": []
+    },
+    {
+      "path": "backend/app/Http/Controllers/SessionPaymentController.php",
+      "lines": 70,
+      "sha256": "2c149c3c65779df9fc1e6fe7224083012409f90b095880c82bae2e25c66be25b",
+      "exports": [],
+      "methods": [
+        "request",
+        "cancelGuest",
+        "confirm",
+        "cancel",
+        "refund",
+        "authorize",
+        "data"
+      ],
+      "tables": []
+    },
+    {
+      "path": "backend/app/Http/Middleware/RequireRestaurantHost.php",
+      "lines": 23,
+      "sha256": "7eac4f4a6efed9983a1b92e0e7a6a1253bfe045753e6fe971453c1bb4f09d29b",
+      "exports": [],
+      "methods": [
+        "handle"
+      ],
+      "tables": []
+    },
+    {
+      "path": "backend/app/Http/Middleware/ResolveFirebaseAccount.php",
+      "lines": 79,
+      "sha256": "9c6bdadff29bc9cf701a98c735b9b1109e2fc50c5606be34f1ef3962ced29fea",
+      "exports": [],
+      "methods": [
+        "handle"
+      ],
+      "tables": []
+    },
+    {
+      "path": "backend/app/Http/Middleware/ResolveTableParticipant.php",
+      "lines": 19,
+      "sha256": "0acf8f71910fed3754da31f9ec4b22374e149f60998ad0c30818d4a7f284ff50",
+      "exports": [],
+      "methods": [
+        "handle"
+      ],
+      "tables": []
+    },
+    {
+      "path": "backend/app/Http/Middleware/ValidateJsonBody.php",
+      "lines": 26,
+      "sha256": "cf6a597fdeb4b449f5486c4b33b090da6aa12cc5efdd4df4ebf68238f4b89375",
+      "exports": [],
+      "methods": [
+        "handle"
+      ],
+      "tables": []
+    },
+    {
+      "path": "backend/app/Http/Middleware/VerifyAppAttestation.php",
+      "lines": 44,
+      "sha256": "ea15a5f66b2d753ebf82528eb0602fb23df5f9cf624bf9b5357f73c0545610a5",
+      "exports": [],
+      "methods": [
+        "handle"
+      ],
+      "tables": []
+    },
+    {
+      "path": "backend/app/Http/Middleware/VerifyFirebaseIdentity.php",
+      "lines": 21,
+      "sha256": "31a14df443ac04fa6bf39adfd5b2dc7e583d9e2027ece8f3a9d5f018703a7904",
+      "exports": [],
+      "methods": [
+        "handle"
+      ],
+      "tables": []
+    },
+    {
+      "path": "backend/app/Models/User.php",
+      "lines": 11,
+      "sha256": "be83f1ff8e1ba515f9459db57b6dc40ab45f0898e18e360d6184a79feee26db8",
+      "exports": [],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "backend/app/Orders/LiveOrderQueue.php",
+      "lines": 117,
+      "sha256": "0808d688c928640562943da39412c1575b807e2907f297f84537fdde4724ca65",
+      "exports": [],
+      "methods": [
+        "lockBranch",
+        "assign",
+        "waiting",
+        "snapshot",
+        "estimate",
+        "sync"
+      ],
+      "tables": []
+    },
+    {
+      "path": "backend/app/Orders/PreparationEstimate.php",
+      "lines": 46,
+      "sha256": "9782164cda9915ee4c5a4dbefca1ffc46bf197d12f10c183afe417547d180f13",
+      "exports": [],
+      "methods": [
+        "calculate",
+        "median"
+      ],
+      "tables": []
+    },
+    {
+      "path": "backend/app/Orders/QueuePushDelivery.php",
+      "lines": 70,
+      "sha256": "d5c58aab09a4d1c3bc4b5e9d427c01e9a5023bc46a7417278c7d1df2aa36a5a6",
+      "exports": [],
+      "methods": [
+        "deliver"
+      ],
+      "tables": []
+    },
+    {
+      "path": "backend/app/Orders/SessionPayment.php",
+      "lines": 169,
+      "sha256": "b7f7e023ecf833d9520eebed4a9399b843a322364bdd0b67a204e154778dd5b7",
+      "exports": [],
+      "methods": [
+        "request",
+        "confirm",
+        "cancel",
+        "refund",
+        "receipt"
+      ],
+      "tables": []
+    },
+    {
+      "path": "backend/app/Orders/TableOrder.php",
+      "lines": 269,
+      "sha256": "6a22613c47deb8ed7cc8b34171a3953e30a517f0bf23746411ef0e6718b291cd",
+      "exports": [],
+      "methods": [
+        "itemRules",
+        "quote",
+        "place",
+        "show",
+        "table",
+        "session",
+        "pricedItems",
+        "canonicalItems",
+        "options",
+        "selectedOptions",
+        "digest",
+        "receipt",
+        "kitchenOptions"
+      ],
+      "tables": []
+    },
+    {
+      "path": "backend/app/Orders/TableParticipation.php",
+      "lines": 80,
+      "sha256": "6bf9d55962e014ea50acd1b0896388526bd08f6695f32e1cd3457041c8d07ca8",
+      "exports": [],
+      "methods": [
+        "join",
+        "resolve"
+      ],
+      "tables": []
+    },
+    {
+      "path": "backend/app/Orders/TableQr.php",
+      "lines": 50,
+      "sha256": "2d8ff886d05641ba3a902bdc2bce68ab484f0c6af236100ecabfad40deef7e4f",
+      "exports": [],
+      "methods": [
+        "forTable",
+        "table",
+        "key",
+        "issue",
+        "sessionId"
+      ],
+      "tables": []
+    },
+    {
+      "path": "backend/app/Orders/VietQrPayload.php",
+      "lines": 32,
+      "sha256": "10e2e3254d2e76f160147809909f1738d6f0150ae8cf0cc807d5f3344a3ac664",
+      "exports": [],
+      "methods": [
+        "make",
+        "field"
+      ],
+      "tables": []
+    },
+    {
+      "path": "backend/app/Providers/AppServiceProvider.php",
+      "lines": 66,
+      "sha256": "a1b54fe51bf381d5fc5f325ef221c82c5eb457657a2bf996c177bbbc3cfb7065",
+      "exports": [],
+      "methods": [
+        "boot",
+        "firebaseFactory",
+        "register"
+      ],
+      "tables": []
+    },
+    {
+      "path": "backend/bootstrap/app.php",
+      "lines": 23,
+      "sha256": "cb5112595ce91ac663fa5eabb9723c864d18349e8aa9580e426a0df959d37892",
+      "exports": [],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "backend/bootstrap/providers.php",
+      "lines": 8,
+      "sha256": "f720e185207a343d4c19fc99dbb317a4187efbcd7d38a303a695bbdd77ffb943",
+      "exports": [],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "backend/config/app.php",
+      "lines": 127,
+      "sha256": "78dcd36b226fd7b24057cb95f567cb6e96561c2406653892d8aef6dcea8461e4",
+      "exports": [],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "backend/config/auth.php",
+      "lines": 118,
+      "sha256": "c7e204e9785c9f596d66fb884b493f658f2327f157646bdb4088efd6b3a7773f",
+      "exports": [],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "backend/config/cache.php",
+      "lines": 118,
+      "sha256": "b8bcf382283330b94c0a602ff06452de819041ea709e28eea5065d51d1d7d085",
+      "exports": [],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "backend/config/cors.php",
+      "lines": 15,
+      "sha256": "9e6da5b4a9311223a39bf82d8a5e95067248ed78c845bb9905a3e20594c91325",
+      "exports": [],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "backend/config/database.php",
+      "lines": 185,
+      "sha256": "30630ba80049388f9ea9a77dc8ce08dd011b97ad8ba0aa706a9d84f375985196",
+      "exports": [],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "backend/config/dineflow.php",
+      "lines": 16,
+      "sha256": "3f90a16bbc1743c7e4f3cbc0dbaa99f062f9d59026606ad7f335cbfd80ca9569",
+      "exports": [],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "backend/config/filesystems.php",
+      "lines": 81,
+      "sha256": "ba7060d7a23e490c3ce830656f6d24ad3ccf5b868e3293f2a12e411959dc5635",
+      "exports": [],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "backend/config/logging.php",
+      "lines": 133,
+      "sha256": "299ec1ba5b5a803c8e20f666ae7628e442e856cc2ff7ac9e2adb17b97e8ad63b",
+      "exports": [],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "backend/config/mail.php",
+      "lines": 119,
+      "sha256": "c43ff49a31c5f32ce21eb7159f2a4b3cd2f4074eaed5838d265646dbfedd3474",
+      "exports": [],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "backend/config/queue.php",
+      "lines": 130,
+      "sha256": "6101774da7c8b79af46d0028f2b8b31a484c3f7eda10b76e5b27b6093ad364a4",
+      "exports": [],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "backend/config/services.php",
+      "lines": 39,
+      "sha256": "8258c4487eb1d73a97e569eb0e411e3f25368044812df4cba807860432be1d92",
+      "exports": [],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "backend/config/session.php",
+      "lines": 218,
+      "sha256": "f2e75e189021597e29940c0859c00c3088ec591e403768fff5143c5687a80f59",
+      "exports": [],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "backend/database/migrations/0001_01_01_000000_create_users_table.php",
+      "lines": 49,
+      "sha256": "a4337064371a87622f31cd3e498fd0c08f6eb01773f0fa320debc85e4093dc87",
+      "exports": [],
+      "methods": [
+        "up",
+        "down"
+      ],
+      "tables": [
+        "branches",
+        "users",
+        "user_branches"
+      ]
+    },
+    {
+      "path": "backend/database/migrations/0001_01_01_000001_create_cache_table.php",
+      "lines": 36,
+      "sha256": "2ca8398390ecef8eaf72aeac7fefce67f7de631b6f2ec7b7081c8db8953215dc",
+      "exports": [],
+      "methods": [
+        "up",
+        "down"
+      ],
+      "tables": [
+        "cache",
+        "cache_locks"
+      ]
+    },
+    {
+      "path": "backend/database/migrations/0001_01_01_000002_create_jobs_table.php",
+      "lines": 58,
+      "sha256": "7c9c712adf4091c87bf2612f4d0dccdfa1df4501553e4ac068b83d7bd5462fa5",
+      "exports": [],
+      "methods": [
+        "up",
+        "down"
+      ],
+      "tables": [
+        "jobs",
+        "job_batches",
+        "failed_jobs"
+      ]
+    },
+    {
+      "path": "backend/database/migrations/2026_11_14_000001_create_menu_tables.php",
+      "lines": 65,
+      "sha256": "b817e8729d758e2f9306397d77fbb103e8c2350f035f11551f37bdb459568594",
+      "exports": [],
+      "methods": [
+        "up",
+        "down"
+      ],
+      "tables": [
+        "categories",
+        "menu_items",
+        "branch_menu_items",
+        "menu_item_"
+      ]
+    },
+    {
+      "path": "backend/database/migrations/2026_11_14_000002_create_dining_tables_and_sessions.php",
+      "lines": 40,
+      "sha256": "f61c59dca1ebd502f204b60ed2c35d30845ec86df3b0e925aee1920546a30707",
+      "exports": [],
+      "methods": [
+        "up",
+        "down"
+      ],
+      "tables": [
+        "dining_tables",
+        "table_sessions"
+      ]
+    },
+    {
+      "path": "backend/database/migrations/2026_11_14_000003_create_orders_and_items.php",
+      "lines": 44,
+      "sha256": "80c17085ce0163087645b338edea2855ee38274a199ace9741880939ea9f8829",
+      "exports": [],
+      "methods": [
+        "up",
+        "down"
+      ],
+      "tables": [
+        "orders",
+        "order_items"
+      ]
+    },
+    {
+      "path": "backend/database/migrations/2026_11_14_000004_extend_order_workflow.php",
+      "lines": 38,
+      "sha256": "adc9b8179b9bd6398bc3d0f2066b57e69a61aed5952426fe1aeef6e724a364c0",
+      "exports": [],
+      "methods": [
+        "up",
+        "down"
+      ],
+      "tables": []
+    },
+    {
+      "path": "backend/database/migrations/2026_11_15_080020_create_user_roles_table.php",
+      "lines": 38,
+      "sha256": "e4b41683e477dcea37e200130eb200c59109cfc6e2815b27f81171a565f55728",
+      "exports": [],
+      "methods": [
+        "up",
+        "down"
+      ],
+      "tables": [
+        "user_roles"
+      ]
+    },
+    {
+      "path": "backend/database/migrations/2026_11_20_000001_create_workspace_applications_and_push_devices.php",
+      "lines": 39,
+      "sha256": "bb22162abb2a4898d0a6c7f4ac8e824cdec86c80f5980d4f6c9c016c7dcd7bdc",
+      "exports": [],
+      "methods": [
+        "up",
+        "down"
+      ],
+      "tables": [
+        "workspace_applications",
+        "push_devices"
+      ]
+    },
+    {
+      "path": "backend/database/migrations/2026_11_20_000002_add_live_order_queue.php",
+      "lines": 66,
+      "sha256": "fbd9c9df470ee4b1aecf530ae98483eb223861efb4549a90431210a94c09bc95",
+      "exports": [],
+      "methods": [
+        "up",
+        "down"
+      ],
+      "tables": [
+        "branch_queue_counters",
+        "order_queue_events",
+        "order_push_subscriptions",
+        "order_push_deliveries"
+      ]
+    },
+    {
+      "path": "backend/database/migrations/2026_11_20_000003_qr_ordering_sessions_and_payments.php",
+      "lines": 90,
+      "sha256": "d618f802f067a2ef68f8e10bd6b7a91c385a8e362addb8c1088716df4bf5b623",
+      "exports": [],
+      "methods": [
+        "up",
+        "down"
+      ],
+      "tables": [
+        "session_participants",
+        "payments",
+        "payment_transactions",
+        "session_service_requests"
+      ]
+    },
+    {
+      "path": "backend/database/migrations/2026_11_20_000004_add_scoped_workspace_grants.php",
+      "lines": 31,
+      "sha256": "0df317b8346da1443f4ef9358894165b58a8be6c39c49abbd7a63adab9fc5223",
+      "exports": [],
+      "methods": [
+        "up",
+        "down"
+      ],
+      "tables": [
+        "workspace_branch_grants"
+      ]
+    },
+    {
+      "path": "backend/database/migrations/2026_11_20_000005_add_restaurant_profile.php",
+      "lines": 25,
+      "sha256": "76b4199a82519621c42c9ef62c69d9fa9724cd2b0401dea095b13e045d043a07",
+      "exports": [],
+      "methods": [
+        "up",
+        "down"
+      ],
+      "tables": [
+        "restaurant_profiles"
+      ]
+    },
+    {
+      "path": "backend/database/migrations/2026_11_20_000006_create_access_audit_events.php",
+      "lines": 27,
+      "sha256": "8c579b0bd49af4ebaaac893ed0dbb402eeff13e5d2cb104f4be7c2a98efbb5db",
+      "exports": [],
+      "methods": [
+        "up",
+        "down"
+      ],
+      "tables": [
+        "access_audit_events"
+      ]
+    },
+    {
+      "path": "backend/database/migrations/2026_11_27_000001_preserve_manager_workspace_grants.php",
+      "lines": 29,
+      "sha256": "8acf12c3fddfb019c03a5f2b9886a3a7a7aef11c5dd2b30daaa108d1da3a1af3",
+      "exports": [],
+      "methods": [
+        "up",
+        "down"
+      ],
+      "tables": []
+    },
+    {
+      "path": "backend/database/seeders/DatabaseSeeder.php",
+      "lines": 14,
+      "sha256": "1d68d59e3469b76672d59e60e16a612d1d735ffa91fa76a74d70820649b05146",
+      "exports": [],
+      "methods": [
+        "run"
+      ],
+      "tables": []
+    },
+    {
+      "path": "backend/database/seeders/DemoMenuSeeder.php",
+      "lines": 32,
+      "sha256": "a636e5496a4ef217764064a56802bd2b3b119e997952429fe21b2ed542b6f165",
+      "exports": [],
+      "methods": [
+        "run"
+      ],
+      "tables": []
+    },
+    {
+      "path": "backend/database/seeders/ExpandedDemoMenuSeeder.php",
+      "lines": 48,
+      "sha256": "5e55ec71da2716fa8e3d8115b7f880cbb86f0647370a4fffa33792fda7d3c85a",
+      "exports": [],
+      "methods": [
+        "run",
+        "addPhoto"
+      ],
+      "tables": []
+    },
+    {
+      "path": "backend/public/index.php",
+      "lines": 21,
+      "sha256": "eba77cba39695b6bd091fe5211d481f7ebb2ce2d8d26230b5a609465d0a4aff9",
+      "exports": [],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "backend/routes/api.php",
+      "lines": 128,
+      "sha256": "9506a20dee868385f3c8fbbbf60f69f82e2561702d72bd1da933d6b39589621e",
+      "exports": [],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "backend/tests/Feature/AccountRoleMatrixTest.php",
+      "lines": 235,
+      "sha256": "4967102a49a1b5b474bfa361af08a9120fef6d918a61dc6bc5a3c51748496102",
+      "exports": [],
+      "methods": [
+        "roles",
+        "test_verified_uid_is_mapped_to_database_permissions",
+        "test_account_me_returns_multiple_roles",
+        "test_staff_with_kitchen_role_can_access_kitchen",
+        "test_six_assigned_roles_are_evaluated_one_at_a_time"
+      ],
+      "tables": []
+    },
+    {
+      "path": "backend/tests/Feature/AdminRestaurantApiTest.php",
+      "lines": 139,
+      "sha256": "2d6168e21774429d777a618037897c9552a38e1ae22667e088b2764648ca58f8",
+      "exports": [],
+      "methods": [
+        "setUp",
+        "unauthorizedRoles",
+        "test_every_administrative_route_checks_database_role",
+        "test_admin_manages_catalog_with_branch_prices_and_soft_deactivation",
+        "test_personnel_requires_verified_firebase_identity_and_cannot_grant_admin",
+        "authenticate"
+      ],
+      "tables": []
+    },
+    {
+      "path": "backend/tests/Feature/AppCheckTest.php",
+      "lines": 42,
+      "sha256": "6072d5137c9571cfb394b293bf6f03bb876ee8086f5523415bc77340b2ec910b",
+      "exports": [],
+      "methods": [
+        "test_monitor_accepts_missing_or_invalid_attestation_and_enforce_rejects_it",
+        "test_enforce_requires_a_verified_allowlisted_app_in_the_project"
+      ],
+      "tables": []
+    },
+    {
+      "path": "backend/tests/Feature/DineFlowApiTest.php",
+      "lines": 113,
+      "sha256": "e86c6ac843d537cbd678c96b25cb6d7215c23f812dc4ad4b4f7d600407ccdf85",
+      "exports": [],
+      "methods": [
+        "test_auth_requires_a_bearer_token",
+        "test_new_identity_has_no_employee_grants_and_lock_denies_access",
+        "test_me_uses_database_role_and_branch_assignments",
+        "test_customer_provisioning_is_idempotent_and_ignores_input_role",
+        "test_menu_requires_valid_branch_and_pagination_parameters",
+        "test_public_menu_filters_by_branch_and_resolves_branch_prices",
+        "verifiedIdentity",
+        "createBranches"
+      ],
+      "tables": []
+    },
+    {
+      "path": "backend/tests/Feature/ExampleTest.php",
+      "lines": 20,
+      "sha256": "63f57f5ad97aae06be464df07e755ed4ad3e6ff2ce92ec8d5d2f292f02dec3fa",
+      "exports": [],
+      "methods": [
+        "test_the_application_returns_a_successful_response"
+      ],
+      "tables": []
+    },
+    {
+      "path": "backend/tests/Feature/FirebaseAccessTest.php",
+      "lines": 70,
+      "sha256": "6f7ece3f2c1eaab19f78814318018e77f1e1c4617e97d362c3ffe24e4d1c12c9",
+      "exports": [],
+      "methods": [
+        "test_invalid_token_is_unauthorized",
+        "test_revoked_or_disabled_firebase_identity_cannot_access_backend",
+        "test_current_firebase_email_verification_is_required_for_a_mapped_user"
+      ],
+      "tables": []
+    },
+    {
+      "path": "backend/tests/Feature/FirebaseProfileImportTest.php",
+      "lines": 41,
+      "sha256": "e70b3dda554a4d32ceb0be54cfe5e1608ef9985ed6479c1e0b56b8df811120f0",
+      "exports": [],
+      "methods": [
+        "test_preview_and_import_preserve_legacy_branch_and_lock"
+      ],
+      "tables": []
+    },
+    {
+      "path": "backend/tests/Feature/FirebaseStaffSmokeCommandTest.php",
+      "lines": 51,
+      "sha256": "9d13d2769120669986b0619c4161bbea04a1524612080acde668317445094e9f",
+      "exports": [],
+      "methods": [
+        "test_smoke_command_checks_staff_scope_in_memory",
+        "webSettings"
+      ],
+      "tables": []
+    },
+    {
+      "path": "backend/tests/Feature/LiveOrderQueueTest.php",
+      "lines": 220,
+      "sha256": "8d31548b950312d3f25126d52163c003fa010df823d1a8dfba34bf921b4820f5",
+      "exports": [],
+      "methods": [
+        "setUp",
+        "order",
+        "accept",
+        "test_numbers_reset_at_vietnam_midnight_per_branch_and_cancelled_numbers_are_never_reused",
+        "test_queue_counts_real_waiting_orders_and_includes_legacy_backlog",
+        "test_preparation_transitions_update_customers_and_emit_ready_once",
+        "test_eta_is_calculated_from_completed_orders_in_the_same_branch",
+        "test_scheduled_orders_wait_until_due_and_reserve_numbers_on_their_service_day",
+        "test_push_subscriptions_require_the_order_table_session_and_delivery_is_deduplicated",
+        "test_ambiguous_push_failure_is_recorded_without_automatic_duplicate_send"
+      ],
+      "tables": []
+    },
+    {
+      "path": "backend/tests/Feature/LiveQueueConcurrencyTest.php",
+      "lines": 96,
+      "sha256": "581c59d90578bc2e8c4d593ab2e7ba1302e2ddea55d122b9daec55518ef0ba7b",
+      "exports": [],
+      "methods": [
+        "test_concurrent_http_acceptance_has_unique_numbers_and_retries_keep_the_same_number"
+      ],
+      "tables": []
+    },
+    {
+      "path": "backend/tests/Feature/ManagerWorkspaceTest.php",
+      "lines": 78,
+      "sha256": "121b1a29b25c57c58386b654eea43b91572c7d175422bcedcb367802a1f4cfec",
+      "exports": [],
+      "methods": [
+        "test_manager_operates_only_assigned_branch_without_global_administration",
+        "test_migration_preserves_legacy_scoped_manager_grants_without_resurrecting_revoked_access",
+        "manager"
+      ],
+      "tables": []
+    },
+    {
+      "path": "backend/tests/Feature/MenuAvailabilityTest.php",
+      "lines": 66,
+      "sha256": "3c441ae04c6c139f69218808abc86dec21a87c9d90f3c834191cac0fdbe3af6c",
+      "exports": [],
+      "methods": [
+        "setUp",
+        "test_sold_out_and_resume_apply_only_to_the_selected_branch",
+        "test_permissions_validation_and_global_disable_are_preserved"
+      ],
+      "tables": []
+    },
+    {
+      "path": "backend/tests/Feature/OrderWorkflowTest.php",
+      "lines": 318,
+      "sha256": "ac6f2dc7d9414747d719c93380ce582c6640a12972bf8f59f7ef658b55fd376a",
+      "exports": [],
+      "methods": [
+        "setUp",
+        "test_table_order_runs_from_guest_quote_to_kitchen_service_cash_and_close",
+        "test_qr_rejects_changed_signatures_mismatched_branches_and_expired_sessions",
+        "test_operations_reject_missing_tokens_invalid_ids_wrong_branches_and_locked_accounts",
+        "test_staff_can_cancel_before_preparation_and_close_the_table",
+        "test_two_diners_share_only_the_approved_session_and_bank_payment_is_verified_once",
+        "admit",
+        "openTable"
+      ],
+      "tables": []
+    },
+    {
+      "path": "backend/tests/Feature/PlaceTableOrderTest.php",
+      "lines": 140,
+      "sha256": "663e543c272a677a91d61abf97dd03fc8c378d8207135bdac25b1d165b1a347e",
+      "exports": [],
+      "methods": [
+        "test_order_is_saved_once_and_retry_keeps_the_original_price",
+        "test_changed_prices_and_closed_sessions_do_not_write_orders",
+        "test_idempotency_key_is_scoped_to_each_session",
+        "test_retries_work_for_orders_saved_by_the_previous_contract",
+        "quotedPayload",
+        "openSession"
+      ],
+      "tables": []
+    },
+    {
+      "path": "backend/tests/Feature/RegistrationApprovalTest.php",
+      "lines": 128,
+      "sha256": "3f7d7f7a6ded6096e51b447c0670f2bcc19679a45d20e490d013a98b4c289f78",
+      "exports": [],
+      "methods": [
+        "setUp",
+        "test_staff_registration_waits_for_an_admin_and_retries_are_idempotent",
+        "test_staff_lock_is_audited_once_without_credentials_or_contact_details",
+        "test_two_staff_devices_on_one_wifi_have_independent_polling_limits",
+        "test_granting_kitchen_at_another_branch_keeps_staff_at_the_original_branch",
+        "test_restaurant_binding_rejects_foreign_hosts_and_only_admin_edits_brand",
+        "test_customers_skip_approval_and_self_registration_cannot_grant_admin",
+        "test_rejection_preserves_history_and_locked_accounts_cannot_resubmit"
+      ],
+      "tables": []
+    },
+    {
+      "path": "backend/tests/Feature/RestaurantIsolationTest.php",
+      "lines": 51,
+      "sha256": "7b0a2f6e8a70cc23581291c5780868f9eee076cd1483d005341b6aacb2bddefa",
+      "exports": [],
+      "methods": [
+        "test_same_identity_and_branch_code_use_only_the_bound_restaurant_database"
+      ],
+      "tables": []
+    },
+    {
+      "path": "backend/tests/Feature/StaffWorkspacePermissionsTest.php",
+      "lines": 132,
+      "sha256": "ab411cacc2d9348580baa25aa08cbe66c850093afb37e5b448ff174caa469c3e",
+      "exports": [],
+      "methods": [
+        "setUp",
+        "test_admin_grants_and_revokes_support_without_relogin_or_replacing_primary_role",
+        "test_only_active_admin_can_edit_operational_roles_and_primary_access_is_preserved",
+        "test_branch_specific_revoke_keeps_support_in_other_branch_and_legacy_kitchen_scopes",
+        "test_concurrent_admin_edit_cannot_silently_overwrite_new_permissions",
+        "test_granting_support_does_not_activate_dormant_legacy_alias_grants_in_other_branches",
+        "path"
+      ],
+      "tables": []
+    },
+    {
+      "path": "backend/tests/Feature/TableOrderingTest.php",
+      "lines": 154,
+      "sha256": "86af91919c7092cd72f824274d7ccdb2d5e38104fc2c0c9f223608702e5b933c",
+      "exports": [],
+      "methods": [
+        "setUp",
+        "test_table_permissions_and_branch_isolation",
+        "test_table_lifecycle_and_quote_require_an_active_session",
+        "test_staff_only_operates_assigned_tables_and_loses_access_when_locked",
+        "test_session_expiry_and_catalog_categories",
+        "test_cors_only_allows_the_configured_web_origin",
+        "identity"
+      ],
+      "tables": []
+    },
+    {
+      "path": "backend/tests/Support/queue_accept_request.php",
+      "lines": 45,
+      "sha256": "c802aa8b0111828da748aea7c259af201cfa664ee1457347f9d2c67d7593a04a",
+      "exports": [],
+      "methods": [
+        "__construct",
+        "verify"
+      ],
+      "tables": []
+    },
+    {
+      "path": "backend/tests/TestCase.php",
+      "lines": 11,
+      "sha256": "c7c209f5579c42647c1f7b2a79ac828e8b54ac62a98442045a6e94fa2c0d0ebc",
+      "exports": [],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "backend/tests/Unit/PreparationEstimateTest.php",
+      "lines": 33,
+      "sha256": "ba3e4c0978a0f20b15ae24c273b71070997dc8622b25a8a139b1b09ae1f2506a",
+      "exports": [],
+      "methods": [
+        "test_estimate_uses_preparation_history_and_completion_intervals",
+        "test_missing_history_and_invalid_durations_do_not_invent_wait_times"
+      ],
+      "tables": []
+    },
+    {
+      "path": "docs/CI_DEPLOYMENT_CHECKS.md",
+      "lines": 18,
+      "sha256": "9214b4274c2e8af76cc7ac69a4441202363d4e5d3d70ffffc788347b8f490e72",
+      "exports": [],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "docs/DINEFLOW_API_AUDIT.md",
+      "lines": 50,
+      "sha256": "9423c465a4b1b81ad0fcfc8e6eb5b8663dc3d86cddbbe3b2dfc34aa540970ccb",
+      "exports": [],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "docs/DINEFLOW_FLUTTER_API_CONTRACT.md",
+      "lines": 182,
+      "sha256": "5d83f90016aa9a46246c460bc153cda696ddcc77346010e104ae28d7faa73f30",
+      "exports": [],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "docs/DINEFLOW_FLUTTER_INTEGRATION_REPORT.md",
+      "lines": 54,
+      "sha256": "8dd679c52b061a6ea2269336ec36e906942283a7c902db3805b9ec5915c22f98",
+      "exports": [],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "docs/DINEFLOW_MULTI_ROLE_REPORT.md",
+      "lines": 48,
+      "sha256": "ab5b5abcbfaa359623026886a0ff6b78ff7f71a560e2fd2003e54a1cc41babd8",
+      "exports": [],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "docs/DINEFLOW_UX_REDESIGN_REPORT.md",
+      "lines": 58,
+      "sha256": "c9a47a4bf6c6b51eb8ce79d3d14422db987e76de013d262ce339397627dbf72d",
+      "exports": [],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "docs/DINEFLOW_WEB_PARITY_2026-11-27.md",
+      "lines": 101,
+      "sha256": "823dc1e93143dd9250d22d8471f8bd1d3f1885afc2b5e0351fb6e2ce5847713e",
+      "exports": [],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "docs/FIREBASE.md",
+      "lines": 88,
+      "sha256": "a308885aeafd8610b2401acacf9eb44ed2fa9aabb7ad79686f7a887f364b9039",
+      "exports": [],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "docs/REACT_CAPACITOR_MIGRATION.md",
+      "lines": 71,
+      "sha256": "21912133ac93818a46c0ec8e1845816ca62dbe8fd6ca3b5f84f24d0031a4eaff",
+      "exports": [],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "docs/STAFF_SUPPORT_WORKSPACES_2026-11-28.md",
+      "lines": 61,
+      "sha256": "d00cd2e07c14a4931256335ef0b2b4675d9460d44f9003e773c2890c7b9fb83c",
+      "exports": [],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "docs/architecture/TECHNICAL_ARCHITECTURE.md",
+      "lines": 41,
+      "sha256": "35f3cc3f8d66bd3703a39b2b735d2bbc157661a59a50dfde4295fb9a62ad3bd9",
+      "exports": [],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "docs/design/DESIGN_SYSTEM.md",
+      "lines": 17,
+      "sha256": "e5044991b71483afa33d6d96b7de805fbc2493f1752b33e667bc4a97d39bd329",
+      "exports": [],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "docs/firebase-integration-audit.md",
+      "lines": 149,
+      "sha256": "ca6522ec0371b6348c08b8ede5b6a8c3aa2f1327dcb12235faf09ff1e9581bae",
+      "exports": [],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "docs/product/PRODUCT_REQUIREMENTS.md",
+      "lines": 16,
+      "sha256": "02031ceb2c1d73800a7d95967e0419b571ea41d99f8a9107d982ecc686bf2af6",
+      "exports": [],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "docs/product/UX_ARCHITECTURE.md",
+      "lines": 25,
+      "sha256": "217c7bcda421bcbe37f70191fe6433998ce877d1d9b6322aa8035f133a16f3e4",
+      "exports": [],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "docs/rebuild/01-audit.md",
+      "lines": 24,
+      "sha256": "13088f620a94064fbde23d6231671943b5dd02cca13d24f5c0d5ebd71081ab78",
+      "exports": [],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "docs/rebuild/02-architecture.md",
+      "lines": 55,
+      "sha256": "5a597ebb020d9607466f23ca503a9ea753b3a845cf7b592dc3fc36ca8457dda4",
+      "exports": [],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "docs/rebuild/03-feature-backlog.md",
+      "lines": 16,
+      "sha256": "7a215576b86ca4b465ba8758d95b6c5debba93458537a963ef6185b216f380ec",
+      "exports": [],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "docs/rebuild/04-database-plan.md",
+      "lines": 34,
+      "sha256": "7328ed151fd139c645501e49f7489c31b4844445cd2e54e885dbafb1380a0783",
+      "exports": [],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "docs/rebuild/05-firebase-checklist.md",
+      "lines": 104,
+      "sha256": "b77e1b524f0905d30208427ee89d6c226f40ad106a288ea2ac6f9e92d40f8b22",
+      "exports": [],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "docs/rebuild/06-test-plan.md",
+      "lines": 16,
+      "sha256": "dd1116801473a7f3093fcfffeffe298914eb9c62526cb676a6936c1944e81479",
+      "exports": [],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "docs/rebuild/07-android-test-lab.md",
+      "lines": 21,
+      "sha256": "b36a4b2cc9f01346f198c35a0636ff71fad96977682adb3d47d250f894b96196",
+      "exports": [],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "docs/rebuild/08-table-order-flow.md",
+      "lines": 19,
+      "sha256": "a61c3649fb2ce4c5ea987bea684c4926198fd214242bbf0cb6478a2a7c83f00a",
+      "exports": [],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "docs/rebuild/09-kds-realtime-plan.md",
+      "lines": 23,
+      "sha256": "b99da3a7466bba1858d641a25eded667c920e88c3131f8e2bfa842067da5889b",
+      "exports": [],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "docs/rebuild/STATUS.md",
+      "lines": 101,
+      "sha256": "0a5632f0c736a41a5fc609fc4e0d6801e1517c806538f5646e796477dc8e9d20",
+      "exports": [],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "docs/rebuild/UI-COMPARISON.md",
+      "lines": 69,
+      "sha256": "fc258f4af8964385ca79ada6e122d92b3fb850c2d539783e64e1101318bc6ed1",
+      "exports": [],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "docs/release/PRODUCTION_READINESS.md",
+      "lines": 73,
+      "sha256": "3c08816c8c6a80fa4be565d829045e3718d05e53e5227ea81da017ff587cbeda",
+      "exports": [],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "docs/testing/UI_UX_ACCEPTANCE.md",
+      "lines": 40,
+      "sha256": "7571e354b97f5311c0d074c88438a85bab3432184e46e5024a74108117ff31c5",
+      "exports": [],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "firebase/README.md",
+      "lines": 6,
+      "sha256": "f89596a2b2cbdbc500f00097d3785eea53d244df66cb6bf25ce68a4a820864ef",
+      "exports": [],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "firestore.rules",
+      "lines": 494,
+      "sha256": "78edd4bcd4dd4027c8683b52e5ad1f1f80743fd622259fb178083ce85b8f7281",
+      "exports": [],
+      "methods": [
+        "isAuthenticated",
+        "userProfileExists",
+        "userProfile",
+        "hasActiveRole",
+        "isActiveAdminOrManager",
+        "isActiveStaffOrKitchen",
+        "isActiveAnyStaff",
+        "isValidMenuItem",
+        "isValidStateDoc",
+        "isValidOrder",
+        "isValidTable",
+        "isValidStaffCall"
+      ],
+      "tables": []
+    },
+    {
+      "path": "frontend/capacitor.config.ts",
+      "lines": 14,
+      "sha256": "b1695b5fc768e84d7297f88813ba2a0d0464af67c7eb7506ea0f15a637ef6c10",
+      "exports": [],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "frontend/src/App.css",
+      "lines": 185,
+      "sha256": "c2571ce7245629994b8adc84f6c48e1920f047a4e7e29c89a4aeb51eeb1b5433",
+      "exports": [],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "frontend/src/App.tsx",
+      "lines": 69,
+      "sha256": "dbd5cae04374938c18a36b8beb0550f54160925f132d4744898afe6b9e6cd058",
+      "exports": [
+        "App"
+      ],
+      "methods": [
+        "AuthGate",
+        "App"
+      ],
+      "tables": []
+    },
+    {
+      "path": "frontend/src/components/admin/BaoCaoDoanhThu.tsx",
+      "lines": 708,
+      "sha256": "654a8e9bd7a2921b2a8a896d83717719aab8ee399693f62c3cd7664adbf99b45",
+      "exports": [
+        "BaoCaoDoanhThu"
+      ],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "frontend/src/components/admin/CaiDatHeThong.css",
+      "lines": 312,
+      "sha256": "80c43dc9c8fd5c11396d80b7a66cf7df5acb959a645d4cf1c07f65a9e6b1544a",
+      "exports": [],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "frontend/src/components/admin/CaiDatHeThong.tsx",
+      "lines": 459,
+      "sha256": "23a09c44cfcc6fda6f86c5f3a38ee164958a8db62e4c07654acb0874bdf66cfd",
+      "exports": [
+        "CaiDatHeThong"
+      ],
+      "methods": [
+        "loadSettings"
+      ],
+      "tables": []
+    },
+    {
+      "path": "frontend/src/components/admin/GiaoDienQuanTri.tsx",
+      "lines": 540,
+      "sha256": "a9991dff7043d0038d4ef9735f77df8dc9a101659f8765ae505dbd5d71c9d479",
+      "exports": [
+        "GiaoDienQuanTri"
+      ],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "frontend/src/components/admin/NhatKyHoatDong.tsx",
+      "lines": 89,
+      "sha256": "4ddb15c3113b5f1fec93b8f0102b59c8fbfbd309afe5a34cf033f188e9cb599d",
+      "exports": [
+        "NhatKyHoatDong"
+      ],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "frontend/src/components/admin/QuanLyBanVaMaQR.tsx",
+      "lines": 219,
+      "sha256": "ee36f2207485ea6fb86d3bd63e96d94a88229ac82226201d0764b7145cf132c1",
+      "exports": [
+        "QuanLyBanVaMaQR"
+      ],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "frontend/src/components/admin/QuanLyChiNhanh.tsx",
+      "lines": 160,
+      "sha256": "58fca4347d7bc7350171ba02a8f9a5353c9e52e574ff815f3e1b395abb5649f7",
+      "exports": [
+        "QuanLyChiNhanh"
+      ],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "frontend/src/components/admin/QuanLyDonHangAdmin.css",
+      "lines": 580,
+      "sha256": "00a2c88584f768a5da385ddedba83f8b592b5031f09b3d09f650fdb1e2e0b71b",
+      "exports": [],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "frontend/src/components/admin/QuanLyDonHangAdmin.tsx",
+      "lines": 515,
+      "sha256": "e3f5fba0c47eb5689bd4dd73cba0a5def982eaf08e5f0ec6db5d4660b154564c",
+      "exports": [
+        "QuanLyDonHangAdmin"
+      ],
+      "methods": [
+        "formatOrderCode",
+        "mapStatusGroup"
+      ],
+      "tables": []
+    },
+    {
+      "path": "frontend/src/components/admin/QuanLyKhachHang.css",
+      "lines": 689,
+      "sha256": "4c04f0afd2b84a99be2bab18f4226e030a0f223f28dd5c572488bac833f1f2af",
+      "exports": [],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "frontend/src/components/admin/QuanLyKhachHang.tsx",
+      "lines": 556,
+      "sha256": "89d16f507c60e44a8e0d05cd11a97fa4824c1b36bf678189f53cb18e1ace0775",
+      "exports": [
+        "QuanLyKhachHang"
+      ],
+      "methods": [
+        "computeTier",
+        "generateCardCode",
+        "seedCustomers",
+        "loadStoredCustomers"
+      ],
+      "tables": []
+    },
+    {
+      "path": "frontend/src/components/admin/QuanLyMonAn.tsx",
+      "lines": 1630,
+      "sha256": "d3bb92981be761215e594862f9cc6500549ec533572fd6e49bb65e9b88df4265",
+      "exports": [
+        "QuanLyMonAn"
+      ],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "frontend/src/components/admin/QuanLyNhanSu.tsx",
+      "lines": 2,
+      "sha256": "7d573d184f582d695aedc5b03a36240e8b219caeaa255a2ef9e581313514248a",
+      "exports": [],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "frontend/src/components/admin/QuanLyVoucher.tsx",
+      "lines": 159,
+      "sha256": "e7713522976bcf074eba84edfdebaa6732597d8b98189a64927ecf80e5e035dd",
+      "exports": [
+        "QuanLyVoucher"
+      ],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "frontend/src/components/auth/QuetMaQrModal.tsx",
+      "lines": 671,
+      "sha256": "44df53d1e927cdf97e7827d91872d9455b322a5f175407335aa5f7b38856c9b3",
+      "exports": [
+        "QuetMaQrModal"
+      ],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "frontend/src/components/auth/TrangDangNhap.css",
+      "lines": 131,
+      "sha256": "f2970ca1af4adc4ac103f9c9ad7af2e6aa880214ab0cf08b1ce958354f5b0bc3",
+      "exports": [],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "frontend/src/components/auth/TrangDangNhap.tsx",
+      "lines": 321,
+      "sha256": "f77e749e2489a4c07ab80e2183ad0adb2224638f6c7b79e8334d93ccb4321940",
+      "exports": [
+        "TrangDangNhap"
+      ],
+      "methods": [
+        "TrangDangNhap"
+      ],
+      "tables": []
+    },
+    {
+      "path": "frontend/src/components/common/ChinhSuaAnhMonModal.tsx",
+      "lines": 345,
+      "sha256": "315275be17ea13d7e98a749af5b6463e363ee0271f6dc1a3406730b34a30de23",
+      "exports": [
+        "compressImageFileToDataUrl",
+        "ChinhSuaAnhMonModal"
+      ],
+      "methods": [
+        "compressImageFileToDataUrl"
+      ],
+      "tables": []
+    },
+    {
+      "path": "frontend/src/components/common/DineFlowLogo.tsx",
+      "lines": 47,
+      "sha256": "5b1754e8595bc7eff6c174b067cb5b9cb573cb57eb07c681a35f17b35148a133",
+      "exports": [
+        "DineFlowLogo"
+      ],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "frontend/src/components/common/MaQRBanModal.tsx",
+      "lines": 431,
+      "sha256": "2af30b2675fb5103334d0f0f16a279865d680dba65b4778c0c1057e17014e800",
+      "exports": [
+        "getSavedQrBaseUrl",
+        "buildTableQrUrl",
+        "MaQRBanModal"
+      ],
+      "methods": [
+        "getSavedQrBaseUrl",
+        "buildTableQrUrl",
+        "printAllTablesQrSheet"
+      ],
+      "tables": []
+    },
+    {
+      "path": "frontend/src/components/common/ThanhDieuHuong.tsx",
+      "lines": 450,
+      "sha256": "776565a0d4dcddfc9498b72f2034c2586b1d9f982f9dfddb6b7c91f0f5f6e04a",
+      "exports": [
+        "ThanhDieuHuong"
+      ],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "frontend/src/components/customer/DanhGiaDichVuModal.tsx",
+      "lines": 176,
+      "sha256": "bfd68450c07a70f4fba30f6665e830455e0b8ede485ac3176a621ae68bc82d6d",
+      "exports": [
+        "DanhGiaDichVuModal"
+      ],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "frontend/src/components/customer/GiaoDienKhachHang.tsx",
+      "lines": 1029,
+      "sha256": "85759140b30c43266a1ebfee4d72f27fe8888f4fb122d9423dcf619b150b3af1",
+      "exports": [
+        "GiaoDienKhachHang"
+      ],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "frontend/src/components/customer/GioHangModal.tsx",
+      "lines": 318,
+      "sha256": "dad59f05bb14ec71aad19e134f386c3801c17a2a4250306d301f6f4effe1de9b",
+      "exports": [
+        "GioHangModal"
+      ],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "frontend/src/components/customer/GoiPhucVuModal.tsx",
+      "lines": 173,
+      "sha256": "dfb59a1ac31b31cdef6f61bc4235d53b08086d17bdbdc4db45e7140e3fc4ec5a",
+      "exports": [
+        "GoiPhucVuModal"
+      ],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "frontend/src/components/customer/GoiYChiNhanhGanNhatModal.tsx",
+      "lines": 375,
+      "sha256": "a7d5a92ce4ef483c22b7212bd953d3db09f11fb9e6ddb2f22e73a3080b27aa4e",
+      "exports": [
+        "GoiYChiNhanhGanNhatModal"
+      ],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "frontend/src/components/customer/HoiVienModal.tsx",
+      "lines": 156,
+      "sha256": "77e4aa72b59e7c704e0fb4ed5020ca7fd1ee5d4c29a082f4fe734698adb1292d",
+      "exports": [
+        "HoiVienModal"
+      ],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "frontend/src/components/customer/ThanhCongCuKhachHang.css",
+      "lines": 109,
+      "sha256": "5ad9e45a07fd1e0c4daf36507fddac463f2afcff8a0ab9d7751a966a0ab801cc",
+      "exports": [],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "frontend/src/components/customer/ThanhDanhMucMon.tsx",
+      "lines": 156,
+      "sha256": "8c4342202ee902bcc70874b34cbec116510235204dbae99b2cfd2ff136536641",
+      "exports": [
+        "ThanhDanhMucMon"
+      ],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "frontend/src/components/customer/ThanhToanDonHangModal.tsx",
+      "lines": 341,
+      "sha256": "ea78b39ca4ed7e3f33d5481fe59a058cb7bcf105dcf5f8e1d83df79ef93cbd11",
+      "exports": [
+        "ThanhToanDonHangModal"
+      ],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "frontend/src/components/customer/TheMonAn.tsx",
+      "lines": 296,
+      "sha256": "b0037d334f9e43c9a004f0f51fe225d09cfcd17c5219f2ce3e03c7b6d81312cc",
+      "exports": [
+        "TheMonAn"
+      ],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "frontend/src/components/customer/TheoDoiDonHang.tsx",
+      "lines": 482,
+      "sha256": "630cfdbf0ff8e7f4af99c7922b80a1a8bd39beb85831e84364bd97adc2390531",
+      "exports": [
+        "TheoDoiDonHang"
+      ],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "frontend/src/components/customer/TrangChuHero.css",
+      "lines": 681,
+      "sha256": "ca473878de633d10f6a533eba16d8eee94a0329404e63d823904350fdba6b59c",
+      "exports": [],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "frontend/src/components/customer/TrangChuKhachHang.tsx",
+      "lines": 473,
+      "sha256": "78f6e2349927691df3e0256215916485362b949d58a62c46baa3df4b54c37282",
+      "exports": [
+        "TrangChuKhachHang"
+      ],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "frontend/src/components/customer/TrangCuaHang.css",
+      "lines": 229,
+      "sha256": "6490ef8f8d49e41252909bfe95ad70ff4b5c8548975856019dee9e273d6a8ee1",
+      "exports": [],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "frontend/src/components/customer/TrangCuaHang.tsx",
+      "lines": 194,
+      "sha256": "050375e32a6436c5f6f8f9e192277d5a023385bccd0d0cf654dd7dd097f4537d",
+      "exports": [
+        "TrangCuaHang"
+      ],
+      "methods": [
+        "googleMapsUrl"
+      ],
+      "tables": []
+    },
+    {
+      "path": "frontend/src/components/customer/TrangThucDon.css",
+      "lines": 461,
+      "sha256": "c7908412fa25d229a66ce37dd98a27dcfa4f23ff335977f6bd71c99f9377b7db",
+      "exports": [],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "frontend/src/components/customer/TrangThucDon.tsx",
+      "lines": 330,
+      "sha256": "97a707843f8afc60ebb7a5f04705daa89c65c1ff9311a9004f4c538aba6c2ab8",
+      "exports": [
+        "TrangThucDon"
+      ],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "frontend/src/components/customer/TrangUuDai.css",
+      "lines": 340,
+      "sha256": "0980e41b1d388951c3197579b5b1e1f71688cc6aef4f8c336ca5abe79c2256c6",
+      "exports": [],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "frontend/src/components/customer/TrangUuDai.tsx",
+      "lines": 263,
+      "sha256": "e681346de2f4ef104185ae0f3db137eccf975798268025d446b52e79c348545d",
+      "exports": [
+        "TrangUuDai"
+      ],
+      "methods": [
+        "formatExpiry"
+      ],
+      "tables": []
+    },
+    {
+      "path": "frontend/src/components/customer/TroLyAmThucAI.tsx",
+      "lines": 1968,
+      "sha256": "bae0aba5a64782882f4a02c043c9f9470d6902925487e1e07ab09870fdeb470b",
+      "exports": [
+        "AiPlateIcon",
+        "TroLyAmThucAI"
+      ],
+      "methods": [
+        "renderFormattedText",
+        "normalizeVietnamese",
+        "findDishByNameInQuery",
+        "detectTasteAndCravingIntent",
+        "isAskingForDishRecommendations",
+        "matchDishesForQuery",
+        "handleCustomerScenarioOrFallback",
+        "askRealOmniscientAI"
+      ],
+      "tables": []
+    },
+    {
+      "path": "frontend/src/components/customer/TuyChonMonAnModal.tsx",
+      "lines": 373,
+      "sha256": "ff5e829ee3e83be400c28fcb214405293c502685b2a5f5f098ddaa66c8901638",
+      "exports": [
+        "TuyChonMonAnModal"
+      ],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "frontend/src/components/kitchen/ManHinhBepKDS.tsx",
+      "lines": 824,
+      "sha256": "7fdc1bfc226ffefbb7d3666a441530d7025fb285edb851b01bd48aaf463270d8",
+      "exports": [
+        "ManHinhBepKDS"
+      ],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "frontend/src/components/staff/DanhSachDonHang.tsx",
+      "lines": 391,
+      "sha256": "0bea0d8fd494d162a624cb97d95d841839dd268021fde442c86b6951a92bae45",
+      "exports": [
+        "DanhSachDonHang"
+      ],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "frontend/src/components/staff/GiaoDienNhanVien.tsx",
+      "lines": 306,
+      "sha256": "d49cf4f4094097914032f26b266d0d29bdd2cc387d30beba3ce808cb7f9c9a3e",
+      "exports": [
+        "GiaoDienNhanVien"
+      ],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "frontend/src/components/staff/SoDoBanAn.tsx",
+      "lines": 614,
+      "sha256": "49859e05ea37c5f44760af5ed717845655902a96b4c7fe032578d913bd2ee80c",
+      "exports": [
+        "SoDoBanAn"
+      ],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "frontend/src/components/staff/YeuCauGoiPhucVu.tsx",
+      "lines": 122,
+      "sha256": "af7c1c99987f11bfaf1ddf68a24b9bc890c6d63c1410c4959897918654d13e43",
+      "exports": [
+        "YeuCauGoiPhucVu"
+      ],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "frontend/src/context/AuthContext.tsx",
+      "lines": 384,
+      "sha256": "55caa2d92b56f6b21f6dade9fda254f344218ea8dd63265d83ff03562dc8e7d2",
+      "exports": [
+        "AuthProvider",
+        "useAuth"
+      ],
+      "methods": [
+        "readUser",
+        "workspaceStorageKey"
+      ],
+      "tables": []
+    },
+    {
+      "path": "frontend/src/context/RestaurantContext.tsx",
+      "lines": 1536,
+      "sha256": "e3adad147a893b1ba9198d32f0eeaf5e11963ff1e53e32752bd7380c48ba5956",
+      "exports": [
+        "RestaurantProvider",
+        "useRestaurant"
+      ],
+      "methods": [
+        "ensureFreshRealtimeEpoch"
+      ],
+      "tables": []
+    },
+    {
+      "path": "frontend/src/data/duLieuKhoiTao.ts",
+      "lines": 433,
+      "sha256": "446e8ec51b03112545ad80aa4266e5abc991e253693304869308bf8983a70268",
+      "exports": [
+        "initialBranches",
+        "initialCategories",
+        "initialMenuItems",
+        "initialTables",
+        "DEMO_DEFAULT_PASSWORD",
+        "initialUsers",
+        "initialVouchers",
+        "initialOrders",
+        "initialCustomers",
+        "initialReviews",
+        "initialAuditLogs"
+      ],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "frontend/src/features/personnel/EmployeeWorkspaces.css",
+      "lines": 627,
+      "sha256": "23b53886af666d7f050707465ebc994a11008c655a3aa89de86117d86437fdb4",
+      "exports": [],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "frontend/src/features/personnel/EmployeeWorkspaces.tsx",
+      "lines": 968,
+      "sha256": "ee78426894bcb1c52f69207478d82832ecb07f35399baf1a989e2019fe0cfcf4",
+      "exports": [
+        "EmployeeWorkspaces"
+      ],
+      "methods": [
+        "errorText",
+        "EmployeeWorkspaces",
+        "openPermissions",
+        "savePermissions",
+        "openAddModal",
+        "handleCreateStaff",
+        "openEditModal",
+        "handleUpdateStaff",
+        "toggleLockStaff"
+      ],
+      "tables": []
+    },
+    {
+      "path": "frontend/src/index.css",
+      "lines": 1038,
+      "sha256": "faec2986ede399cd40de66fe39337ddb4482470c606d5abda559d2a8089e2c52",
+      "exports": [],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "frontend/src/lib/apiClient.ts",
+      "lines": 111,
+      "sha256": "c92cf5c00e7d1449cc5306af07ab9708ad1b88d0f2ae4326f5ddbaa23b2be572",
+      "exports": [
+        "ApiError",
+        "apiBaseUrl",
+        "ApiClient"
+      ],
+      "methods": [
+        "apiBaseUrl"
+      ],
+      "tables": []
+    },
+    {
+      "path": "frontend/src/lib/authProfile.ts",
+      "lines": 144,
+      "sha256": "75b239e53f732daf9f9aab5023cad6937284facb857d12e134217b43324a6dbd",
+      "exports": [
+        "canOpenWorkspace",
+        "workspaceBranch",
+        "loginWorkspace",
+        "restoreWorkspace",
+        "canUpdateOrderItemStatus",
+        "canUpdateOrderStatus",
+        "profileToUser",
+        "matchesLoginRole",
+        "authErrorMessage"
+      ],
+      "methods": [
+        "canUseGrantedWorkspace",
+        "canOpenWorkspace",
+        "workspaceBranch",
+        "loginWorkspace",
+        "restoreWorkspace",
+        "canUpdateOrderItemStatus",
+        "canUpdateOrderStatus",
+        "profileToUser",
+        "matchesLoginRole",
+        "authErrorMessage"
+      ],
+      "tables": []
+    },
+    {
+      "path": "frontend/src/lib/firebase.ts",
+      "lines": 45,
+      "sha256": "d3ae0c96239b2df61c4432eb45dc6c29ad96dc6a2cdd8e19c3e22c8fcf5b6a07",
+      "exports": [
+        "isFirebaseConfigured",
+        "firebaseAuth",
+        "firebaseDb",
+        "firebaseAnalytics"
+      ],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "frontend/src/lib/firestoreSync.ts",
+      "lines": 512,
+      "sha256": "1a8731c0653b9f30d68a9ebb9109a439570947b16ddc1834a1655bc2ce59f4e9",
+      "exports": [
+        "isFirebaseSignedIn",
+        "sanitizeMenuItemForCloud",
+        "stripUndefined",
+        "isCloudSyncAvailable",
+        "subscribeMenuItemsCloud",
+        "subscribeStateDocCloud",
+        "sanitizeOrderForCloud",
+        "sanitizeTableForCloud",
+        "sanitizeStaffCallForCloud",
+        "subscribeOrdersCloud",
+        "subscribeTablesCloud",
+        "subscribeStaffCallsCloud"
+      ],
+      "methods": [
+        "isFirebaseSignedIn",
+        "sanitizeMenuItemForCloud",
+        "isCloudSyncAvailable",
+        "subscribeMenuItemsCloud",
+        "saveMenuItemCloud",
+        "updateMenuItemAvailabilityCloud",
+        "deleteMenuItemCloud",
+        "syncAllMenuItemsCloud",
+        "fetchMenuItemsOnceCloud",
+        "sanitizeOrderForCloud",
+        "sanitizeTableForCloud",
+        "sanitizeStaffCallForCloud",
+        "subscribeOrdersCloud",
+        "saveOrderCloud",
+        "deleteAllOrdersCloud",
+        "subscribeTablesCloud",
+        "saveTableCloud",
+        "deleteTableCloud",
+        "syncAllTablesCloud",
+        "subscribeStaffCallsCloud",
+        "saveStaffCallCloud",
+        "deleteAllStaffCallsCloud",
+        "fetchAllCloudDataOnce"
+      ],
+      "tables": []
+    },
+    {
+      "path": "frontend/src/main.tsx",
+      "lines": 11,
+      "sha256": "484f93f3048565a86a47e308f5a12ee27aa12f5291f3b52a4bb5dc03d887dbc7",
+      "exports": [],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "frontend/src/types/index.ts",
+      "lines": 209,
+      "sha256": "ca7ad0c75b317052387c57d9701cee473a8a4bccd55dbda8a78e70717fa230ce",
+      "exports": [],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "frontend/src/utils/dinhDang.ts",
+      "lines": 33,
+      "sha256": "8a7cd537c6ed67018427b0a5abf6cb500000ac5627371c963e0d55803f328121",
+      "exports": [
+        "formatVND",
+        "formatSTT",
+        "formatDateTime",
+        "formatTime",
+        "getElapsedTimeMinutes"
+      ],
+      "methods": [
+        "formatVND",
+        "formatSTT",
+        "formatDateTime",
+        "formatTime",
+        "getElapsedTimeMinutes"
+      ],
+      "tables": []
+    },
+    {
+      "path": "frontend/src/utils/hieuUngAmThanh.ts",
+      "lines": 120,
+      "sha256": "af07dd4a2eb12f206fa9d905c5efc87a2d9935dc6cc02eb19c218f05e22c6a1d",
+      "exports": [
+        "soundEffects"
+      ],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "frontend/src/utils/viTriChiNhanh.ts",
+      "lines": 67,
+      "sha256": "7cc52c5468961daf1321129b2e6962e7347676ade3090073c2d3084fd5247a9d",
+      "exports": [
+        "resolveBranchCoords",
+        "calculateDistanceKm",
+        "formatDistanceKm",
+        "sortBranchesByDistance"
+      ],
+      "methods": [
+        "resolveBranchCoords",
+        "calculateDistanceKm",
+        "formatDistanceKm",
+        "sortBranchesByDistance"
+      ],
+      "tables": []
+    },
+    {
+      "path": "frontend/tests/apiClient.test.ts",
+      "lines": 60,
+      "sha256": "badc183b441c8c2f16f00feb903cb990b949a1d8f3ebd11a1a9c21f9aa5bd81c",
+      "exports": [],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "frontend/tests/authProfile.test.ts",
+      "lines": 74,
+      "sha256": "f4f583ed1610ab38aa319345a3ee0df6e3775a606e0f1a35e1cfb58732ca2fca",
+      "exports": [],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "frontend/vite.config.ts",
+      "lines": 25,
+      "sha256": "ccfe23e6c79afd42514fc34540b114a929256c0ec61e0c50927218cd5a5f0b82",
+      "exports": [],
+      "methods": [
+        "lanSyncPlugin"
+      ],
+      "tables": []
+    },
+    {
+      "path": "mobile/README.md",
+      "lines": 101,
+      "sha256": "f6780fc36db8a2f7d81d3c4c9369a400f45054cc4037363bb4a5b6309314876a",
+      "exports": [],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "mobile/analysis_options.yaml",
+      "lines": 36,
+      "sha256": "1f229aabbb10b67e0a4b18a772d8436d36fc0a7eec46ab567c6918549ec442bd",
+      "exports": [],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "mobile/ios/Runner/Assets.xcassets/LaunchImage.imageset/README.md",
+      "lines": 5,
+      "sha256": "853ac958e2416fe2540f6f61165283a3618b71a7ba5f85f65ac41c2158dfcd21",
+      "exports": [],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "mobile/l10n.yaml",
+      "lines": 6,
+      "sha256": "04a7f59e7a9907f02fff749c6881c4413c2d9c6f166a6e00e3042c26a8f41546",
+      "exports": [],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "mobile/lib/app.dart",
+      "lines": 146,
+      "sha256": "4edc10ef44c363621e729344817e4ca469ec1c90e968bd17631a6746f80d6304",
+      "exports": [],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "mobile/lib/core/app_theme.dart",
+      "lines": 149,
+      "sha256": "bcd50c6e772d8215d3565d4341306d75cb2f251d6a599f64e5854072c225d41f",
+      "exports": [],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "mobile/lib/core/authorized_api.dart",
+      "lines": 137,
+      "sha256": "8c35b2d09e1a0076281ffcc183151ceacf4908a3dc755ad29140cbb9f593cd27",
+      "exports": [],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "mobile/lib/core/dine_widgets.dart",
+      "lines": 143,
+      "sha256": "d20e1021bae5b63738e9c81f329b0d10e56924b89a990c693c73915cd9695b52",
+      "exports": [],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "mobile/lib/core/firebase_api_interceptor.dart",
+      "lines": 63,
+      "sha256": "1bb5cdd229d749db28d28831d7e985eef52eb59a9ea53f79a1013dcdd343d240",
+      "exports": [],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "mobile/lib/core/firebase_config.dart",
+      "lines": 32,
+      "sha256": "16966b90109381ef19998ef47f0c1c796abcb32170b0095c328c608c9090ee4d",
+      "exports": [],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "mobile/lib/core/firebase_services.dart",
+      "lines": 135,
+      "sha256": "2cbf41def21734700cafa4b216e09c9dba9a1aca711372b533b24c1232a8a343",
+      "exports": [],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "mobile/lib/core/network.dart",
+      "lines": 52,
+      "sha256": "95ecf47bb31f038ad3f6fca37e44d221dff3d0924bf19504f2567507a89767a0",
+      "exports": [],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "mobile/lib/core/product_navigation.dart",
+      "lines": 33,
+      "sha256": "582af8b39064e3cec8631d414a2de0568dcde4ed26649315436b824bbb010e45",
+      "exports": [],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "mobile/lib/core/push_notifications.dart",
+      "lines": 30,
+      "sha256": "347a50b51bede984d0cf314d98974bf7b334e3f76def80dff3e414079baaf428",
+      "exports": [],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "mobile/lib/core/status_view.dart",
+      "lines": 31,
+      "sha256": "e1bbd9473808eef14a91b4912f329adc31ee42cbcb334359375d5943ced67707",
+      "exports": [],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "mobile/lib/core/ui_errors.dart",
+      "lines": 55,
+      "sha256": "da7fd865c49126943eeebb610f93484b81ee7b56d8daa152ec7e7fee8d856ee5",
+      "exports": [],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "mobile/lib/features/admin/data/admin_api.dart",
+      "lines": 143,
+      "sha256": "06015a2963980d8a58e51b8ae5dab602409cb8e173825b59354c37abc90b4df3",
+      "exports": [],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "mobile/lib/features/admin/presentation/admin_editor.dart",
+      "lines": 257,
+      "sha256": "aca8b969e5da816802f184eaec761adf96e84110435f394218ed0b936ca4bb60",
+      "exports": [],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "mobile/lib/features/admin/presentation/admin_records.dart",
+      "lines": 485,
+      "sha256": "fb9eb8ec776ae11844cd0be28483257e000bd3e222517647b82ae1e2a4dcfaa5",
+      "exports": [],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "mobile/lib/features/admin/presentation/admin_workspace.dart",
+      "lines": 473,
+      "sha256": "39318ee78ebfdb8c7166aafe912b113524a0d0ef6faacc0fef22e87d1b78a9a2",
+      "exports": [],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "mobile/lib/features/admin/presentation/restaurant_profile_form.dart",
+      "lines": 103,
+      "sha256": "84ab9b4d0de8d9a022f3e0125c624f80269c3346a5dec09bce49cf2775b53bd1",
+      "exports": [],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "mobile/lib/features/admin/presentation/staff_approvals.dart",
+      "lines": 171,
+      "sha256": "a1b4b2f5010a2ce6939d27f9c017acbc482a371c53625b216dcab5104e3da20c",
+      "exports": [],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "mobile/lib/features/admin/presentation/staff_workspace_permissions.dart",
+      "lines": 206,
+      "sha256": "7711f041dd34aafc29aea6cf3834831996311b8e0d1065cfea4e88e0d61a834e",
+      "exports": [],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "mobile/lib/features/auth/data/active_role.dart",
+      "lines": 102,
+      "sha256": "17cf0ad508644d6c86a26f0fe68aff0fff1db61106d4123f4f3d6bb9f6cd56f3",
+      "exports": [],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "mobile/lib/features/auth/data/registration.dart",
+      "lines": 30,
+      "sha256": "04836e37f7217e2fcb9579ab0521ebfb16a4786362ccb1c122e9f86152b80d02",
+      "exports": [],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "mobile/lib/features/auth/data/session.dart",
+      "lines": 195,
+      "sha256": "833584b010f8295047358b9e55bb4972eeaaf8308e1eafba05235746d0e85b44",
+      "exports": [],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "mobile/lib/features/auth/domain/account.dart",
+      "lines": 63,
+      "sha256": "34fc430b9821e56ee25a085968337684b30e23aa40205f12e507ec7afa1b9975",
+      "exports": [],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "mobile/lib/features/auth/presentation/registration_page.dart",
+      "lines": 179,
+      "sha256": "424079bba0b5cc9c32a4210a37e07aaeda33e87ab7a10f3c79f6b49f9430629d",
+      "exports": [],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "mobile/lib/features/auth/presentation/role_selection_page.dart",
+      "lines": 224,
+      "sha256": "dcc53900fee7e5dad856e2bfe91c26f353b95d4af4f6f9cd9f5360945177f9d6",
+      "exports": [],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "mobile/lib/features/auth/presentation/session_page.dart",
+      "lines": 216,
+      "sha256": "c891cdfe451b55f4e9ad5279a0a9abaf783dbe7de9d4d437b870d3103596dbc0",
+      "exports": [],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "mobile/lib/features/auth/presentation/sign_in_page.dart",
+      "lines": 597,
+      "sha256": "09d5e077a76f0ff5fd618e486dde9ea11fe1a5d4a401a5566f27810c86f4a6d4",
+      "exports": [],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "mobile/lib/features/auth/presentation/sign_in_story.dart",
+      "lines": 208,
+      "sha256": "2916f10650b867e9427991aa9bcec8420f252af98a1c29f18a5968b93d3e2567",
+      "exports": [],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "mobile/lib/features/menu/data/cart.dart",
+      "lines": 231,
+      "sha256": "39fc8ae8c298093c2945979ae4ffe0d68cc8e36e0b74ce7dbe76c2c8136f7476",
+      "exports": [],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "mobile/lib/features/menu/data/cart_draft.dart",
+      "lines": 84,
+      "sha256": "667bbe8fec639c2058db797888401899f93f32838e4a46cd00bb892c24481d38",
+      "exports": [],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "mobile/lib/features/menu/data/customer_session.dart",
+      "lines": 24,
+      "sha256": "d07feb203ffc7e9467028f4c6209fda699f6e70484abfa8d96f820b4798ac872",
+      "exports": [],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "mobile/lib/features/menu/data/menu_api.dart",
+      "lines": 121,
+      "sha256": "21d05f0b5b8e2b9ed6a4998aba52b483d01d3f20d2659209e2023cf4a11b50d9",
+      "exports": [],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "mobile/lib/features/menu/data/pending_order.dart",
+      "lines": 37,
+      "sha256": "1675a7de8400dc22763fcd43934d7f2fbcea7518c4b7772cf45e93b6106e16f4",
+      "exports": [],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "mobile/lib/features/menu/data/restaurant_profile.dart",
+      "lines": 10,
+      "sha256": "92744fb4ca08e08f8f1b75cc053030c1819b93f94eca6f504c632a21dff23d4f",
+      "exports": [],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "mobile/lib/features/menu/data/table_entry.dart",
+      "lines": 97,
+      "sha256": "fc80ee634ba7c8ab01a1c0ff6a646ac9d931018ae619f13988289652d0c661da",
+      "exports": [],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "mobile/lib/features/menu/data/tracked_orders.dart",
+      "lines": 85,
+      "sha256": "318928ec7b5661214e3cf4ef079eecaced28756b141503f5b940bdb2696fce86",
+      "exports": [],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "mobile/lib/features/menu/presentation/customer_order_history.dart",
+      "lines": 166,
+      "sha256": "2345d477426acbc244ff6bc3e9b48fa94b4609664250e7d420bdb79d1f4c23cd",
+      "exports": [],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "mobile/lib/features/menu/presentation/customer_session_pane.dart",
+      "lines": 315,
+      "sha256": "49404db4504d863b1ac0c14ccc39b7917bf0871399d5dbb01b70db62bf069390",
+      "exports": [],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "mobile/lib/features/menu/presentation/dish_sheet.dart",
+      "lines": 215,
+      "sha256": "b4f2bf85b5a3e63b897a7871153b2c47e96822c743c88c7172059582d47b47c5",
+      "exports": [],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "mobile/lib/features/menu/presentation/menu_page.dart",
+      "lines": 882,
+      "sha256": "da7a96c293b1e026c2722d2817ee0f309bf35c196beae16a0e8ab70921ada2f2",
+      "exports": [],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "mobile/lib/features/menu/presentation/order_quote_dialog.dart",
+      "lines": 314,
+      "sha256": "56b13146daee2f527eb371d274c4b52c5cd0d1e3965bed686c32a40f6f099637",
+      "exports": [],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "mobile/lib/features/menu/presentation/order_tracking_sheet.dart",
+      "lines": 260,
+      "sha256": "09ada452e7bfa25151e8f618d3af8d9804d1703c63c8cf50a0294b840e3c2bb2",
+      "exports": [],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "mobile/lib/features/menu/presentation/table_link_page.dart",
+      "lines": 136,
+      "sha256": "bc86c90595fe33c0d998ebfaa2871e314ec06a3a6beffcdd3c70633e4f9d08fc",
+      "exports": [],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "mobile/lib/features/operations/data/operations_api.dart",
+      "lines": 160,
+      "sha256": "14c99f99ae4c38f38f18d1e933b9052e54c80873039559b70929a27b7f307388",
+      "exports": [],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "mobile/lib/features/operations/data/order_models.dart",
+      "lines": 100,
+      "sha256": "dc7d2fe82b21cc47bbab87cf90fd18b68070ae5c7ee0dcbecb2a57921fa8eaec",
+      "exports": [],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "mobile/lib/features/operations/data/service_desk.dart",
+      "lines": 27,
+      "sha256": "45bd6fe48bb7d7460d1a24fdd2d713def6bf4a180b56301da6e07997188f3369",
+      "exports": [],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "mobile/lib/features/operations/presentation/manager_workspace.dart",
+      "lines": 69,
+      "sha256": "6b0a5d0f42254d90adffed2bd2845ae5d9e32c97d37569cc39ad14b0e398bbf6",
+      "exports": [],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "mobile/lib/features/operations/presentation/menu_availability.dart",
+      "lines": 179,
+      "sha256": "8b400f45c32c1aa332e9b601e0a26cbb0f40335bfabd45f34fdf1671d36ce3f7",
+      "exports": [],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "mobile/lib/features/operations/presentation/order_boards.dart",
+      "lines": 639,
+      "sha256": "9cbf008d35b24c9c7f60055c429a622761533e2da66202cd3afabb816f936c82",
+      "exports": [],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "mobile/lib/features/operations/presentation/service_desk.dart",
+      "lines": 195,
+      "sha256": "90961aac77c2ecdf5969d61d4dbb3cc264e5a30e5b5b18d5d49161d869c56925",
+      "exports": [],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "mobile/lib/features/operations/presentation/staff_navigation.dart",
+      "lines": 90,
+      "sha256": "2a3f6a9ecf6815a41b3991f57fc20592975396b6294f1766b9442e7861c6eff7",
+      "exports": [],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "mobile/lib/features/operations/presentation/workspace_body.dart",
+      "lines": 142,
+      "sha256": "0436565ba0b59b466b1ddb174787a349633927a7d202bb18ad65cf15d3807856",
+      "exports": [],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "mobile/lib/features/tables/data/tables_api.dart",
+      "lines": 119,
+      "sha256": "a042392b20e1134c77668e651cf3cd427847e2249312e58c68ee117b824baa1a",
+      "exports": [],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "mobile/lib/features/tables/presentation/print_table_qr.dart",
+      "lines": 3,
+      "sha256": "e2b43cc9426d934600361f43a19a3748d94ea4c4c2c8bef8a5fed79ebe0f490b",
+      "exports": [],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "mobile/lib/features/tables/presentation/print_table_qr_stub.dart",
+      "lines": 5,
+      "sha256": "1b41a037493405b41a6b8f4d0035588136a1477f30421beeac3e301cca7d5ccb",
+      "exports": [],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "mobile/lib/features/tables/presentation/print_table_qr_web.dart",
+      "lines": 57,
+      "sha256": "4281355b95d4348d72c7aebef708a00924a3ba2a216fd1165ee92503274d85ac",
+      "exports": [],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "mobile/lib/features/tables/presentation/tables_page.dart",
+      "lines": 554,
+      "sha256": "525821b68a5965ffd527ab416f4c19de042a385020a5445148e5d1617570874c",
+      "exports": [],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "mobile/lib/main.dart",
+      "lines": 34,
+      "sha256": "0f97b9e374b9846ccaa2096280eea8763721b5f30697505a70cf132cf6ca51d7",
+      "exports": [],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "mobile/pubspec.yaml",
+      "lines": 121,
+      "sha256": "1f115e2f06179d2af8b1f630854c1df64ac66875f01e9707307085f9c594db95",
+      "exports": [],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "mobile/test/browser/table_qr_print.dart",
+      "lines": 16,
+      "sha256": "259f16cb0d4c9fe5e9fa0466dacb7b6f28125a03456a7cdc2b77dc48778fa331",
+      "exports": [],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "mobile/test/customer_navigation_test.dart",
+      "lines": 127,
+      "sha256": "3d31ec80ce94fedaf81690adda6b6bc2ae7074062772537e96de14e46cbcdfc4",
+      "exports": [],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "mobile/test/customer_order_history_test.dart",
+      "lines": 87,
+      "sha256": "3a315d385dad097467c2dcb93c0de117a2959544287bd0a89cdd7a78c9091fa1",
+      "exports": [],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "mobile/test/live_order_queue_test.dart",
+      "lines": 107,
+      "sha256": "d7c09f06de2761387f529d695bf647db40cfe98ac33aa0b6549cb4501e398f5f",
+      "exports": [],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "mobile/test/menu_availability_test.dart",
+      "lines": 114,
+      "sha256": "95aea1df5385b608365dfab8d5fcd7e2a9141ae023f7b0767a79a30a01e813f7",
+      "exports": [],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "mobile/test/order_quote_dialog_test.dart",
+      "lines": 155,
+      "sha256": "8c9ab47a451ffe55a61bf04224799e65edf01f1d33f0b7aaa51d5f1f0c3b71bb",
+      "exports": [],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "mobile/test/staff_workspace_permissions_test.dart",
+      "lines": 243,
+      "sha256": "de0224f499b1fa5eb731807f4d3ee0d150628a1f41f879fbfd5b06772d974382",
+      "exports": [],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "mobile/test/stage_two_api_test.dart",
+      "lines": 214,
+      "sha256": "8ebd0a2eb47cec6a1d166ee24853803796199f9f4c59c0db01fdf4d1ae949c97",
+      "exports": [],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "mobile/test/stage_two_menu_test.dart",
+      "lines": 196,
+      "sha256": "e7ea22cf0d472d3fe0e125c3c0beeb79fbc6acfdfcfa2814a1d6c2ebad2d9cb6",
+      "exports": [],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "mobile/test/stage_two_workspace_test.dart",
+      "lines": 765,
+      "sha256": "294af74f06202e97ae4a99a576452e482927d360f153f99e9d784a267b77aaaf",
+      "exports": [],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "mobile/test/support/test_preferences.dart",
+      "lines": 18,
+      "sha256": "3789d03d354aa144770ce64ca5aa6e94745268c79f8959f8d3c215f84f46fb93",
+      "exports": [],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "mobile/test/tracked_orders_test.dart",
+      "lines": 107,
+      "sha256": "65d676f5f06c4ac6b964b10b2e518aca8b2e10a693a630971ecbf5593ca9fb44",
+      "exports": [],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "mobile/test/web_smoke_test.dart",
+      "lines": 20,
+      "sha256": "9383215651fe6f616622cff366ddf3b67a072ac00c81e6ff040a4957fef6b720",
+      "exports": [],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "mobile/test/widget_test.dart",
+      "lines": 177,
+      "sha256": "739ecde30653ad4c1f7174606ebd044013af8cd30acf2b42422c55ee7c90a246",
+      "exports": [],
+      "methods": [],
+      "tables": []
+    },
+    {
+      "path": "mobile/test/workspace_permission_refresh_test.dart",
+      "lines": 177,
+      "sha256": "de1cc81ba0e9a640b2d2b62fbd460a149f1943ec720113fdddb038c2ead5fb28",
+      "exports": [],
+      "methods": [],
+      "tables": []
+    }
+  ]
+}

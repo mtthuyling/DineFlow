@@ -1,0 +1,1048 @@
+{
+  "sourceCommit": "3fa863f41c6dbe912b691b52bfb531b2a74c81e5",
+  "demoUrl": "https://dine-flow-kappa-sepia.vercel.app/",
+  "brand": {
+    "primary": "#DB9558",
+    "hover": "#C57E42",
+    "cream": "#FCF9EA",
+    "sage": "#97A87A",
+    "soft": "#A8BBA3",
+    "ink": "#3D2C1E",
+    "muted": "#6B6356",
+    "border": "#D8E0D2",
+    "white": "#FFFFFF",
+    "logoRed": "#D43326",
+    "font": "Arial"
+  },
+  "productSlides": [
+    {
+      "title": "DineFlow",
+      "subtitle": "Một nền tảng, kết nối vận hành nhà hàng",
+      "layout": "cover",
+      "points": [],
+      "image": null,
+      "notes": "DineFlow là dự án sản phẩm của nhóm, kết nối trải nghiệm thực khách với phục vụ, bếp và quản trị. Hôm nay chúng ta đi theo một hành trình tại bàn, sau đó nhìn vào cách đội ngũ xây dựng hệ thống. Giao diện minh họa lấy từ code main ngày 02/12/2026 và chạy trong môi trường demo cô lập. Đây là bản giới thiệu năng lực sản phẩm, chưa phải chứng nhận sẵn sàng vận hành thương mại.",
+      "sources": [
+        "frontend/src/components/customer/TrangChuKhachHang.tsx",
+        "frontend/src/App.tsx"
+      ]
+    },
+    {
+      "title": "Khi một đơn hàng đi qua nhiều người",
+      "subtitle": "Thông tin dễ đứt đoạn giữa bàn ăn, quầy phục vụ và bếp",
+      "layout": "problem",
+      "points": [
+        "Ghi món và truyền đơn thủ công",
+        "Khách khó biết món đang ở đâu",
+        "Thiếu người nhưng khó đổi phân công",
+        "Thanh toán và báo cáo rời rạc"
+      ],
+      "image": null,
+      "notes": "Hãy hình dung một bàn có thêm món và một nhân viên đang nghỉ ca. Khách hỏi tiến độ, phục vụ hỏi bếp, quản lý cần biết tiền đã thu. Bài toán của DineFlow là giữ các thao tác này trong một luồng dễ theo dõi. Đây là các tình huống thiết kế mà nhóm hướng tới, không phải kết quả khảo sát hay số liệu thị trường đã đo lường.",
+      "sources": [
+        "README.md"
+      ]
+    },
+    {
+      "title": "Kết nối một vòng phục vụ",
+      "subtitle": "Mỗi bộ phận nhận việc trong không gian phù hợp",
+      "layout": "flow",
+      "points": [
+        "Chọn món",
+        "Tiếp nhận",
+        "Chế biến",
+        "Phục vụ",
+        "Thanh toán"
+      ],
+      "image": null,
+      "notes": "Khách chọn món, phục vụ tiếp nhận, bếp chế biến và nhân viên hoàn tất phục vụ. Sau thanh toán, thông tin đơn trở thành đầu vào quản trị. Điểm cần quan sát trong demo là trạng thái công việc thay đổi theo từng bước. Hiệu quả giảm thời gian và giảm sai sót là giá trị hướng tới, chưa có nghiên cứu đo lường để công bố phần trăm cải thiện.",
+      "sources": [
+        "frontend/src/components/customer/GiaoDienKhachHang.tsx",
+        "frontend/src/components/staff/DanhSachDonHang.tsx",
+        "frontend/src/components/kitchen/ManHinhBepKDS.tsx"
+      ]
+    },
+    {
+      "title": "Bốn workspace, thêm phạm vi quản lý",
+      "subtitle": "Một trải nghiệm liên kết cho khách và đội vận hành",
+      "layout": "ecosystem",
+      "points": [
+        "Khách hàng khám phá và đặt món",
+        "Phục vụ quản lý bàn và đơn",
+        "Bếp theo dõi món cần chế biến",
+        "Admin quản trị, Manager theo chi nhánh"
+      ],
+      "image": null,
+      "notes": "Workspace là không gian làm việc tương ứng quyền tài khoản. Ngoài bốn nhóm chính, code có Manager để quản lý theo chi nhánh. Việc chọn workspace không tự tạo quyền. Các phần sau sẽ chỉ ra sự khác nhau giữa chuyển giao diện, kiểm tra Firestore và kiểm tra quyền tại API.",
+      "sources": [
+        "frontend/src/App.tsx",
+        "frontend/src/lib/authProfile.ts",
+        "backend/app/Auth/RestaurantAccess.php"
+      ]
+    },
+    {
+      "title": "Trải nghiệm trên màn hình lớn và nhỏ",
+      "subtitle": "Web responsive hiện tại, nền tảng đóng gói Android đã có cấu hình",
+      "layout": "devices",
+      "points": [
+        "Desktop cho quản trị và bếp",
+        "Mobile Web cho hành trình tại bàn",
+        "Capacitor có cấu hình Android"
+      ],
+      "image": [
+        "customer-menu-desktop",
+        "customer-menu-mobile"
+      ],
+      "notes": "Cùng giao diện React thích ứng với kích thước màn hình. Bản chụp điện thoại ở đây là Mobile Web, không phải ảnh chứng minh APK đã phát hành. Repository có cấu hình Capacitor và Android project, đồng thời vẫn giữ ứng dụng Flutter riêng. Chúng ta sẽ phân biệt trạng thái này ở phần kiến trúc và triển khai.",
+      "sources": [
+        "frontend/capacitor.config.ts",
+        "frontend/android/app/build.gradle",
+        "mobile/pubspec.yaml"
+      ]
+    },
+    {
+      "title": "Quét QR để gắn đúng bàn",
+      "subtitle": "Đưa khách vào đúng chi nhánh và ngữ cảnh gọi món",
+      "layout": "feature",
+      "points": [
+        "Mở camera hoặc nhập đường dẫn",
+        "Nhận diện chi nhánh và bàn",
+        "Yêu cầu gắn bàn trước giỏ hàng"
+      ],
+      "image": "staff-table-qr",
+      "notes": "Code Web hiện tại có modal quét QR với hướng dẫn cấp quyền camera và cách chọn bàn dự phòng. Khi mở đường dẫn có thông tin bàn, giao diện chuyển tới thực đơn theo ngữ cảnh. Luồng duyệt khách tham gia phiên bàn cũng tồn tại trong Laravel, nhưng không được coi là đã nối xuyên suốt vào màn Web hiện tại. QR trong ảnh là mã demo local, không dùng để truy cập bàn production.",
+      "sources": [
+        "frontend/src/components/auth/QuetMaQrModal.tsx",
+        "frontend/src/components/customer/GiaoDienKhachHang.tsx",
+        "backend/app/Http/Controllers/CustomerSessionController.php"
+      ]
+    },
+    {
+      "title": "Thực đơn rõ ràng, dễ khám phá",
+      "subtitle": "Tìm món theo nhu cầu ngay trên điện thoại",
+      "layout": "feature",
+      "points": [
+        "Danh mục, tìm kiếm và khoảng giá",
+        "Sắp xếp món, nhãn nổi bật",
+        "Giá, hình ảnh và trạng thái còn món"
+      ],
+      "image": "customer-menu-desktop",
+      "notes": "Màn thực đơn tách khỏi trang chủ. Khách có thể lọc danh mục và khoảng giá, tìm theo tên rồi xem thông tin món. Phiên bản mới sắp xếp thẻ món hai cột trên điện thoại. Các món trong ảnh lấy từ bộ dữ liệu mẫu của repository, không phải thực đơn đang bán của một nhà hàng được xác nhận.",
+      "sources": [
+        "frontend/src/components/customer/TrangThucDon.tsx",
+        "frontend/src/components/customer/TheMonAn.tsx"
+      ]
+    },
+    {
+      "title": "Tùy chọn món trước khi xác nhận",
+      "subtitle": "Giỏ hàng gom lựa chọn vào một bước kiểm tra cuối",
+      "layout": "dualshot",
+      "points": [
+        "Chọn size và topping",
+        "Điều chỉnh số lượng, ghi chú",
+        "Áp voucher và kiểm tra tổng tiền"
+      ],
+      "image": [
+        "customer-dish-options",
+        "customer-cart"
+      ],
+      "notes": "Chi tiết món cho phép chọn tùy chọn đang có trong code rồi thêm vào giỏ. Giỏ hỗ trợ tăng giảm, xóa và nhập voucher. Phiên bản main mới đã bỏ phần tùy biến nguyên liệu khỏi modal khách, nên slide không quảng cáo khả năng này. Dữ liệu ở đây chỉ được ghi vào trình duyệt demo, không tạo đơn trên hệ thống thật.",
+      "sources": [
+        "frontend/src/components/customer/TuyChonMonAnModal.tsx",
+        "frontend/src/components/customer/GioHangModal.tsx"
+      ]
+    },
+    {
+      "title": "Khách nhìn thấy tiến độ món",
+      "subtitle": "Số thứ tự và trạng thái giúp cuộc trao đổi cụ thể hơn",
+      "layout": "feature",
+      "points": [
+        "Mã thứ tự dễ đối chiếu",
+        "Tiến trình đơn và từng món",
+        "Gọi thêm món hoặc gọi phục vụ"
+      ],
+      "image": "customer-tracking",
+      "notes": "Mã đơn và các bước chế biến giúp khách hiểu việc gì đang diễn ra. Giao diện Web dùng dữ liệu đơn trong RestaurantContext. Laravel có thêm bộ đếm hàng chờ và ước lượng chuẩn bị, nhưng không có bằng chứng màn Web chính đã gọi toàn bộ các API đó. Vì vậy chúng ta không công bố một hệ thống ETA hoàn chỉnh cho mọi kênh.",
+      "sources": [
+        "frontend/src/components/customer/TheoDoiDonHang.tsx",
+        "backend/app/Orders/LiveOrderQueue.php",
+        "backend/app/Orders/PreparationEstimate.php"
+      ]
+    },
+    {
+      "title": "Thanh toán tiền mặt và VietQR",
+      "subtitle": "Thông tin thanh toán gắn với đơn và bàn",
+      "layout": "feature",
+      "points": [
+        "Chọn phương thức thanh toán",
+        "VietQR kèm số tiền, nội dung",
+        "Theo dõi trạng thái hóa đơn"
+      ],
+      "image": "customer-payment",
+      "notes": "VietQR hiển thị thông tin để người dùng thực hiện chuyển khoản. Code Web hiện đánh dấu thanh toán sau thao tác xác nhận của người dùng. Laravel có luồng yêu cầu, xác nhận và hoàn tiền riêng. Chưa có bằng chứng webhook ngân hàng đối soát tự động. Khi demo chỉ mở giao diện, không bấm xác nhận thu tiền hay thực hiện chuyển khoản thật.",
+      "sources": [
+        "frontend/src/components/customer/ThanhToanDonHangModal.tsx",
+        "backend/app/Orders/SessionPayment.php",
+        "backend/app/Orders/VietQrPayload.php"
+      ],
+      "footnote": "VietQR hỗ trợ chuyển khoản. Chưa tích hợp xác nhận giao dịch ngân hàng tự động"
+    },
+    {
+      "title": "Ưu đãi và chăm sóc hội viên",
+      "subtitle": "Kết nối voucher với trải nghiệm quay lại",
+      "layout": "dualshot",
+      "points": [
+        "Mã giảm giá và điều kiện áp dụng",
+        "Hạng hội viên, điểm thưởng",
+        "Đánh giá và danh sách khách hàng"
+      ],
+      "image": [
+        "customer-promotions",
+        "admin-crm"
+      ],
+      "notes": "Bên khách có trang ưu đãi riêng, sao chép mã và thông tin hội viên. Bên quản trị có CRM, hạng thẻ, điểm và phản hồi. Một phần dữ liệu CRM hiện lưu ở localStorage; không nên trình bày như hệ thống khách hàng doanh nghiệp đã đồng bộ hoàn chỉnh. Các tên và địa chỉ trong bộ ảnh đã dùng dữ liệu demo ẩn danh.",
+      "sources": [
+        "frontend/src/components/customer/TrangUuDai.tsx",
+        "frontend/src/components/admin/QuanLyKhachHang.tsx",
+        "frontend/src/components/customer/DanhGiaDichVuModal.tsx"
+      ]
+    },
+    {
+      "title": "Khám phá thương hiệu và chọn món",
+      "subtitle": "Câu chuyện ẩm thực, địa điểm và trợ lý trong cùng trải nghiệm",
+      "layout": "dualshot",
+      "points": [
+        "Trang cửa hàng và chỉ đường",
+        "Gợi ý chi nhánh gần vị trí",
+        "Trợ lý gợi ý món, thao tác giỏ"
+      ],
+      "image": [
+        "customer-stores",
+        "customer-assistant"
+      ],
+      "notes": "Các cập nhật mới mở rộng phần khám phá thương hiệu với câu chuyện ẩm thực và danh sách cửa hàng. Chỉ đường dùng liên kết Google Maps, gợi ý gần nhất cần khách cho phép vị trí. Trợ lý có logic hội thoại và nhánh gọi dịch vụ mô hình ngoài. Độ chính xác, chi phí và độ sẵn sàng của AI chưa được nghiệm thu trong lần tạo slide này.",
+      "sources": [
+        "frontend/src/components/customer/TrangCuaHang.tsx",
+        "frontend/src/components/customer/GoiYChiNhanhGanNhatModal.tsx",
+        "frontend/src/components/customer/TroLyAmThucAI.tsx"
+      ]
+    },
+    {
+      "title": "Phục vụ làm việc theo bàn và đơn",
+      "subtitle": "Tập trung các thao tác của một ca phục vụ",
+      "layout": "feature",
+      "points": [
+        "Sơ đồ bàn theo khu vực",
+        "Tiếp nhận và cập nhật đơn",
+        "Nhận yêu cầu từ khách"
+      ],
+      "image": "staff-tables",
+      "notes": "Phục vụ có một màn hình tập trung để quan sát trạng thái bàn và chuyển sang danh sách đơn. Dữ liệu demo minh họa các trạng thái khác nhau để nhìn rõ cách ứng dụng tổ chức công việc. Các thao tác thực tế vẫn phụ thuộc quyền của tài khoản và chi nhánh, không phụ thuộc việc hiển thị một nút trên màn hình.",
+      "sources": [
+        "frontend/src/components/staff/GiaoDienNhanVien.tsx",
+        "frontend/src/components/staff/SoDoBanAn.tsx"
+      ]
+    },
+    {
+      "title": "Bàn ăn có ngữ cảnh phục vụ rõ ràng",
+      "subtitle": "QR, khu vực và trạng thái hỗ trợ nhân viên tại sảnh",
+      "layout": "feature",
+      "points": [
+        "Lọc theo khu vực và trạng thái",
+        "Xem, in hoặc tải QR của bàn",
+        "Chuyển bàn và gộp bàn trong Web"
+      ],
+      "image": "admin-tables",
+      "notes": "Sơ đồ bàn biểu diễn khu vực, sức chứa và tình trạng phục vụ. Web có thao tác chuyển và gộp bàn, trong khi Laravel có thực thể phiên bàn để mở, đóng và ký QR. Đây là hai triển khai đang cùng tồn tại, cần hoàn thiện kiểm thử liên thông trước khi khẳng định mọi chức năng dùng chung một đường dữ liệu.",
+      "sources": [
+        "frontend/src/components/staff/SoDoBanAn.tsx",
+        "frontend/src/components/admin/QuanLyBanVaMaQR.tsx",
+        "backend/app/Http/Controllers/DiningTableController.php"
+      ]
+    },
+    {
+      "title": "Một danh sách theo sát công việc",
+      "subtitle": "Từ nhận đơn đến mang món ra bàn",
+      "layout": "feature",
+      "points": [
+        "Tiếp nhận đơn mới",
+        "Theo dõi và cập nhật phục vụ",
+        "Hỗ trợ thanh toán, xử lý yêu cầu"
+      ],
+      "image": "staff-orders",
+      "notes": "Nhân viên theo dõi danh sách theo trạng thái thay vì trao đổi bằng các phiếu rời. Đơn trong demo có món đang chuẩn bị, đã xong và chờ thanh toán. Điểm quan trọng là thứ tự thao tác rõ ràng và một mã đơn để đối chiếu, không phải số liệu chứng minh đã phục vụ bao nhiêu khách ngoài thực tế.",
+      "sources": [
+        "frontend/src/components/staff/DanhSachDonHang.tsx",
+        "frontend/src/components/staff/YeuCauGoiPhucVu.tsx"
+      ]
+    },
+    {
+      "title": "KDS đưa món cần làm lên trước",
+      "subtitle": "Bếp nhìn thấy phiếu, ghi chú và tiến độ chế biến",
+      "layout": "feature",
+      "points": [
+        "Lọc chờ nấu, đang nấu, đã xong",
+        "Xử lý từng món hoặc cả phiếu",
+        "Âm thanh và cảnh báo chờ lâu"
+      ],
+      "image": "kitchen-kds",
+      "notes": "KDS là Kitchen Display System, màn hình hiển thị công việc của bếp. Trên phiếu có số đơn, bàn, số lượng và ghi chú. Bếp cập nhật từng món hoặc hoàn tất phiếu. Các nút hết món và xuất kho/hao hụt có giao diện, nhưng không nên suy ra đã có phân hệ kho nguyên liệu hoàn chỉnh nếu chưa xác minh xử lý và lưu trữ tương ứng.",
+      "sources": [
+        "frontend/src/components/kitchen/ManHinhBepKDS.tsx",
+        "frontend/src/utils/hieuUngAmThanh.ts"
+      ]
+    },
+    {
+      "title": "Một đơn, nhiều lần bàn giao",
+      "subtitle": "Trạng thái giúp khách, phục vụ và bếp cùng theo dõi",
+      "layout": "flow",
+      "points": [
+        "Đã tiếp nhận",
+        "Đang chế biến",
+        "Món đã xong",
+        "Đang phục vụ",
+        "Đã thanh toán"
+      ],
+      "image": null,
+      "notes": "Mỗi điểm trên sơ đồ là một mốc trạng thái có trong mô hình đơn. Người trình bày có thể chọn một món trong KDS rồi đối chiếu trạng thái ở phía phục vụ và khách trong môi trường demo được phép. Code Web đồng bộ Firestore và có làm mới định kỳ. Bộ ảnh này không phải bằng chứng thử nghiệm nhiều thiết bị trên production.",
+      "sources": [
+        "frontend/src/types/index.ts",
+        "frontend/src/context/RestaurantContext.tsx",
+        "frontend/src/lib/firestoreSync.ts"
+      ]
+    },
+    {
+      "title": "Thông báo đến đúng lúc cần chú ý",
+      "subtitle": "Âm thanh và yêu cầu tại bàn hỗ trợ phối hợp",
+      "layout": "feature",
+      "points": [
+        "Khách gọi nước, dụng cụ, hóa đơn",
+        "Bếp báo món hoàn thành",
+        "Theo dõi yêu cầu chưa xử lý"
+      ],
+      "image": "staff-orders",
+      "notes": "Code có âm thanh tổng hợp bằng Web Audio và các yêu cầu gọi phục vụ. Trình duyệt có thể cần tương tác người dùng trước khi phát tiếng. Firebase Cloud Messaging và outbox còn có trong backend/mobile, nhưng chưa được xác nhận gửi nhận trên thiết bị thật trong lần bàn giao này. Demo có thể bật chuông và mô tả âm báo thay vì hứa thông báo luôn hoạt động khi ứng dụng đóng.",
+      "sources": [
+        "frontend/src/components/staff/YeuCauGoiPhucVu.tsx",
+        "frontend/src/utils/hieuUngAmThanh.ts",
+        "backend/app/Orders/QueuePushDelivery.php"
+      ]
+    },
+    {
+      "title": "Dashboard nhìn vào đơn đang có",
+      "subtitle": "Tổng quan doanh thu và tình hình vận hành",
+      "layout": "feature",
+      "points": [
+        "Doanh thu từ đơn đã thanh toán",
+        "Đơn đang xử lý, đơn bị hủy",
+        "Xu hướng và món bán chạy"
+      ],
+      "image": "admin-dashboard",
+      "notes": "Dashboard tính các chỉ số từ danh sách đơn hiện có, gồm doanh thu đã thu và đơn đang phục vụ. Hình minh họa sử dụng các đơn demo cô lập, không phải kết quả kinh doanh của nhà hàng thật. Khi chuyển sang khách hàng tiềm năng, giải thích ý nghĩa của chỉ số trước rồi mới mở phần phân tích. Không đưa ra tỷ lệ tăng trưởng hay giảm chi phí không có đo lường.",
+      "sources": [
+        "frontend/src/components/admin/BaoCaoDoanhThu.tsx"
+      ]
+    },
+    {
+      "title": "Quản trị danh mục và vận hành",
+      "subtitle": "Các công cụ quản lý đặt trong một sidebar",
+      "layout": "feature",
+      "points": [
+        "Thực đơn, topping và khuyến mãi",
+        "Chi nhánh, khu vực bàn và QR",
+        "Cài đặt thương hiệu, nhật ký"
+      ],
+      "image": "admin-menu",
+      "notes": "Phần quản trị bao gồm thực đơn, danh mục và tùy chọn món, chuỗi chi nhánh, bàn, voucher, đơn hàng và cài đặt. Một số module dùng trạng thái trình duyệt và Firestore, riêng nhân sự đi qua Laravel. Những khác biệt này cần được thể hiện rõ khi hỏi về kiến trúc. Đây là phạm vi sản phẩm của cả nhóm, không phải toàn bộ đóng góp của một cá nhân.",
+      "sources": [
+        "frontend/src/components/admin/GiaoDienQuanTri.tsx",
+        "frontend/src/components/admin/QuanLyMonAn.tsx",
+        "frontend/src/components/admin/CaiDatHeThong.tsx",
+        "frontend/src/components/admin/NhatKyHoatDong.tsx"
+      ]
+    },
+    {
+      "title": "Một tài khoản, nhiều công việc",
+      "subtitle": "Dynamic RBAC bổ sung vai trò theo chi nhánh",
+      "layout": "feature",
+      "points": [
+        "Giữ vai trò chính của nhân viên",
+        "Admin tích quyền hỗ trợ cần thiết",
+        "Lưu và thu hồi qua API nhân sự"
+      ],
+      "image": "admin-permissions",
+      "notes": "Ví dụ một nhân viên bếp nghỉ: Admin bổ sung Kitchen cho một nhân viên Phục vụ tại cùng chi nhánh. Hộp thoại giữ vai trò chính và cho chọn vai trò bổ sung. Màn hình này là component thật, dữ liệu và phản hồi đọc API trong ảnh là fixture local. Code main hiện chưa có trường hết hạn theo ca, nên thao tác thu hồi vẫn cần Admin thực hiện.",
+      "sources": [
+        "frontend/src/features/personnel/EmployeeWorkspaces.tsx",
+        "backend/app/Http/Controllers/AdminPersonnelController.php",
+        "backend/app/Auth/EmployeeRoles.php"
+      ],
+      "footnote": "Quyền hỗ trợ theo chi nhánh đã có code. Tự hết hạn theo ca thuộc lộ trình"
+    },
+    {
+      "title": "Chuyển công việc theo quyền được cấp",
+      "subtitle": "Phục vụ và Bếp dùng cùng một danh tính",
+      "layout": "switch",
+      "points": [
+        "Chọn workspace hợp lệ",
+        "Giữ phiên đăng nhập hiện có",
+        "API tiếp tục kiểm tra chi nhánh"
+      ],
+      "image": "staff-tables",
+      "notes": "Thanh điều hướng lấy các workspace từ hồ sơ được cấp quyền. Khi người dùng chọn một vai trò, ứng dụng chuyển nội dung tương ứng. Quyền trên API vẫn cần kiểm tra token và phạm vi chi nhánh. Code hiện có hai nguồn dữ liệu quyền giữa Firestore và Laravel, vì vậy việc đồng bộ thu hồi trên mọi màn hình cần được kiểm thử thêm. Không quảng cáo quyền tạm thời tự hết hạn đã hoàn tất.",
+      "sources": [
+        "frontend/src/context/AuthContext.tsx",
+        "frontend/src/components/common/ThanhDieuHuong.tsx",
+        "backend/app/Auth/RestaurantAccess.php"
+      ]
+    },
+    {
+      "title": "Báo cáo bắt đầu từ dữ liệu đơn",
+      "subtitle": "Minh họa cách phân biệt đơn đang làm và đơn đã thu tiền",
+      "layout": "chart",
+      "points": [
+        "Đơn đang xử lý: 5",
+        "Đơn đã thanh toán: 3",
+        "Dữ liệu demo gồm 8 đơn"
+      ],
+      "image": null,
+      "notes": "Biểu đồ minh họa dùng chính tập dữ liệu fixture tạo ra các ảnh trong bộ slide: tám đơn, trong đó ba đơn đã thanh toán và năm đơn ở các trạng thái còn lại. Đây là dữ liệu demo, tuyệt đối không đọc thành số liệu vận hành thật. Dashboard có tính doanh thu, giá trị trung bình và xu hướng theo ngày từ dữ liệu đầu vào. Chất lượng quyết định quản trị phụ thuộc độ đầy đủ của dữ liệu được đồng bộ.",
+      "sources": [
+        "frontend/src/components/admin/BaoCaoDoanhThu.tsx",
+        "docs/presentation/source/capture-product.mjs"
+      ],
+      "footnote": "Demo Data, tạo riêng cho minh họa. Không phải số liệu kinh doanh thực tế"
+    },
+    {
+      "title": "Trải nghiệm ưu tiên điện thoại",
+      "subtitle": "Điều hướng luôn ở gần thao tác của khách",
+      "layout": "devices",
+      "points": [
+        "Thực đơn hai cột",
+        "Giỏ và đơn trong thanh dưới",
+        "Desktop mở rộng không gian làm việc"
+      ],
+      "image": [
+        "customer-menu-mobile",
+        "customer-tracking-mobile"
+      ],
+      "notes": "Ở điện thoại, khách di chuyển giữa Trang chủ, Thực đơn, Giỏ hàng, Đơn hàng và Tài khoản. Ảnh chụp trực tiếp ở viewport 430 nhân 932 pixel, không kéo méo ảnh Desktop. Những ảnh này chứng minh bố cục responsive của Web. Camera, bàn phím, nút Back và thông báo của một bản native cần kiểm thử riêng trên thiết bị thật.",
+      "sources": [
+        "frontend/src/components/customer/GiaoDienKhachHang.tsx",
+        "frontend/src/components/customer/TrangThucDon.css"
+      ]
+    },
+    {
+      "title": "Kiến trúc hiện tại có hai đường dữ liệu",
+      "subtitle": "Firestore phục vụ Web, Laravel quản lý API và nhân sự",
+      "layout": "architecture",
+      "points": [],
+      "image": null,
+      "notes": "React dùng Firebase Authentication và đọc hồ sơ Firestore. Phần lớn nghiệp vụ Web hiện ở RestaurantContext và firestoreSync. Nhân sự gọi Laravel, lưu MySQL rồi đồng bộ hồ sơ trở lại Firestore. Repository còn chứa các API phiên bàn, đơn hàng và thanh toán cùng ứng dụng Flutter. Cấu hình Capacitor Android cũng đã có. Sơ đồ phản ánh đúng sự cùng tồn tại này, không mô tả Web đã chuyển hoàn toàn sang Laravel.",
+      "sources": [
+        "frontend/src/context/AuthContext.tsx",
+        "frontend/src/context/RestaurantContext.tsx",
+        "frontend/src/lib/firestoreSync.ts",
+        "frontend/src/features/personnel/EmployeeWorkspaces.tsx",
+        "backend/app/Auth/FirestoreProfileSync.php"
+      ]
+    },
+    {
+      "title": "Quyền cần được kiểm tra tại dữ liệu",
+      "subtitle": "Danh tính, vai trò và phạm vi là các lớp riêng",
+      "layout": "security",
+      "points": [
+        "Firebase xác thực danh tính",
+        "API kiểm tra role và chi nhánh",
+        "Firestore có Security Rules riêng"
+      ],
+      "image": null,
+      "notes": "Đăng nhập và được phép thực hiện công việc là hai câu hỏi khác nhau. Laravel kiểm tra token, trạng thái khóa và vai trò đang sử dụng. Firestore có quy tắc cho các thao tác trực tiếp của Web. Khi kiểm kê, phần rules hiện dùng vai trò chính, trong khi giao diện hỗ trợ nhiều roles. Vì vậy cần nghiệm thu nhất quán quyền bổ sung trên mọi đường ghi trước khi đưa ra cam kết bảo mật production.",
+      "sources": [
+        "firestore.rules",
+        "backend/app/Auth/FirebaseTokenVerifier.php",
+        "backend/app/Auth/RestaurantAccess.php",
+        "backend/app/Http/Middleware/ResolveFirebaseAccount.php"
+      ],
+      "footnote": "Cần nghiệm thu nhất quán quyền bổ sung giữa Web/Firestore và Laravel"
+    },
+    {
+      "title": "Mô hình dữ liệu xoay quanh phiên bàn",
+      "subtitle": "Danh tính, đơn món và thanh toán có quan hệ rõ ràng",
+      "layout": "erd",
+      "points": [],
+      "image": null,
+      "notes": "Ở mức tổng quan, người dùng được gắn chi nhánh và quyền. Một bàn có các phiên phục vụ, mỗi phiên có đơn, các dòng món và thanh toán. API có cơ chế khóa idempotency cho thao tác đặt đơn nhằm tránh tạo trùng trong trường hợp gửi lại. Đây là mô hình trong Laravel, không có nghĩa mọi màn Web hiện tại đã dùng cùng database. Phụ lục sẽ tách sâu hơn mô hình và trình tự gọi API.",
+      "sources": [
+        "backend/database/migrations",
+        "backend/app/Orders/TableOrder.php",
+        "backend/app/Http/Controllers/OrderQuoteController.php"
+      ]
+    },
+    {
+      "title": "Triển khai theo từng kênh",
+      "subtitle": "Phân biệt mã nguồn sẵn có và bản đã được xác minh",
+      "layout": "deployment",
+      "points": [
+        "Vercel: deployment main thành công",
+        "Render: URL đã cung cấp còn trả 403",
+        "Android: có Capacitor, Flutter còn trong repo"
+      ],
+      "image": null,
+      "notes": "GitHub báo React, Laravel và Flutter checks của commit 3fa863f thành công, Vercel báo triển khai xong. Link Web công khai được kiểm tra HTTP 200. URL Render được cung cấp vẫn trả thông báo Vite chặn hostname tại lần kiểm tra, nên chưa nghiệm thu API online. Không có bằng chứng iOS đã build hay phát hành. Bộ slide không chạy lại toàn bộ test cũ chỉ để tạo con số.",
+      "sources": [
+        ".github/workflows/rebuild-ci.yml",
+        "frontend/capacitor.config.ts",
+        "backend/Dockerfile",
+        "mobile/pubspec.yaml"
+      ],
+      "footnote": "Tình trạng kiểm tra ngày 02/12/2026. Chưa nghiệm thu production toàn hệ thống"
+    },
+    {
+      "title": "Giá trị nằm ở việc phối hợp rõ ràng",
+      "subtitle": "Một nền tảng chung cho hành trình tại bàn",
+      "layout": "value",
+      "points": [
+        "Khách dễ theo dõi món",
+        "Nhân viên có ngữ cảnh công việc",
+        "Bếp nhận phiếu và ghi chú rõ ràng",
+        "Admin linh hoạt phân công nhân sự"
+      ],
+      "image": null,
+      "notes": "Giá trị hướng tới là giảm vòng hỏi đáp và giúp mọi người nhìn cùng ngữ cảnh. Người mua có thể bắt đầu đánh giá bằng một quy trình hẹp, ví dụ từ quét bàn đến phục vụ món. Những lợi ích này là mục tiêu thiết kế. Nhóm chưa cung cấp số liệu thử nghiệm kinh doanh để tuyên bố tăng doanh thu hoặc tiết kiệm một tỷ lệ thời gian cụ thể.",
+      "sources": [
+        "README.md",
+        "frontend/src/App.tsx"
+      ]
+    },
+    {
+      "title": "Chất lượng cần có bằng chứng cụ thể",
+      "subtitle": "Tách kiểm thử mã nguồn, giao diện và môi trường online",
+      "layout": "quality",
+      "points": [
+        "CI React, Laravel, Flutter: đạt",
+        "Ảnh UI local từ đúng commit main",
+        "Kiểm tra online có giới hạn rõ ràng"
+      ],
+      "image": null,
+      "notes": "Nguồn bằng chứng chính là trạng thái CI của commit đang phân tích, cấu hình workflow và các test đã tồn tại. Bộ ảnh được tạo bằng một harness riêng, không sửa component sản phẩm và không ghi production. Chúng không thay thế việc thử tài khoản thật, camera thật hoặc giao dịch ngân hàng. Kinh nghiệm từ quá trình phát triển là luôn kiểm tra tương thích đăng nhập và môi trường triển khai trước khi công bố một phiên bản đã ổn định.",
+      "sources": [
+        ".github/workflows/rebuild-ci.yml",
+        "frontend/tests",
+        "backend/tests",
+        "mobile/test",
+        "docs/presentation/assets/screenshots/manifest.json"
+      ]
+    },
+    {
+      "title": "Lộ trình hoàn thiện để vận hành rộng hơn",
+      "subtitle": "Ưu tiên tính nhất quán trước khi mở rộng tính năng",
+      "layout": "roadmap",
+      "points": [
+        "Nghiệm thu API và đồng bộ quyền",
+        "Quyền theo ca, tự hết hạn",
+        "Đối soát thanh toán tự động",
+        "Kiểm thử native và báo cáo nâng cao"
+      ],
+      "image": null,
+      "notes": "Các mục này là định hướng, chưa trình bày như đã hoàn thành. Việc đầu tiên là làm rõ nguồn dữ liệu và nghiệm thu các đường nghiệp vụ đang cùng tồn tại. Sau đó là cấp quyền có thời hạn, đối soát ngân hàng, kiểm thử thiết bị và báo cáo sâu hơn. Cần phân biệt mục đã có một phần code với mục đã vận hành đầu cuối đáng tin cậy.",
+      "sources": [
+        "frontend/src/features/personnel/EmployeeWorkspaces.tsx",
+        "backend/app/Auth/EmployeeRoles.php",
+        "frontend/capacitor.config.ts"
+      ]
+    },
+    {
+      "title": "Khám phá DineFlow",
+      "subtitle": "Một nền tảng, kết nối toàn bộ vận hành nhà hàng",
+      "layout": "closing",
+      "points": [
+        "Quét mã để mở Web demo",
+        "Trao đổi về quy trình của nhà hàng"
+      ],
+      "image": null,
+      "notes": "Mời người xem khám phá Web demo qua mã QR hoặc tiếp tục hỏi về luồng nghiệp vụ và thiết kế kỹ thuật trong phụ lục. Link được kiểm tra truy cập ngày 02/12/2026 nhưng nội dung deployment có thể khác snapshot mã nguồn của bộ slide. Repository thuộc dự án nhóm, chỉ chia sẻ mã nguồn khi được chủ sở hữu cho phép. Cảm ơn người xem và mời chọn một tình huống cụ thể để demo.",
+      "sources": [
+        "https://dine-flow-kappa-sepia.vercel.app/"
+      ]
+    },
+    {
+      "title": "Phụ lục: các tình huống sử dụng",
+      "subtitle": "Bốn nhóm tác nhân và những công việc chính",
+      "layout": "usecases",
+      "points": [
+        "Khách: khám phá, gọi món, theo dõi",
+        "Phục vụ: bàn, đơn, yêu cầu khách",
+        "Bếp: phiếu món và trạng thái",
+        "Admin: danh mục, nhân sự, báo cáo"
+      ],
+      "image": null,
+      "notes": "Sơ đồ use case rút gọn bao quát các tác nhân chính. Manager là một phạm vi quản lý theo chi nhánh của hệ thống. Khi thảo luận kỹ thuật, chọn một use case rồi xác định nó đi qua Firestore hay Laravel, quyền nào được kiểm tra và trạng thái nào sẽ thay đổi. Điều này giúp tránh đánh đồng một giao diện có nút với nghiệp vụ đã được bảo vệ đầu cuối.",
+      "sources": [
+        "frontend/src/App.tsx",
+        "backend/routes/api.php"
+      ]
+    },
+    {
+      "title": "Phụ lục: ma trận quyền tại Laravel",
+      "subtitle": "Quyền xét theo workspace đang hoạt động và chi nhánh",
+      "layout": "matrix",
+      "points": [],
+      "image": null,
+      "notes": "Ma trận trích từ enum RestaurantAccess. Admin được phép quản trị toàn hệ thống. Manager được phần lớn nghiệp vụ chi nhánh nhưng không được Personnel hay RestaurantManage. Phục vụ làm bàn, tiếp nhận đơn và thanh toán. Bếp xử lý KDS. Đây là ma trận API, không được coi như một bản mô tả đầy đủ Security Rules của Web. Quyền thực tế còn cần trạng thái active và kiểm tra branch. Callable API vẫn phải từ chối request trái quyền. ",
+      "sources": [
+        "backend/app/Auth/RestaurantAccess.php",
+        "backend/app/Auth/EmployeeRoles.php"
+      ]
+    },
+    {
+      "title": "Phụ lục: dữ liệu quyền và vận hành",
+      "subtitle": "ERD rút gọn từ các migration Laravel",
+      "layout": "erdDetail",
+      "points": [],
+      "image": null,
+      "notes": "Các bảng users, user_roles, user_branches và workspace_branch_grants mô tả quyền và phạm vi. Tables, sessions, orders và order_items mô tả công việc tại bàn. Payments và payment_transactions ghi nhận việc thanh toán. Migration cũng có participants, service requests và audit events. Sơ đồ cố ý giảm số cột để người xem nắm quan hệ, không thay thế schema đầy đủ trong mã nguồn.",
+      "sources": [
+        "backend/database/migrations"
+      ]
+    },
+    {
+      "title": "Phụ lục: trình tự đăng nhập Web",
+      "subtitle": "Firebase Auth xác thực, Firestore cung cấp hồ sơ quyền",
+      "layout": "sequence",
+      "points": [],
+      "image": null,
+      "notes": "Web đăng nhập Firebase, sau đó đọc users theo UID từ Firestore và kiểm tra vai trò được chọn. Thiếu hồ sơ không được hiểu là có quyền nhân viên. Phiên và workspace có dữ liệu lưu trên trình duyệt nhưng không được dùng để tự cấp quyền. Với API Laravel, token được xác minh thêm ở backend trước khi đọc hồ sơ MySQL. Hai đường này cần dữ liệu người dùng được đồng bộ đúng.",
+      "sources": [
+        "frontend/src/context/AuthContext.tsx",
+        "frontend/src/lib/authProfile.ts",
+        "backend/app/Auth/FirebaseTokenVerifier.php"
+      ],
+      "actors": [
+        "Web",
+        "Firebase Auth",
+        "Firestore",
+        "Workspace"
+      ],
+      "messages": [
+        [
+          0,
+          1,
+          "Email/password hoặc Google"
+        ],
+        [
+          1,
+          0,
+          "Firebase identity và phiên"
+        ],
+        [
+          0,
+          2,
+          "Đọc users theo UID"
+        ],
+        [
+          2,
+          0,
+          "Vai trò, trạng thái, chi nhánh"
+        ],
+        [
+          0,
+          3,
+          "Mở workspace được cấp"
+        ]
+      ]
+    },
+    {
+      "title": "Phụ lục: API tham gia phiên bàn",
+      "subtitle": "Thiết kế backend cho yêu cầu tham gia và duyệt khách",
+      "layout": "sequence",
+      "points": [],
+      "image": null,
+      "notes": "Trình tự này mô tả API Laravel đã có trong repository. Khách gửi yêu cầu, nhân viên duyệt và backend tạo quyền tham gia phiên. Trạng thái duyệt cần được kiểm tra trước đặt món. Web chính hiện có cách gắn bàn bằng QR và lựa chọn thủ công; lần khảo sát chưa chứng minh Web gọi toàn bộ chuỗi API này. Không dùng sơ đồ để tuyên bố luồng xuyên kênh đã nghiệm thu.",
+      "sources": [
+        "backend/app/Http/Controllers/CustomerSessionController.php",
+        "backend/routes/api.php"
+      ],
+      "actors": [
+        "Khách",
+        "Laravel API",
+        "Phục vụ",
+        "Database"
+      ],
+      "messages": [
+        [
+          0,
+          1,
+          "POST customer/join"
+        ],
+        [
+          1,
+          3,
+          "Ghi yêu cầu tham gia"
+        ],
+        [
+          2,
+          1,
+          "Duyệt participant"
+        ],
+        [
+          1,
+          3,
+          "Cập nhật quyền phiên bàn"
+        ],
+        [
+          0,
+          1,
+          "Đọc customer/session"
+        ]
+      ]
+    },
+    {
+      "title": "Phụ lục: đặt đơn chống trùng tại API",
+      "subtitle": "Giữ cùng idempotency key khi gửi lại yêu cầu",
+      "layout": "sequence",
+      "points": [],
+      "image": null,
+      "notes": "API báo giá và đặt đơn là hai bước. Backend kiểm tra participant, giá và tùy chọn trước khi tạo đơn trong giao dịch. Khi cùng khóa idempotency được gửi lại, hệ thống có thể trả đơn đã tạo thay vì phát sinh đơn thứ hai. Đây là thuộc tính của backend TableOrder và các bài kiểm thử tương ứng, không suy ra RestaurantContext của Web hiện tại đã sử dụng cùng cơ chế.",
+      "sources": [
+        "backend/app/Orders/TableOrder.php",
+        "backend/app/Http/Controllers/OrderQuoteController.php",
+        "backend/tests/Feature/PlaceTableOrderTest.php"
+      ],
+      "actors": [
+        "Khách",
+        "Báo giá API",
+        "Đặt đơn API",
+        "Database"
+      ],
+      "messages": [
+        [
+          0,
+          1,
+          "Gửi lựa chọn món"
+        ],
+        [
+          1,
+          0,
+          "Giá và phiên báo giá"
+        ],
+        [
+          0,
+          2,
+          "Đặt đơn cùng idempotency key"
+        ],
+        [
+          2,
+          3,
+          "Transaction và khóa duy nhất"
+        ],
+        [
+          2,
+          0,
+          "Trả cùng đơn nếu gửi lại"
+        ]
+      ]
+    },
+    {
+      "title": "Phụ lục: xác nhận thanh toán tại API",
+      "subtitle": "Phân biệt yêu cầu của khách và quyết định thu tiền",
+      "layout": "sequence",
+      "points": [],
+      "image": null,
+      "notes": "Trong backend, yêu cầu thanh toán và xác nhận của nhân viên là các thao tác khác nhau. Kiểm tra số tiền và mã tham chiếu diễn ra trong luồng nghiệp vụ, không có webhook ngân hàng được chứng minh. Web modal hiện có cơ chế xác nhận phía client riêng. Cần thống nhất hai đường trước khi sử dụng cho doanh thu thật. Sơ đồ không đại diện tích hợp ngân hàng tự động.",
+      "sources": [
+        "backend/app/Orders/SessionPayment.php",
+        "backend/app/Http/Controllers/SessionPaymentController.php"
+      ],
+      "actors": [
+        "Khách",
+        "Laravel API",
+        "Phục vụ",
+        "Database"
+      ],
+      "messages": [
+        [
+          0,
+          1,
+          "Yêu cầu thanh toán"
+        ],
+        [
+          1,
+          3,
+          "Ghi payment và tham chiếu"
+        ],
+        [
+          2,
+          1,
+          "Xác nhận đã thu tiền"
+        ],
+        [
+          1,
+          3,
+          "Cập nhật trong transaction"
+        ],
+        [
+          0,
+          1,
+          "Đọc trạng thái mới"
+        ]
+      ]
+    },
+    {
+      "title": "Phụ lục: cấp quyền hỗ trợ theo chi nhánh",
+      "subtitle": "Laravel ghi quyền và đồng bộ hồ sơ sang Firestore",
+      "layout": "sequence",
+      "points": [],
+      "image": null,
+      "notes": "Admin đọc quyền hiện tại trước khi lưu. Request gửi cả danh sách mong muốn và expected_roles để phát hiện chỉnh sửa đồng thời. Backend kiểm tra Admin, branch và nhân viên rồi cập nhật grant và audit. FirestoreProfileSync đồng bộ hồ sơ cho Web, nhưng lỗi đồng bộ được xử lý mà không hủy giao dịch Laravel. Vì vậy cần theo dõi độ nhất quán và xác minh trạng thái sau lưu khi triển khai thật.",
+      "sources": [
+        "backend/app/Http/Controllers/AdminPersonnelController.php",
+        "backend/app/Auth/FirestoreProfileSync.php",
+        "frontend/src/features/personnel/EmployeeWorkspaces.tsx"
+      ],
+      "actors": [
+        "Admin UI",
+        "Laravel",
+        "MySQL",
+        "Firestore"
+      ],
+      "messages": [
+        [
+          0,
+          1,
+          "GET quyền hỗ trợ"
+        ],
+        [
+          0,
+          1,
+          "PUT roles và expected_roles"
+        ],
+        [
+          1,
+          2,
+          "Lưu quyền, scope và audit"
+        ],
+        [
+          1,
+          3,
+          "Đồng bộ users theo UID"
+        ],
+        [
+          1,
+          0,
+          "Trả quyền hiện tại"
+        ]
+      ]
+    },
+    {
+      "title": "Phụ lục: các kênh triển khai",
+      "subtitle": "Đường phát hành Web và mobile cần nghiệm thu riêng",
+      "layout": "deployDetail",
+      "points": [
+        "React build trên Vercel",
+        "Laravel Docker và MySQL riêng",
+        "Capacitor Android từ dist",
+        "Flutter còn là một client trong repo"
+      ],
+      "image": null,
+      "notes": "Code frontend có Capacitor config và Android project, nhưng workflow main vẫn kiểm tra Flutter. Không có cấu hình iOS Capacitor tương đương được xác nhận trong snapshot. Docker là công cụ đóng gói triển khai Laravel, không phải framework nghiệp vụ. Bản chụp chỉ chứng minh UI Web local. Việc phát hành APK cần build đúng commit, cấu hình API thật và thử trên thiết bị.",
+      "sources": [
+        "frontend/package.json",
+        "frontend/capacitor.config.ts",
+        "frontend/android/app/build.gradle",
+        ".github/workflows/rebuild-ci.yml",
+        "backend/Dockerfile",
+        "mobile/pubspec.yaml"
+      ]
+    },
+    {
+      "title": "Phụ lục: nhóm API nghiệp vụ",
+      "subtitle": "Các endpoint đại diện trong backend hiện tại",
+      "layout": "api",
+      "points": [],
+      "image": null,
+      "notes": "API chia thành catalogue công khai, hồ sơ định danh, phiên bàn của khách, thao tác phục vụ/bếp và nhóm Admin. Danh sách này là các endpoint thực tế từ routes/api.php, không phải giả lập từ tên màn hình. Khi hỏi về triển khai, cần phân biệt tồn tại source và đã truy cập được endpoint qua HTTPS. API quản trị yêu cầu quyền được kiểm tra phía Laravel.",
+      "sources": [
+        "backend/routes/api.php"
+      ]
+    },
+    {
+      "title": "Phụ lục: bằng chứng và giới hạn",
+      "subtitle": "Theo dõi trạng thái đúng commit thay vì dùng số liệu test cũ",
+      "layout": "evidence",
+      "points": [
+        "Commit tham chiếu: 3fa863f",
+        "CI: React, Laravel, Flutter đạt",
+        "Web công khai: HTTP 200",
+        "UI demo: fixture cô lập, không ghi production"
+      ],
+      "image": null,
+      "notes": "Bằng chứng CI lấy từ GitHub cho đúng SHA 3fa863f, không lấy kết quả 82 test của nhánh Hoang-Lam cũ để mô tả main. Tạo slide không chạy lại toàn bộ test ứng dụng. Render của URL được cung cấp còn trả 403 và native chưa được nghiệm thu trong nhiệm vụ này. Mọi ảnh ghi trong manifest có cùng snapshot main và ghi rõ fixture. Số liệu demo không được dùng làm thành tích kinh doanh.",
+      "sources": [
+        ".github/workflows/rebuild-ci.yml",
+        "docs/presentation/assets/screenshots/manifest.json",
+        "https://dine-flow-kappa-sepia.vercel.app/"
+      ]
+    }
+  ],
+  "portfolioSlides": [
+    {
+      "title": "DineFlow",
+      "subtitle": "Restaurant operations platform",
+      "layout": "cover",
+      "points": [],
+      "image": null,
+      "notes": "Giới thiệu dự án nhóm và phạm vi đóng góp cá nhân. Phiên bản portfolio tập trung vào bài toán, giải pháp và những commit có thể đối chiếu. Không nhận phần giao diện hay thành quả của cả đội như công việc cá nhân.",
+      "sources": [
+        "README.md"
+      ]
+    },
+    {
+      "title": "The problem at the table",
+      "subtitle": "A request crosses several teams before it is complete",
+      "layout": "problem",
+      "points": [
+        "Fragmented order handoffs",
+        "Limited visibility into preparation",
+        "Rigid staff assignment",
+        "Disconnected payment records"
+      ],
+      "image": null,
+      "notes": "Đặt bối cảnh nhà hàng trước khi nói công nghệ. Đây là các vấn đề mà sản phẩm hướng tới giải quyết, không phải kết quả nghiên cứu thị trường. Mời người phỏng vấn theo dõi một đơn từ khách đến bếp.",
+      "sources": [
+        "README.md"
+      ]
+    },
+    {
+      "title": "A connected restaurant workflow",
+      "subtitle": "Customer, service, kitchen and management share context",
+      "layout": "flow",
+      "points": [
+        "Order",
+        "Receive",
+        "Prepare",
+        "Serve",
+        "Pay"
+      ],
+      "image": null,
+      "notes": "Minh họa mối quan hệ giữa các workspace. Nêu rõ giao diện và trải nghiệm tổng thể là sản phẩm chung của đội. Giá trị đề xuất cần kiểm chứng trong một pilot, chưa có số liệu tăng doanh thu.",
+      "sources": [
+        "frontend/src/App.tsx"
+      ]
+    },
+    {
+      "title": "Product experience",
+      "subtitle": "Responsive React interfaces for guests and operators",
+      "layout": "devices",
+      "points": [
+        "Two-column mobile menu",
+        "Order and item progress",
+        "Persistent bottom navigation"
+      ],
+      "image": [
+        "customer-menu-mobile",
+        "customer-tracking-mobile"
+      ],
+      "notes": "Hai màn hình cho thấy Mobile Web dùng component hiện tại. Bản native có cấu hình nhưng không được xem là đã phát hành. Trình bày thiết kế UI của cả nhóm và chuyển sang phạm vi backend/phân quyền cá nhân ở slide tiếp theo.",
+      "sources": [
+        "frontend/src/components/customer/TrangThucDon.tsx",
+        "frontend/src/components/kitchen/ManHinhBepKDS.tsx"
+      ]
+    },
+    {
+      "title": "Branch-scoped support roles",
+      "subtitle": "One identity can support more than one workspace",
+      "layout": "feature",
+      "points": [
+        "Preserve the primary role",
+        "Grant support within a branch",
+        "Validate access in Laravel"
+      ],
+      "image": "admin-permissions",
+      "notes": "Đóng góp cá nhân gồm nền tảng quyền hỗ trợ trong backend, giao diện Flutter và đưa phần điều khiển React sang Laravel. Giao diện quản lý nhân sự mới được nhóm trưởng mở rộng tiếp. Không nhận phần redesign hiện tại là đóng góp cá nhân. Quyền tự hết hạn theo ca chưa có trong main.",
+      "sources": [
+        "frontend/src/features/personnel/EmployeeWorkspaces.tsx",
+        "backend/app/Auth/EmployeeRoles.php"
+      ],
+      "footnote": "Current UI is team work. Personal contribution is traced to merged commits"
+    },
+    {
+      "title": "Architecture as implemented",
+      "subtitle": "Web uses Firestore and a Laravel personnel API",
+      "layout": "architecture",
+      "points": [],
+      "image": null,
+      "notes": "Giải thích hai đường dữ liệu hiện có thay vì đưa một sơ đồ kiến trúc lý tưởng. React và Firebase Auth là lớp Web, Firestore giữ dữ liệu Web, Laravel và MySQL xử lý API nhân sự và các API nghiệp vụ khác trong source. Thống nhất authority và đồng bộ quyền là công việc còn cần hoàn thiện.",
+      "sources": [
+        "frontend/src/context/RestaurantContext.tsx",
+        "backend/app/Auth/FirestoreProfileSync.php"
+      ]
+    },
+    {
+      "title": "My contributions in merged history",
+      "subtitle": "Hoàng Lâm, contribution scope supported by Git",
+      "layout": "contributions",
+      "points": [
+        "Branch support grants: 18b75aa",
+        "Flutter role controls: 12d9334",
+        "Session-scoped API client: 4d1dfb3",
+        "React personnel API: 6ae31d1"
+      ],
+      "image": null,
+      "notes": "Các commit được quy về tác giả Hoàng Lâm trong lịch sử Git và đã nằm trong main. Tôi đóng góp quyền hỗ trợ theo chi nhánh, lớp client ràng buộc phiên/workspace và kiểm thử quyền. UI mới, thương hiệu, trang chủ và CRM là công việc của nhóm và các thành viên khác. Không dùng những thử nghiệm chưa merge của Hoang-Lam để mô tả sản phẩm đang chạy.",
+      "sources": [
+        "backend/app/Auth/EmployeeRoles.php",
+        "frontend/src/lib/apiClient.ts",
+        "mobile/lib",
+        "backend/tests/Feature/StaffWorkspacePermissionsTest.php"
+      ]
+    },
+    {
+      "title": "Validation and deployment evidence",
+      "subtitle": "Separate source checks from production acceptance",
+      "layout": "quality",
+      "points": [
+        "Main 3fa863f: React/Laravel/Flutter CI passed",
+        "UI captures use isolated local fixtures",
+        "Online API and native release remain unverified"
+      ],
+      "image": null,
+      "notes": "Giải thích bằng chứng theo từng lớp, gồm static code, CI và UI local. Một bài học kỹ thuật quan trọng là kiểm thử mô phỏng không chứng minh tài khoản thật và môi trường online đã hoạt động. Thay đổi auth hoặc nguồn quyền cần kiểm tra tương thích trước khi phát hành. Không dùng dữ liệu demo như số liệu kinh doanh.",
+      "sources": [
+        ".github/workflows/rebuild-ci.yml",
+        "docs/presentation/assets/screenshots/manifest.json"
+      ]
+    },
+    {
+      "title": "Engineering priorities",
+      "subtitle": "Make existing paths consistent before expanding scope",
+      "layout": "roadmap",
+      "points": [
+        "Unify access across API and Firestore",
+        "Add explicit expiry for shift support",
+        "Validate native behavior on devices",
+        "Integrate bank reconciliation safely"
+      ],
+      "image": null,
+      "notes": "Trình bày các ưu tiên tương lai thay vì khẳng định đã hoàn thành. Với vị trí Software Developer, có thể thảo luận trade-off giữa tương thích dữ liệu cũ và kiến trúc đích, điều kiện rollout an toàn, kiểm thử thu hồi quyền và các luồng mất mạng.",
+      "sources": [
+        "frontend/src/context/AuthContext.tsx",
+        "backend/app/Auth/RestaurantAccess.php"
+      ]
+    },
+    {
+      "title": "Explore the product",
+      "subtitle": "DineFlow, a team project with traceable contributions",
+      "layout": "closing",
+      "points": [
+        "Open the public Web demo",
+        "Source and contribution details on request"
+      ],
+      "image": null,
+      "notes": "Kết thúc bằng link demo công khai được kiểm tra. Mã nguồn thuộc repository của nhóm nên chỉ chia sẻ khi được phép. Mời người phỏng vấn chọn phân quyền hoặc luồng đơn để xem sâu hơn. Không nhận các thành tích đo lường về người dùng, doanh thu hay quy mô triển khai khi chưa có bằng chứng.",
+      "sources": [
+        "https://dine-flow-kappa-sepia.vercel.app/"
+      ]
+    }
+  ]
+}

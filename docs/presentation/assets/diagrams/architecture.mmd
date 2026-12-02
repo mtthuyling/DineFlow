@@ -1,0 +1,6 @@
+flowchart LR
+ Web[React Web] --> Auth[Firebase Auth]
+ Web --> Firestore[Cloud Firestore]
+ Web -->|Personnel API| Laravel[Laravel]
+ Laravel --> MySQL[MySQL]
+ Laravel -->|Profile sync| Firestore

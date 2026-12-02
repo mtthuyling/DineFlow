@@ -1,0 +1,10 @@
+sequenceDiagram
+ participant A0 as Admin UI
+ participant A1 as Laravel
+ participant A2 as MySQL
+ participant A3 as Firestore
+ A0->>A1: GET quyền hỗ trợ
+ A0->>A1: PUT roles và expected_roles
+ A1->>A2: Lưu quyền, scope và audit
+ A1->>A3: Đồng bộ users theo UID
+ A1->>A0: Trả quyền hiện tại

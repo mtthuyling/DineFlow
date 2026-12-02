@@ -1,0 +1,8 @@
+erDiagram
+ users ||--o{ user_roles : holds
+ users ||--o{ user_branches : scoped
+ users ||--o{ workspace_branch_grants : supports
+ dining_tables ||--o{ table_sessions : opens
+ table_sessions ||--o{ orders : contains
+ orders ||--o{ order_items : includes
+ table_sessions ||--o{ payments : settles

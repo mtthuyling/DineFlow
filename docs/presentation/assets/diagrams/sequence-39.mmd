@@ -1,0 +1,10 @@
+sequenceDiagram
+ participant A0 as Khách
+ participant A1 as Laravel API
+ participant A2 as Phục vụ
+ participant A3 as Database
+ A0->>A1: Yêu cầu thanh toán
+ A1->>A3: Ghi payment và tham chiếu
+ A2->>A1: Xác nhận đã thu tiền
+ A1->>A3: Cập nhật trong transaction
+ A0->>A1: Đọc trạng thái mới

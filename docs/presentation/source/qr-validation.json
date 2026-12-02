@@ -1,0 +1,10 @@
+{
+  "decoder": "jsQR 1.4.0",
+  "decoded": "https://dine-flow-kappa-sepia.vercel.app/",
+  "imageSize": [
+    720,
+    720
+  ],
+  "imageSha256": "8e51a95629bff60ab0eb47e730dc42c908120fcb658a06e69f86a4de2e5919af",
+  "passed": true
+}
