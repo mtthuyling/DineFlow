@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { MenuItem, SizeOption, ToppingOption, OrderItem } from '../../types';
-import { formatVND } from '../../utils/dinhDang';
+import { DISH_FALLBACK_IMAGE, formatVND, getDiscountedPrice } from '../../utils/dinhDang';
 import { X, Plus, Minus, Check, AlertTriangle, Package } from 'lucide-react';
 
 interface TuyChonMonAnModalProps {
@@ -19,7 +19,8 @@ const MonAnForm: React.FC<Omit<TuyChonMonAnModalProps, 'item'> & { item: MenuIte
   const [note, setNote] = useState<string>('');
   const [quantity, setQuantity] = useState<number>(1);
 
-  const basePrice = item.price;
+  const hasDiscount = typeof item.discountPercent === 'number' && item.discountPercent > 0;
+  const basePrice = getDiscountedPrice(item.price, item.discountPercent);
   const sizePrice = selectedSize ? selectedSize.price : 0;
   const toppingsPrice = selectedToppings.reduce((sum, top) => sum + top.price, 0);
   const unitPrice = basePrice + sizePrice + toppingsPrice;
@@ -34,15 +35,17 @@ const MonAnForm: React.FC<Omit<TuyChonMonAnModalProps, 'item'> & { item: MenuIte
   };
 
   const handleSubmit = () => {
+    if (!item.isAvailable) return;
+    const safeQuantity = Math.min(50, Math.max(1, Math.floor(quantity)));
     onAddToCart({
       menuItemId: item.id,
       name: item.name,
       price: unitPrice,
-      quantity,
+      quantity: safeQuantity,
       selectedSize,
       selectedToppings,
       removedIngredients: [],
-      note,
+      note: note.trim().slice(0, 200),
     });
     onClose();
   };
@@ -56,18 +59,25 @@ const MonAnForm: React.FC<Omit<TuyChonMonAnModalProps, 'item'> & { item: MenuIte
       >
         <div style={{ position: 'relative', width: '100%', height: '220px', flexShrink: 0 }}>
           <img
-            src={item.image}
+            src={item.image || DISH_FALLBACK_IMAGE}
             alt={item.name}
+            onError={e => {
+              if (e.currentTarget.src !== DISH_FALLBACK_IMAGE) {
+                e.currentTarget.src = DISH_FALLBACK_IMAGE;
+              }
+            }}
             style={{ width: '100%', height: '100%', objectFit: 'cover' }}
           />
           <button
+            type="button"
             onClick={onClose}
+            aria-label="Đóng cửa sổ tùy chọn món ăn"
             style={{
               position: 'absolute',
               top: '12px',
               right: '12px',
-              width: '34px',
-              height: '34px',
+              width: '38px',
+              height: '38px',
               borderRadius: '50%',
               background: 'rgba(15, 23, 42, 0.65)',
               color: '#ffffff',
@@ -88,8 +98,20 @@ const MonAnForm: React.FC<Omit<TuyChonMonAnModalProps, 'item'> & { item: MenuIte
             <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)', lineHeight: 1.45 }}>
               {item.description}
             </p>
-            <div style={{ marginTop: '8px', fontSize: '1.2rem', fontWeight: 800, color: 'var(--primary)' }}>
-              {formatVND(item.price)}
+            <div style={{ marginTop: '8px', display: 'flex', alignItems: 'baseline', gap: '10px', flexWrap: 'wrap' }}>
+              <span style={{ fontSize: '1.2rem', fontWeight: 800, color: 'var(--primary)' }}>
+                {formatVND(basePrice)}
+              </span>
+              {hasDiscount && (
+                <>
+                  <span style={{ fontSize: '0.9rem', color: 'var(--text-subtle)', textDecoration: 'line-through' }}>
+                    {formatVND(item.price)}
+                  </span>
+                  <span style={{ fontSize: '0.74rem', fontWeight: 800, padding: '2px 8px', borderRadius: '999px', background: '#fef2f2', color: '#dc2626' }}>
+                    -{item.discountPercent}%
+                  </span>
+                </>
+              )}
             </div>
           </div>
 
@@ -223,7 +245,7 @@ const MonAnForm: React.FC<Omit<TuyChonMonAnModalProps, 'item'> & { item: MenuIte
                       }}
                     >
                       <span style={{ fontSize: '0.88rem', fontWeight: isChecked ? 700 : 500 }}>
-                        {sz.name}
+                        {sz.name.replace(/\s*\(\+[^)]+\)\s*$/, '').trim()}
                       </span>
                       <span style={{ fontSize: '0.85rem', fontWeight: 700, color: isChecked ? 'var(--primary)' : 'var(--text-muted)' }}>
                         {sz.price > 0 ? `+${formatVND(sz.price)}` : 'Tiêu chuẩn'}
@@ -298,11 +320,16 @@ const MonAnForm: React.FC<Omit<TuyChonMonAnModalProps, 'item'> & { item: MenuIte
             <textarea
               rows={2}
               value={note}
-              onChange={(e) => setNote(e.target.value)}
+              maxLength={200}
+              aria-label="Ghi chú đặc biệt cho bếp"
+              onChange={(e) => setNote(e.target.value.slice(0, 200))}
               placeholder="Ví dụ: Ít cay, nhiều đá, nước dùng trong, không bột ngọt..."
               className="form-textarea"
               style={{ fontSize: '0.85rem' }}
             />
+            <div style={{ fontSize: '0.72rem', color: 'var(--text-subtle)', textAlign: 'right', marginTop: '4px' }}>
+              {note.length}/200 ký tự
+            </div>
           </div>
         </div>
 
@@ -327,11 +354,13 @@ const MonAnForm: React.FC<Omit<TuyChonMonAnModalProps, 'item'> & { item: MenuIte
             }}
           >
             <button
+              type="button"
               onClick={() => setQuantity(q => Math.max(1, q - 1))}
               disabled={quantity <= 1}
+              aria-label="Giảm số lượng món"
               style={{
-                width: '32px',
-                height: '32px',
+                width: '36px',
+                height: '36px',
                 borderRadius: '50%',
                 display: 'flex',
                 alignItems: 'center',
@@ -344,10 +373,13 @@ const MonAnForm: React.FC<Omit<TuyChonMonAnModalProps, 'item'> & { item: MenuIte
               {quantity}
             </span>
             <button
-              onClick={() => setQuantity(q => q + 1)}
+              type="button"
+              onClick={() => setQuantity(q => Math.min(50, q + 1))}
+              disabled={quantity >= 50}
+              aria-label="Tăng số lượng món"
               style={{
-                width: '32px',
-                height: '32px',
+                width: '36px',
+                height: '36px',
                 borderRadius: '50%',
                 display: 'flex',
                 alignItems: 'center',
@@ -359,11 +391,13 @@ const MonAnForm: React.FC<Omit<TuyChonMonAnModalProps, 'item'> & { item: MenuIte
           </div>
 
           <button
+            type="button"
             onClick={handleSubmit}
+            disabled={!item.isAvailable}
             className="btn btn-primary"
             style={{ flex: 1, marginLeft: '14px', borderRadius: 'var(--radius-full)' }}
           >
-            Thêm vào giỏ • {formatVND(totalPrice)}
+            {item.isAvailable ? `Thêm vào giỏ • ${formatVND(totalPrice)}` : 'Món đã tạm hết'}
           </button>
         </div>
       </div>

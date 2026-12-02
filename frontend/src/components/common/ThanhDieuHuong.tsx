@@ -188,7 +188,7 @@ export const ThanhDieuHuong: React.FC<ThanhDieuHuongProps> = ({ onOpenCallInbox 
                   border: '1px solid var(--border-light)',
                   borderRadius: 'var(--radius-md)',
                   boxShadow: 'var(--shadow-lg)',
-                  width: '250px',
+                  width: 'min(250px, calc(100vw - 24px))',
                   zIndex: 70,
                   overflow: 'hidden',
                 }}

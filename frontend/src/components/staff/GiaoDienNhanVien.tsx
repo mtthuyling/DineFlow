@@ -39,12 +39,8 @@ export const GiaoDienNhanVien: React.FC<GiaoDienNhanVienProps> = ({ onOpenCallIn
   const seenCallIdsRef = useRef<Set<string> | null>(null);
   const prevOrderSnapshotRef = useRef<Map<string, { status: string; readyCount: number }> | null>(null);
 
-  const pushAlert = (alert: Omit<StaffPopupAlert, 'id' | 'createdAt'>) => {
-    const id = `staff-alert-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
-    setAlerts(prev => [{ ...alert, id, createdAt: Date.now() }, ...prev].slice(0, 4));
-    window.setTimeout(() => {
-      setAlerts(prev => prev.filter(a => a.id !== id));
-    }, 9000);
+  const pushAlert = (_alert: Omit<StaffPopupAlert, 'id' | 'createdAt'>) => {
+    // Đã ẩn toàn bộ popup thông báo realtime nổi trên giao diện theo yêu cầu
   };
 
   // 1. Nổi thông báo realtime khi có khách gọi nhân viên mới
@@ -224,45 +220,49 @@ export const GiaoDienNhanVien: React.FC<GiaoDienNhanVienProps> = ({ onOpenCallIn
           padding: '10px 0',
         }}
       >
-        <div className="container" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <div style={{ display: 'flex', gap: '8px' }}>
+        <div className="container df-staff-subbar">
+          <div className="df-staff-tabs">
             <button
               onClick={() => setActiveTab('floor')}
+              className="df-staff-tab-btn"
               style={{
                 display: 'flex',
                 alignItems: 'center',
-                gap: '8px',
-                padding: '8px 18px',
+                gap: '7px',
+                padding: '8px 14px',
                 borderRadius: 'var(--radius-full)',
-                fontSize: '0.88rem',
+                fontSize: '0.84rem',
                 fontWeight: activeTab === 'floor' ? 800 : 600,
                 background: activeTab === 'floor' ? 'var(--primary)' : '#f8fafc',
                 color: activeTab === 'floor' ? '#ffffff' : 'var(--text-main)',
                 border: activeTab === 'floor' ? 'none' : '1px solid var(--border-light)',
                 transition: 'all 0.15s ease',
+                whiteSpace: 'nowrap',
               }}
             >
-              <LayoutGrid size={16} />
-              <span>Sơ Đồ Bàn (Floor Plan)</span>
+              <LayoutGrid size={15} />
+              <span>Sơ Đồ Bàn</span>
             </button>
 
             <button
               onClick={() => setActiveTab('orders')}
+              className="df-staff-tab-btn"
               style={{
                 display: 'flex',
                 alignItems: 'center',
-                gap: '8px',
-                padding: '8px 18px',
+                gap: '7px',
+                padding: '8px 14px',
                 borderRadius: 'var(--radius-full)',
-                fontSize: '0.88rem',
+                fontSize: '0.84rem',
                 fontWeight: activeTab === 'orders' ? 800 : 600,
                 background: activeTab === 'orders' ? 'var(--primary)' : '#f8fafc',
                 color: activeTab === 'orders' ? '#ffffff' : 'var(--text-main)',
                 border: activeTab === 'orders' ? 'none' : '1px solid var(--border-light)',
                 transition: 'all 0.15s ease',
+                whiteSpace: 'nowrap',
               }}
             >
-              <ListOrdered size={16} />
+              <ListOrdered size={15} />
               <span>Danh Sách Đơn Hàng</span>
             </button>
           </div>
@@ -272,7 +272,7 @@ export const GiaoDienNhanVien: React.FC<GiaoDienNhanVienProps> = ({ onOpenCallIn
             <button
               onClick={onOpenCallInbox}
               className="btn btn-primary btn-sm"
-              style={{ background: '#ef4444', border: 'none' }}
+              style={{ background: '#ef4444', border: 'none', whiteSpace: 'nowrap' }}
             >
               <Bell size={14} className="pulse-animation" />
               <span>{pendingCalls.length} bàn đang gọi phục vụ!</span>

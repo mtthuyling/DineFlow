@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { MenuItem } from '../../types';
-import { formatVND } from '../../utils/dinhDang';
+import { DISH_FALLBACK_IMAGE, formatVND, getDiscountedPrice } from '../../utils/dinhDang';
 import { Plus, Sparkles, Camera } from 'lucide-react';
 
 interface TheMonAnProps {
@@ -15,9 +15,7 @@ export const TheMonAn: React.FC<TheMonAnProps> = ({ item, onSelectItem, onEditIm
 
   const isActive = isHovered || isPressed;
   const hasDiscount = typeof item.discountPercent === 'number' && item.discountPercent > 0;
-  const discountedPrice = hasDiscount
-    ? Math.round((item.price * (100 - (item.discountPercent || 0))) / 1000) * 10
-    : item.price;
+  const discountedPrice = getDiscountedPrice(item.price, item.discountPercent);
 
   return (
     <div
@@ -64,8 +62,13 @@ export const TheMonAn: React.FC<TheMonAnProps> = ({ item, onSelectItem, onEditIm
           }}
         >
           <img
-            src={item.image}
+            src={item.image || DISH_FALLBACK_IMAGE}
             alt={item.name}
+            onError={e => {
+              if (e.currentTarget.src !== DISH_FALLBACK_IMAGE) {
+                e.currentTarget.src = DISH_FALLBACK_IMAGE;
+              }
+            }}
             style={{
               width: '100%',
               height: '100%',

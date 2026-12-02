@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { Camera, Clock, Phone, Plus, QrCode, Search, Sparkles } from 'lucide-react';
 import type { Branch, Category, MenuItem } from '../../types';
-import { formatVND } from '../../utils/dinhDang';
+import { DISH_FALLBACK_IMAGE, formatVND, getDiscountedPrice } from '../../utils/dinhDang';
 import { DineFlowLogo } from '../common/DineFlowLogo';
 import './TrangThucDon.css';
 
@@ -203,9 +203,7 @@ export const TrangThucDon: React.FC<TrangThucDonProps> = ({
           <div className="df-menu-grid">
             {filteredItems.map(item => {
               const hasDiscount = typeof item.discountPercent === 'number' && item.discountPercent > 0;
-              const finalPrice = hasDiscount
-                ? Math.round((item.price * (100 - (item.discountPercent ?? 0))) / 100)
-                : item.price;
+              const finalPrice = getDiscountedPrice(item.price, item.discountPercent);
 
               return (
                 <article
@@ -218,7 +216,17 @@ export const TrangThucDon: React.FC<TrangThucDonProps> = ({
                       style={{ cursor: item.isAvailable ? 'pointer' : 'default' }}
                       onClick={() => item.isAvailable && onSelectItem(item)}
                     >
-                      <img src={item.image} alt={item.name} className="df-dish-img" loading="lazy" />
+                      <img
+                        src={item.image || DISH_FALLBACK_IMAGE}
+                        alt={item.name}
+                        className="df-dish-img"
+                        loading="lazy"
+                        onError={e => {
+                          if (e.currentTarget.src !== DISH_FALLBACK_IMAGE) {
+                            e.currentTarget.src = DISH_FALLBACK_IMAGE;
+                          }
+                        }}
+                      />
 
                       <div className="df-dish-badges">
                         {item.isBestSeller && (

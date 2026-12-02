@@ -85,7 +85,7 @@ export const DanhSachDonHang: React.FC<DanhSachDonHangProps> = ({ onOpenPayment 
           </div>
 
           {/* Ô tìm kiếm */}
-          <div style={{ position: 'relative', width: '280px' }}>
+          <div style={{ position: 'relative', width: 'min(280px, 100%)', flex: '1 1 220px', maxWidth: '320px' }}>
             <Search size={16} style={{ position: 'absolute', left: '12px', top: '12px', color: 'var(--text-muted)' }} />
             <input
               type="text"

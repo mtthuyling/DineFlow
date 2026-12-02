@@ -72,6 +72,13 @@
   padding: 0;
 }
 
+html,
+body,
+#root {
+  max-width: 100%;
+  overflow-x: clip;
+}
+
 body {
   font-family: var(--font-sans);
   background-color: var(--bg-app);
@@ -79,7 +86,6 @@ body {
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  overflow-x: hidden;
 }
 
 h1,
@@ -496,7 +502,7 @@ select {
 }
 
 /* ==========================================================================
-   RESPONSIVE LAYOUT CHO CẢ KHUNG WEB VÀ KHUNG MOBILE (390px - 412px)
+   RESPONSIVE LAYOUT TOÀN HỆ THỐNG (ĐIỆN THOẠI, TABLET, LAPTOP, DESKTOP)
    ========================================================================== */
 
 /* Header & Navigation */
@@ -609,284 +615,45 @@ select {
   min-width: 0;
 }
 
-.df-admin-dashboard-grid {
-  display: grid;
-  grid-template-columns: 1.65fr 1fr;
-  gap: 20px;
-}
-
-/* Staff Floor Plan Layout */
-.df-floor-split {
-  display: grid;
-  grid-template-columns: 1fr 350px;
-  gap: 20px;
-  align-items: start;
-}
-
-.df-floor-full {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 20px;
-}
-
-.df-tables-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
-  gap: 14px;
-}
-
-.df-show-sm {
-  display: none !important;
-}
-
-@media (max-width: 820px) {
-  .df-hide-sm,
-  .df-user-meta {
-    display: none !important;
-  }
-
-  .df-show-sm {
-    display: inline-flex !important;
-  }
-
-  .df-role-switcher {
-    order: 3;
-    width: 100%;
-    justify-content: space-between;
-  }
-
-  .df-role-switcher button {
-    flex: 1;
-    justify-content: center;
-    padding: 6px 8px !important;
-    font-size: 0.75rem !important;
-  }
-
-  .df-admin-layout {
-    flex-direction: column;
-    align-items: stretch;
-  }
-
-  .df-admin-sidebar {
-    width: 100% !important;
-    position: static;
-    height: auto;
-    max-height: none;
-    border-right: none;
-    border-bottom: 1px solid #d8e0d2;
-  }
-
-  .df-admin-sidebar-footer,
-  .df-admin-chevron,
-  .df-admin-nav-section-title,
-  .df-admin-nav-subtitle {
-    display: none !important;
-  }
-
-  /* Mặc định ẩn thanh danh sách trên mobile cho tới khi bấm nút "Menu" bên trái phía dưới DINEFLOW HQ */
-  .df-admin-nav {
-    display: none;
-  }
-
-  /* Khi bấm nút "Menu" trên mobile: menu bung toàn màn hình, ẩn hoàn toàn phần nội dung bên dưới */
-  .df-admin-layout.mobile-menu-active .df-admin-main {
-    display: none !important;
-  }
-
-  .df-admin-layout.mobile-menu-active .df-admin-sidebar {
-    min-height: 100vh;
-  }
-
-  .df-admin-sidebar-header {
-    position: sticky;
-    top: 0;
-    z-index: 40;
-    background: #ffffff;
-  }
-
-  .df-admin-nav.mobile-open {
-    display: flex;
-    flex-direction: column;
-    overflow-x: hidden;
-    overflow-y: auto !important;
-    flex: 1;
-    max-height: none;
-    padding: 12px 14px 28px;
-    gap: 12px;
-    background: #FCF9EA;
-  }
-
-  .df-admin-nav.mobile-open .df-admin-nav-group {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-  }
-
-  .df-admin-nav.mobile-open .df-admin-nav-group-items {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-  }
-
-  .df-admin-nav.mobile-open .df-admin-nav-section-title {
-    display: block !important;
-  }
-
-  .df-admin-nav.mobile-open .df-admin-nav-subtitle {
-    display: block !important;
-  }
-
-  .df-admin-nav.mobile-open .df-admin-nav-btn {
-    width: 100% !important;
-    padding: 10px 12px !important;
-    background-color: #ffffff;
-  }
-
-  .df-admin-dashboard-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .df-admin-main {
-    padding: 16px;
-  }
-
-  .df-floor-split {
-    grid-template-columns: 1fr;
-  }
-}
-
-@media (max-width: 480px) {
-  .df-hide-xs {
-    display: none !important;
-  }
-
-  .df-tables-grid {
-    grid-template-columns: repeat(2, 1fr);
-    gap: 10px;
-  }
-}
-
-/* ==========================================================================
-   RESPONSIVE LAYOUT CHO CẢ KHUNG WEB VÀ KHUNG MOBILE (390px - 412px)
-   ========================================================================== */
-
-/* Header & Navigation */
-.df-header-inner {
-  min-height: var(--header-height);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding-top: 8px;
-  padding-bottom: 8px;
-  flex-wrap: wrap;
-}
-
-.df-header-left {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-
-.df-role-switcher {
-  display: flex;
-  align-items: center;
-  background: var(--bg-surface);
-  padding: 4px;
-  border-radius: var(--radius-full);
-  gap: 2px;
-  overflow-x: auto;
-  max-width: 100%;
-}
-
-.df-header-right {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 8px;
-  margin-left: auto;
-  flex-wrap: wrap;
-}
-
-/* Admin Layout (Web Sidebar vs Mobile Top Horizontal Bar) */
-.df-admin-layout {
-  display: flex;
-  align-items: flex-start;
-  min-height: 100vh;
-  background: #FCF9EA;
-}
-
-.df-admin-sidebar {
-  width: 278px;
-  position: sticky;
-  top: 0;
-  height: 100vh;
-  max-height: 100vh;
-  align-self: flex-start;
-  background: #ffffff;
-  color: #3d2c1e;
-  border-right: 1px solid #d8e0d2;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  flex-shrink: 0;
-  box-shadow: 2px 0 14px rgba(151, 168, 122, 0.08);
-  z-index: 30;
-  overflow: hidden;
-}
-
-.df-admin-nav {
-  padding: 10px 12px;
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  overflow-y: auto;
-  flex: 1;
-}
-
-.df-admin-nav-group {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.df-admin-nav-section-title {
-  font-size: 0.67rem;
-  font-weight: 800;
-  color: #97A87A;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  padding: 6px 10px 4px;
-}
-
-.df-admin-nav-group-items {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.df-admin-nav-btn {
-  width: 100%;
-}
-
-.df-admin-nav-btn:not(.active):hover {
-  background: #FCF9EA !important;
-}
-
-.df-admin-main {
-  flex: 1;
-  padding: 28px 32px;
+.df-admin-main > * {
   min-width: 0;
 }
 
+.df-admin-main table,
+.card table {
+  max-width: 100%;
+}
+
 .df-admin-dashboard-grid {
   display: grid;
   grid-template-columns: 1.65fr 1fr;
   gap: 20px;
 }
 
-/* Staff Floor Plan Layout */
+/* Staff Floor Plan & Sub-header Layout */
+.df-staff-subbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.df-staff-tabs {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  max-width: 100%;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+
+.df-staff-tabs::-webkit-scrollbar {
+  display: none;
+}
+
 .df-floor-split {
   display: grid;
   grid-template-columns: 1fr 350px;
@@ -910,6 +677,22 @@ select {
   display: none !important;
 }
 
+/* Tablet (<= 1024px): xếp gọn lưới 2 cột của Admin & Phục vụ */
+@media (max-width: 1024px) {
+  .df-admin-main {
+    padding: 20px;
+  }
+
+  .df-admin-dashboard-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .df-floor-split {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Tablet nhỏ & Mobile ngang (<= 820px) */
 @media (max-width: 820px) {
   .df-hide-sm,
   .df-user-meta {
@@ -954,12 +737,10 @@ select {
     display: none !important;
   }
 
-  /* Mặc định ẩn thanh danh sách trên mobile cho tới khi bấm nút "Menu" bên trái phía dưới DINEFLOW HQ */
   .df-admin-nav {
     display: none;
   }
 
-  /* Khi bấm nút "Menu" trên mobile: menu bung toàn màn hình, ẩn hoàn toàn phần nội dung bên dưới */
   .df-admin-layout.mobile-menu-active .df-admin-main {
     display: none !important;
   }
@@ -987,22 +768,14 @@ select {
     background: #FCF9EA;
   }
 
-  .df-admin-nav.mobile-open .df-admin-nav-group {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-  }
-
+  .df-admin-nav.mobile-open .df-admin-nav-group,
   .df-admin-nav.mobile-open .df-admin-nav-group-items {
     display: flex;
     flex-direction: column;
     gap: 6px;
   }
 
-  .df-admin-nav.mobile-open .df-admin-nav-section-title {
-    display: block !important;
-  }
-
+  .df-admin-nav.mobile-open .df-admin-nav-section-title,
   .df-admin-nav.mobile-open .df-admin-nav-subtitle {
     display: block !important;
   }
@@ -1013,26 +786,80 @@ select {
     background-color: #ffffff;
   }
 
-  .df-admin-dashboard-grid {
-    grid-template-columns: 1fr;
-  }
-
   .df-admin-main {
     padding: 16px;
   }
+}
 
-  .df-floor-split {
-    grid-template-columns: 1fr;
+/* Điện thoại tiêu chuẩn (<= 640px) */
+@media (max-width: 640px) {
+  .container {
+    padding: 0 12px;
+  }
+
+  .modal-overlay {
+    padding: 10px;
+  }
+
+  .modal-content {
+    max-height: 92dvh;
+    border-radius: 16px;
+  }
+
+  .modal-header {
+    padding: 14px 16px;
+  }
+
+  .modal-body {
+    padding: 16px;
+  }
+
+  .modal-footer {
+    padding: 12px 16px;
+    flex-wrap: wrap;
+  }
+
+  .df-admin-main {
+    padding: 14px 12px 28px;
+  }
+
+  .df-header-inner {
+    gap: 6px;
+    padding-top: 6px;
+    padding-bottom: 6px;
+  }
+
+  .df-header-left,
+  .df-header-right {
+    gap: 6px;
+  }
+
+  .df-staff-subbar .btn {
+    width: 100%;
+    justify-content: center;
   }
 }
 
+/* Điện thoại nhỏ (<= 480px) */
 @media (max-width: 480px) {
   .df-hide-xs {
     display: none !important;
   }
 
   .df-tables-grid {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 10px;
+  }
+}
+
+/* Điện thoại màn hình rất hẹp (<= 380px) */
+@media (max-width: 380px) {
+  .container {
+    padding: 0 10px;
+  }
+
+  .df-tables-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
   }
 }
