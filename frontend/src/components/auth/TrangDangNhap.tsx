@@ -1,13 +1,14 @@
 import { useState } from 'react';
 import {
   ArrowLeft, ArrowRight, Check, ChefHat, Eye, EyeOff, Heart,
-  LayoutGrid, LoaderCircle, LockKeyhole, Mail, ShieldCheck,
+  LayoutGrid, LoaderCircle, LockKeyhole, Mail, QrCode, ShieldCheck,
   Store, Utensils, Users, UserPlus,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { isFirebaseConfigured } from '../../lib/firebase';
 import type { LoginRole } from '../../lib/authProfile';
 import { DineFlowLogo } from '../common/DineFlowLogo';
+import { QuetMaQrModal } from './QuetMaQrModal';
 import './TrangDangNhap.css';
 
 
@@ -37,6 +38,7 @@ export function TrangDangNhap() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const [isQrModalOpen, setIsQrModalOpen] = useState(false);
 
   const showForm = audience === 'restaurant' ? role !== null : memberForm;
   const selectedRole = audience === 'customer' ? 'customer' : role;
@@ -182,7 +184,32 @@ export function TrangDangNhap() {
               <div className="auth-welcome-icon"><Utensils size={30} /></div>
               <h3>Một bữa ngon đang chờ bạn</h3>
               <p>Khám phá thực đơn, chọn món yêu thích và tận hưởng.<br />Không cần tài khoản, cứ tự nhiên nhé!</p>
-              <button type="button" className="auth-primary" onClick={enterGuest}>Khám phá thực đơn <ArrowRight size={18} /></button>
+              <button
+                type="button"
+                className="auth-primary"
+                onClick={() => {
+                  try {
+                    const params = new URLSearchParams(window.location.search);
+                    if (!params.get('table')) {
+                      sessionStorage.removeItem('df_qr_table_bound');
+                      sessionStorage.setItem('df_show_qr_nudge', 'true');
+                    }
+                  } catch {
+                    // ignore storage errors
+                  }
+                  window.dispatchEvent(new Event('df:qr-table-updated'));
+                  enterGuest();
+                }}
+              >
+                Khám phá thực đơn <ArrowRight size={18} />
+              </button>
+              <button
+                type="button"
+                className="auth-qr-button"
+                onClick={() => setIsQrModalOpen(true)}
+              >
+                <QrCode size={18} /> Quét mã QR tại bàn
+              </button>
               <div className="auth-member-invite">
                 <span><Heart size={17} /> Bạn là thành viên DineFlow?</span>
                 <button type="button" onClick={() => openMemberForm(false)}>Đăng nhập thành viên <ArrowRight size={15} /></button>
@@ -280,6 +307,14 @@ export function TrangDangNhap() {
         </div>
         <footer className="auth-footer"><span>© {copyrightYear} DineFlow</span><span>Được tạo nên cho những bữa ăn ngon <Heart size={12} /></span></footer>
       </section>
+      <QuetMaQrModal
+        isOpen={isQrModalOpen}
+        onClose={() => setIsQrModalOpen(false)}
+        onSuccess={() => {
+          setIsQrModalOpen(false);
+          enterGuest();
+        }}
+      />
     </main>
   );
 }
