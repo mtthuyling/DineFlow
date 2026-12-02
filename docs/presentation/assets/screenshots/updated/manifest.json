@@ -1,0 +1,755 @@
+{
+  "sourceCommit": "3fa863f",
+  "capturedAt": "2026-12-02T11:54:43.595Z",
+  "productionWrites": 0,
+  "scope": "Actual main components; isolated operational data for transfer/merge only; no production authentication or writes",
+  "screenshots": [
+    {
+      "file": "transfer-before.png",
+      "sourceCommit": "3fa863f",
+      "mode": "local demo fixture",
+      "url": "?workspace=staff"
+    },
+    {
+      "file": "transfer-after.png",
+      "sourceCommit": "3fa863f",
+      "mode": "local demo fixture",
+      "url": "?workspace=staff"
+    },
+    {
+      "file": "merge-before.png",
+      "sourceCommit": "3fa863f",
+      "mode": "local demo fixture",
+      "url": "?workspace=staff"
+    },
+    {
+      "file": "merge-after.png",
+      "sourceCommit": "3fa863f",
+      "mode": "local demo fixture",
+      "url": "?workspace=staff"
+    },
+    {
+      "file": "order-tracking.png",
+      "sourceCommit": "3fa863f",
+      "mode": "local demo fixture",
+      "url": "?workspace=customer&table=t-05&branch=b-q1"
+    }
+  ],
+  "transfer": {
+    "tables": [
+      {
+        "id": "t-01",
+        "branchId": "b-q1",
+        "name": "Bàn 01",
+        "capacity": 4,
+        "status": "available",
+        "zone": "Tầng 1 - Sảnh chính"
+      },
+      {
+        "id": "t-02",
+        "branchId": "b-q1",
+        "name": "Bàn 02",
+        "capacity": 4,
+        "status": "occupied",
+        "zone": "Tầng 1 - Sảnh chính",
+        "currentOrderId": "demo-order-1"
+      },
+      {
+        "id": "t-03",
+        "branchId": "b-q1",
+        "name": "Bàn 03",
+        "capacity": 2,
+        "status": "occupied",
+        "zone": "Tầng 1 - Sảnh chính",
+        "currentOrderId": "demo-order-2"
+      },
+      {
+        "id": "t-04",
+        "branchId": "b-q1",
+        "name": "Bàn 04",
+        "capacity": 6,
+        "status": "occupied",
+        "zone": "Tầng 1 - Sảnh chính",
+        "currentOrderId": "demo-order-3"
+      },
+      {
+        "id": "t-05",
+        "branchId": "b-q1",
+        "name": "Bàn 05",
+        "capacity": 4,
+        "status": "occupied",
+        "zone": "Tầng 2 - Ban công",
+        "currentOrderId": "demo-order-0"
+      },
+      {
+        "id": "t-06",
+        "branchId": "b-q1",
+        "name": "Bàn 06",
+        "capacity": 4,
+        "status": "available",
+        "zone": "Tầng 2 - Ban công"
+      },
+      {
+        "id": "t-07",
+        "branchId": "b-q1",
+        "name": "Bàn 07",
+        "capacity": 8,
+        "status": "available",
+        "zone": "Tầng 2 - Ban công"
+      },
+      {
+        "id": "t-08",
+        "branchId": "b-q1",
+        "name": "Bàn 08",
+        "capacity": 4,
+        "status": "available",
+        "zone": "Tầng 1 - Sảnh chính"
+      },
+      {
+        "id": "t-09",
+        "branchId": "b-q1",
+        "name": "Phòng VIP 1",
+        "capacity": 10,
+        "status": "available",
+        "zone": "Phòng VIP"
+      },
+      {
+        "id": "t-10",
+        "branchId": "b-q1",
+        "name": "Phòng VIP 2",
+        "capacity": 12,
+        "status": "available",
+        "zone": "Phòng VIP"
+      },
+      {
+        "id": "t-q3-01",
+        "branchId": "b-q3",
+        "name": "Bàn A1",
+        "capacity": 4,
+        "status": "available",
+        "zone": "Tầng 1 - Sảnh chính"
+      },
+      {
+        "id": "t-q3-02",
+        "branchId": "b-q3",
+        "name": "Bàn A2",
+        "capacity": 4,
+        "status": "available",
+        "zone": "Tầng 1 - Sảnh chính"
+      },
+      {
+        "id": "t-q3-03",
+        "branchId": "b-q3",
+        "name": "Bàn B1",
+        "capacity": 6,
+        "status": "available",
+        "zone": "Tầng 2 - Ban công"
+      },
+      {
+        "id": "t-bt-01",
+        "branchId": "b-bt",
+        "name": "Bàn 01",
+        "capacity": 4,
+        "status": "available",
+        "zone": "Tầng 1 - Sảnh chính"
+      },
+      {
+        "id": "t-bt-02",
+        "branchId": "b-bt",
+        "name": "Bàn 02",
+        "capacity": 4,
+        "status": "available",
+        "zone": "Tầng 1 - Sảnh chính"
+      }
+    ],
+    "orders": [
+      {
+        "id": "demo-order-0",
+        "sequenceNumber": 1,
+        "branchId": "b-q1",
+        "tableId": "t-05",
+        "tableName": "Bàn 05",
+        "customerId": "presentation-demo",
+        "customerName": "Khách Demo",
+        "items": [
+          {
+            "id": "demo-item-0",
+            "menuItemId": "item-1",
+            "name": "Phở Bò Tái Lăn Hà Nội",
+            "price": 65000,
+            "quantity": 2,
+            "selectedToppings": [],
+            "removedIngredients": [],
+            "note": "",
+            "status": "pending",
+            "prepStartedAt": 1796212163157
+          }
+        ],
+        "subtotal": 130000,
+        "discountAmount": 0,
+        "surcharge": 0,
+        "total": 130000,
+        "status": "pending_confirm",
+        "paymentStatus": "unpaid",
+        "createdAt": 1796210663157,
+        "updatedAt": 1796212474124
+      },
+      {
+        "id": "demo-order-1",
+        "sequenceNumber": 2,
+        "branchId": "b-q1",
+        "tableId": "t-02",
+        "tableName": "Bàn 02",
+        "customerId": "presentation-demo",
+        "customerName": "Khách Demo",
+        "items": [
+          {
+            "id": "demo-item-1",
+            "menuItemId": "item-2",
+            "name": "Cơm Gà Xối Mỡ Da Giòn",
+            "price": 55000,
+            "quantity": 2,
+            "selectedToppings": [],
+            "removedIngredients": [],
+            "note": "Ít cay, phục vụ cùng lúc",
+            "status": "preparing",
+            "prepStartedAt": 1796212163157
+          }
+        ],
+        "subtotal": 110000,
+        "discountAmount": 0,
+        "surcharge": 0,
+        "total": 110000,
+        "status": "preparing",
+        "paymentStatus": "unpaid",
+        "createdAt": 1796210673157,
+        "updatedAt": 1796212403157
+      },
+      {
+        "id": "demo-order-2",
+        "sequenceNumber": 3,
+        "branchId": "b-q1",
+        "tableId": "t-03",
+        "tableName": "Bàn 03",
+        "customerId": "presentation-demo",
+        "customerName": "Khách Demo",
+        "items": [
+          {
+            "id": "demo-item-2",
+            "menuItemId": "item-3",
+            "name": "Bún Chả Hà Nội Nướng Than Hoa",
+            "price": 60000,
+            "quantity": 2,
+            "selectedToppings": [],
+            "removedIngredients": [],
+            "note": "",
+            "status": "ready",
+            "prepStartedAt": 1796212163157
+          }
+        ],
+        "subtotal": 120000,
+        "discountAmount": 0,
+        "surcharge": 0,
+        "total": 120000,
+        "status": "item_completed",
+        "paymentStatus": "unpaid",
+        "createdAt": 1796210683157,
+        "updatedAt": 1796212403157
+      },
+      {
+        "id": "demo-order-3",
+        "sequenceNumber": 4,
+        "branchId": "b-q1",
+        "tableId": "t-04",
+        "tableName": "Bàn 04",
+        "customerId": "presentation-demo",
+        "customerName": "Khách Demo",
+        "items": [
+          {
+            "id": "demo-item-3",
+            "menuItemId": "item-4",
+            "name": "Bò Thăn Úc Nướng Đá Sốt Tiêu Xanh",
+            "price": 185000,
+            "quantity": 2,
+            "selectedToppings": [],
+            "removedIngredients": [],
+            "note": "",
+            "status": "served",
+            "prepStartedAt": 1796212163157
+          }
+        ],
+        "subtotal": 370000,
+        "discountAmount": 0,
+        "surcharge": 0,
+        "total": 370000,
+        "status": "serving",
+        "paymentStatus": "unpaid",
+        "createdAt": 1796210693157,
+        "updatedAt": 1796212403157
+      },
+      {
+        "id": "demo-order-5",
+        "sequenceNumber": 6,
+        "branchId": "b-q1",
+        "tableId": "t-06",
+        "tableName": "Bàn 06",
+        "customerId": "presentation-demo",
+        "customerName": "Khách Demo",
+        "items": [
+          {
+            "id": "demo-item-5",
+            "menuItemId": "item-6",
+            "name": "Trà Đào Cam Sả Tươi Mát Lạnh",
+            "price": 38000,
+            "quantity": 2,
+            "selectedToppings": [],
+            "removedIngredients": [],
+            "note": "",
+            "status": "served",
+            "prepStartedAt": 1796212163157
+          }
+        ],
+        "subtotal": 76000,
+        "discountAmount": 0,
+        "surcharge": 0,
+        "total": 76000,
+        "status": "paid",
+        "paymentMethod": "cash",
+        "paymentStatus": "paid",
+        "createdAt": 1796210713157,
+        "updatedAt": 1796212403157,
+        "completedAt": 1796212363157
+      },
+      {
+        "id": "demo-order-6",
+        "sequenceNumber": 7,
+        "branchId": "b-q1",
+        "tableId": "t-07",
+        "tableName": "Bàn 07",
+        "customerId": "presentation-demo",
+        "customerName": "Khách Demo",
+        "items": [
+          {
+            "id": "demo-item-6",
+            "menuItemId": "item-7",
+            "name": "Cà Phê Muối Kem Béo Xứ Huế",
+            "price": 35000,
+            "quantity": 2,
+            "selectedToppings": [],
+            "removedIngredients": [],
+            "note": "",
+            "status": "served",
+            "prepStartedAt": 1796212163157
+          }
+        ],
+        "subtotal": 70000,
+        "discountAmount": 0,
+        "surcharge": 0,
+        "total": 70000,
+        "status": "paid",
+        "paymentMethod": "cash",
+        "paymentStatus": "paid",
+        "createdAt": 1796210723157,
+        "updatedAt": 1796212403157,
+        "completedAt": 1796212363157
+      },
+      {
+        "id": "demo-order-7",
+        "sequenceNumber": 8,
+        "branchId": "b-q1",
+        "tableId": "t-08",
+        "tableName": "Bàn 08",
+        "customerId": "presentation-demo",
+        "customerName": "Khách Demo",
+        "items": [
+          {
+            "id": "demo-item-7",
+            "menuItemId": "item-8",
+            "name": "Chè Khúc Bạch Hạnh Nhân Thanh Mát",
+            "price": 35000,
+            "quantity": 2,
+            "selectedToppings": [],
+            "removedIngredients": [],
+            "note": "",
+            "status": "served",
+            "prepStartedAt": 1796212163157
+          }
+        ],
+        "subtotal": 70000,
+        "discountAmount": 0,
+        "surcharge": 0,
+        "total": 70000,
+        "status": "paid",
+        "paymentMethod": "cash",
+        "paymentStatus": "paid",
+        "createdAt": 1796210733157,
+        "updatedAt": 1796212403157,
+        "completedAt": 1796212363157
+      }
+    ]
+  },
+  "merge": {
+    "tables": [
+      {
+        "id": "t-01",
+        "branchId": "b-q1",
+        "name": "Bàn 01",
+        "capacity": 4,
+        "status": "occupied",
+        "zone": "Tầng 1 - Sảnh chính",
+        "currentOrderId": "demo-order-0"
+      },
+      {
+        "id": "t-02",
+        "branchId": "b-q1",
+        "name": "Bàn 02",
+        "capacity": 4,
+        "status": "available",
+        "zone": "Tầng 1 - Sảnh chính"
+      },
+      {
+        "id": "t-03",
+        "branchId": "b-q1",
+        "name": "Bàn 03",
+        "capacity": 2,
+        "status": "occupied",
+        "zone": "Tầng 1 - Sảnh chính",
+        "currentOrderId": "demo-order-2"
+      },
+      {
+        "id": "t-04",
+        "branchId": "b-q1",
+        "name": "Bàn 04",
+        "capacity": 6,
+        "status": "occupied",
+        "zone": "Tầng 1 - Sảnh chính",
+        "currentOrderId": "demo-order-3"
+      },
+      {
+        "id": "t-05",
+        "branchId": "b-q1",
+        "name": "Bàn 05",
+        "capacity": 4,
+        "status": "available",
+        "zone": "Tầng 2 - Ban công"
+      },
+      {
+        "id": "t-06",
+        "branchId": "b-q1",
+        "name": "Bàn 06",
+        "capacity": 4,
+        "status": "available",
+        "zone": "Tầng 2 - Ban công"
+      },
+      {
+        "id": "t-07",
+        "branchId": "b-q1",
+        "name": "Bàn 07",
+        "capacity": 8,
+        "status": "available",
+        "zone": "Tầng 2 - Ban công"
+      },
+      {
+        "id": "t-08",
+        "branchId": "b-q1",
+        "name": "Bàn 08",
+        "capacity": 4,
+        "status": "available",
+        "zone": "Tầng 1 - Sảnh chính"
+      },
+      {
+        "id": "t-09",
+        "branchId": "b-q1",
+        "name": "Phòng VIP 1",
+        "capacity": 10,
+        "status": "available",
+        "zone": "Phòng VIP"
+      },
+      {
+        "id": "t-10",
+        "branchId": "b-q1",
+        "name": "Phòng VIP 2",
+        "capacity": 12,
+        "status": "available",
+        "zone": "Phòng VIP"
+      },
+      {
+        "id": "t-q3-01",
+        "branchId": "b-q3",
+        "name": "Bàn A1",
+        "capacity": 4,
+        "status": "available",
+        "zone": "Tầng 1 - Sảnh chính"
+      },
+      {
+        "id": "t-q3-02",
+        "branchId": "b-q3",
+        "name": "Bàn A2",
+        "capacity": 4,
+        "status": "available",
+        "zone": "Tầng 1 - Sảnh chính"
+      },
+      {
+        "id": "t-q3-03",
+        "branchId": "b-q3",
+        "name": "Bàn B1",
+        "capacity": 6,
+        "status": "available",
+        "zone": "Tầng 2 - Ban công"
+      },
+      {
+        "id": "t-bt-01",
+        "branchId": "b-bt",
+        "name": "Bàn 01",
+        "capacity": 4,
+        "status": "available",
+        "zone": "Tầng 1 - Sảnh chính"
+      },
+      {
+        "id": "t-bt-02",
+        "branchId": "b-bt",
+        "name": "Bàn 02",
+        "capacity": 4,
+        "status": "available",
+        "zone": "Tầng 1 - Sảnh chính"
+      }
+    ],
+    "orders": [
+      {
+        "id": "demo-order-0",
+        "sequenceNumber": 1,
+        "branchId": "b-q1",
+        "tableId": "t-01",
+        "tableName": "Bàn 01",
+        "customerId": "presentation-demo",
+        "customerName": "Khách Demo",
+        "items": [
+          {
+            "id": "demo-item-0",
+            "menuItemId": "item-1",
+            "name": "Phở Bò Tái Lăn Hà Nội",
+            "price": 65000,
+            "quantity": 2,
+            "selectedToppings": [],
+            "removedIngredients": [],
+            "note": "",
+            "status": "pending",
+            "prepStartedAt": 1796212175631
+          }
+        ],
+        "subtotal": 130000,
+        "discountAmount": 0,
+        "surcharge": 0,
+        "total": 130000,
+        "status": "pending_confirm",
+        "paymentStatus": "unpaid",
+        "createdAt": 1796210675631,
+        "updatedAt": 1796212415631
+      },
+      {
+        "id": "demo-order-1",
+        "sequenceNumber": 2,
+        "branchId": "b-q1",
+        "tableId": "t-02",
+        "tableName": "Bàn 02",
+        "customerId": "presentation-demo",
+        "customerName": "Khách Demo",
+        "items": [
+          {
+            "id": "demo-item-1",
+            "menuItemId": "item-2",
+            "name": "Cơm Gà Xối Mỡ Da Giòn",
+            "price": 55000,
+            "quantity": 2,
+            "selectedToppings": [],
+            "removedIngredients": [],
+            "note": "Ít cay, phục vụ cùng lúc",
+            "status": "preparing",
+            "prepStartedAt": 1796212175631
+          }
+        ],
+        "subtotal": 110000,
+        "discountAmount": 0,
+        "surcharge": 0,
+        "total": 110000,
+        "status": "cancelled",
+        "paymentStatus": "unpaid",
+        "createdAt": 1796210685631,
+        "updatedAt": 1796212478683
+      },
+      {
+        "id": "demo-order-2",
+        "sequenceNumber": 3,
+        "branchId": "b-q1",
+        "tableId": "t-03",
+        "tableName": "Bàn 03",
+        "customerId": "presentation-demo",
+        "customerName": "Khách Demo",
+        "items": [
+          {
+            "id": "demo-item-2",
+            "menuItemId": "item-3",
+            "name": "Bún Chả Hà Nội Nướng Than Hoa",
+            "price": 60000,
+            "quantity": 2,
+            "selectedToppings": [],
+            "removedIngredients": [],
+            "note": "",
+            "status": "ready",
+            "prepStartedAt": 1796212175631
+          },
+          {
+            "id": "demo-item-1",
+            "menuItemId": "item-2",
+            "name": "Cơm Gà Xối Mỡ Da Giòn",
+            "price": 55000,
+            "quantity": 2,
+            "selectedToppings": [],
+            "removedIngredients": [],
+            "note": "Ít cay, phục vụ cùng lúc",
+            "status": "preparing",
+            "prepStartedAt": 1796212175631
+          }
+        ],
+        "subtotal": 230000,
+        "discountAmount": 0,
+        "surcharge": 0,
+        "total": 230000,
+        "status": "item_completed",
+        "paymentStatus": "unpaid",
+        "createdAt": 1796210695631,
+        "updatedAt": 1796212478683
+      },
+      {
+        "id": "demo-order-3",
+        "sequenceNumber": 4,
+        "branchId": "b-q1",
+        "tableId": "t-04",
+        "tableName": "Bàn 04",
+        "customerId": "presentation-demo",
+        "customerName": "Khách Demo",
+        "items": [
+          {
+            "id": "demo-item-3",
+            "menuItemId": "item-4",
+            "name": "Bò Thăn Úc Nướng Đá Sốt Tiêu Xanh",
+            "price": 185000,
+            "quantity": 2,
+            "selectedToppings": [],
+            "removedIngredients": [],
+            "note": "",
+            "status": "served",
+            "prepStartedAt": 1796212175631
+          }
+        ],
+        "subtotal": 370000,
+        "discountAmount": 0,
+        "surcharge": 0,
+        "total": 370000,
+        "status": "serving",
+        "paymentStatus": "unpaid",
+        "createdAt": 1796210705631,
+        "updatedAt": 1796212415631
+      },
+      {
+        "id": "demo-order-5",
+        "sequenceNumber": 6,
+        "branchId": "b-q1",
+        "tableId": "t-06",
+        "tableName": "Bàn 06",
+        "customerId": "presentation-demo",
+        "customerName": "Khách Demo",
+        "items": [
+          {
+            "id": "demo-item-5",
+            "menuItemId": "item-6",
+            "name": "Trà Đào Cam Sả Tươi Mát Lạnh",
+            "price": 38000,
+            "quantity": 2,
+            "selectedToppings": [],
+            "removedIngredients": [],
+            "note": "",
+            "status": "served",
+            "prepStartedAt": 1796212175631
+          }
+        ],
+        "subtotal": 76000,
+        "discountAmount": 0,
+        "surcharge": 0,
+        "total": 76000,
+        "status": "paid",
+        "paymentMethod": "cash",
+        "paymentStatus": "paid",
+        "createdAt": 1796210725631,
+        "updatedAt": 1796212415631,
+        "completedAt": 1796212375631
+      },
+      {
+        "id": "demo-order-6",
+        "sequenceNumber": 7,
+        "branchId": "b-q1",
+        "tableId": "t-07",
+        "tableName": "Bàn 07",
+        "customerId": "presentation-demo",
+        "customerName": "Khách Demo",
+        "items": [
+          {
+            "id": "demo-item-6",
+            "menuItemId": "item-7",
+            "name": "Cà Phê Muối Kem Béo Xứ Huế",
+            "price": 35000,
+            "quantity": 2,
+            "selectedToppings": [],
+            "removedIngredients": [],
+            "note": "",
+            "status": "served",
+            "prepStartedAt": 1796212175631
+          }
+        ],
+        "subtotal": 70000,
+        "discountAmount": 0,
+        "surcharge": 0,
+        "total": 70000,
+        "status": "paid",
+        "paymentMethod": "cash",
+        "paymentStatus": "paid",
+        "createdAt": 1796210735631,
+        "updatedAt": 1796212415631,
+        "completedAt": 1796212375631
+      },
+      {
+        "id": "demo-order-7",
+        "sequenceNumber": 8,
+        "branchId": "b-q1",
+        "tableId": "t-08",
+        "tableName": "Bàn 08",
+        "customerId": "presentation-demo",
+        "customerName": "Khách Demo",
+        "items": [
+          {
+            "id": "demo-item-7",
+            "menuItemId": "item-8",
+            "name": "Chè Khúc Bạch Hạnh Nhân Thanh Mát",
+            "price": 35000,
+            "quantity": 2,
+            "selectedToppings": [],
+            "removedIngredients": [],
+            "note": "",
+            "status": "served",
+            "prepStartedAt": 1796212175631
+          }
+        ],
+        "subtotal": 70000,
+        "discountAmount": 0,
+        "surcharge": 0,
+        "total": 70000,
+        "status": "paid",
+        "paymentMethod": "cash",
+        "paymentStatus": "paid",
+        "createdAt": 1796210745631,
+        "updatedAt": 1796212415631,
+        "completedAt": 1796212375631
+      }
+    ]
+  }
+}
