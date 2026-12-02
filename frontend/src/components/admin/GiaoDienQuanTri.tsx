@@ -9,7 +9,8 @@ import { QuanLyVoucher } from './QuanLyVoucher';
 import { QuanLyNhanSu } from './QuanLyNhanSu';
 import { QuanLyKhachHang } from './QuanLyKhachHang';
 import { NhatKyHoatDong } from './NhatKyHoatDong';
-import { DanhSachDonHang } from '../staff/DanhSachDonHang';
+import { CaiDatHeThong } from './CaiDatHeThong';
+import { QuanLyDonHangAdmin } from './QuanLyDonHangAdmin';
 import { ThanhToanDonHangModal } from '../customer/ThanhToanDonHangModal';
 import { DineFlowLogo } from '../common/DineFlowLogo';
 import { Order } from '../../types';
@@ -23,6 +24,7 @@ import {
   Users,
   UserCheck,
   FileText,
+  Settings,
   LogOut,
   ChevronRight,
   ShieldCheck,
@@ -41,6 +43,7 @@ export type AdminTabKey =
   | 'vouchers'
   | 'customers'
   | 'staff'
+  | 'settings'
   | 'logs';
 
 interface NavGroup {
@@ -124,6 +127,12 @@ export const GiaoDienQuanTri: React.FC = () => {
           label: 'Nhân sự & Phân quyền',
           subtitle: 'Tài khoản RBAC & phân công',
           icon: <Users size={17} />,
+        },
+        {
+          key: 'settings',
+          label: 'Cài đặt hệ thống',
+          subtitle: 'Thương hiệu, chi nhánh & AI',
+          icon: <Settings size={17} />,
         },
         {
           key: 'logs',
@@ -503,7 +512,7 @@ export const GiaoDienQuanTri: React.FC = () => {
             />
           )}
           {activeTab === 'orders' && (
-            <DanhSachDonHang
+            <QuanLyDonHangAdmin
               onOpenPayment={(ord) => setOrderForPayment(ord)}
             />
           )}
@@ -513,6 +522,7 @@ export const GiaoDienQuanTri: React.FC = () => {
           {activeTab === 'vouchers' && <QuanLyVoucher />}
           {activeTab === 'staff' && <QuanLyNhanSu />}
           {activeTab === 'customers' && <QuanLyKhachHang />}
+          {activeTab === 'settings' && <CaiDatHeThong />}
           {activeTab === 'logs' && <NhatKyHoatDong />}
         </div>
 
