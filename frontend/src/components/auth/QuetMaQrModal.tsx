@@ -1,14 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import {
-  AlertTriangle,
-  Camera,
-  CheckCircle2,
-  Link2,
-  QrCode,
-  RefreshCw,
-  ShieldAlert,
-  X,
-} from 'lucide-react';
+import { Camera, Link2, QrCode, X } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { initialBranches, initialTables } from '../../data/duLieuKhoiTao';
 import type { Branch, Table } from '../../types';
@@ -50,7 +41,6 @@ export const QuetMaQrModal: React.FC<QuetMaQrModalProps> = ({
   const [cameraState, setCameraState] = useState<
     'idle' | 'prompt' | 'requesting' | 'active' | 'unsupported' | 'denied'
   >('idle');
-  const [showPermissionNotice, setShowPermissionNotice] = useState(true);
   const [manualInput, setManualInput] = useState('');
   const [selectedBranchId, setSelectedBranchId] = useState(branches[0]?.id || 'b-q1');
   const [selectedTableId, setSelectedTableId] = useState('');
@@ -145,14 +135,12 @@ export const QuetMaQrModal: React.FC<QuetMaQrModalProps> = ({
 
     if (!navigator.mediaDevices?.getUserMedia) {
       setCameraState('unsupported');
-      setShowPermissionNotice(true);
       return;
     }
 
     stopCamera();
     setError('');
     setCameraState('requesting');
-    setShowPermissionNotice(true);
 
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
@@ -171,7 +159,6 @@ export const QuetMaQrModal: React.FC<QuetMaQrModalProps> = ({
         await videoRef.current.play().catch(() => undefined);
       }
       setCameraState('active');
-      setShowPermissionNotice(true);
 
       if (window.BarcodeDetector) {
         const detector = new window.BarcodeDetector({ formats: ['qr_code'] });
@@ -199,53 +186,21 @@ export const QuetMaQrModal: React.FC<QuetMaQrModalProps> = ({
     } catch {
       if (openSessionRef.current === sessionId) {
         setCameraState('denied');
-        setShowPermissionNotice(true);
       }
     }
   }, [applyQrPayload, stopCamera]);
 
   useEffect(() => {
     openSessionRef.current += 1;
-    const sessionId = openSessionRef.current;
 
     if (!isOpen) {
       stopCamera();
       setError('');
       setCameraState('idle');
-      setShowPermissionNotice(true);
       return;
     }
 
-    setShowPermissionNotice(true);
-
-    (async () => {
-      if (!navigator.mediaDevices?.getUserMedia) {
-        setCameraState('unsupported');
-        return;
-      }
-
-      // Kiểm tra trạng thái quyền camera hiện tại (nếu trình duyệt hỗ trợ Permissions API)
-      try {
-        if (navigator.permissions?.query) {
-          const status = await navigator.permissions.query({ name: 'camera' as PermissionName });
-          if (openSessionRef.current !== sessionId) return;
-          if (status.state === 'granted') {
-            void requestCameraPermission();
-            return;
-          }
-          if (status.state === 'denied') {
-            setCameraState('denied');
-            return;
-          }
-        }
-      } catch {
-        // Safari hoặc một số trình duyệt không hỗ trợ permissions.query('camera') -> hiện thông báo yêu cầu cấp quyền
-      }
-
-      if (openSessionRef.current === sessionId) {
-        setCameraState('prompt');
-      }
-    })();
+    void requestCameraPermission();
 
     return () => {
       openSessionRef.current += 1;
@@ -273,10 +228,13 @@ export const QuetMaQrModal: React.FC<QuetMaQrModalProps> = ({
         onClick={e => e.stopPropagation()}
         style={{
           maxWidth: '460px',
-          width: 'calc(100vw - 28px)',
+          width: 'calc(100vw - 24px)',
+          maxHeight: '90dvh',
           borderRadius: '20px',
           overflow: 'hidden',
           background: '#ffffff',
+          display: 'flex',
+          flexDirection: 'column',
         }}
       >
         <div
@@ -284,9 +242,10 @@ export const QuetMaQrModal: React.FC<QuetMaQrModalProps> = ({
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
-            padding: '16px 20px',
+            padding: '14px 18px',
             borderBottom: '1px solid #f0ece0',
             background: '#fdfbf4',
+            flexShrink: 0,
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
@@ -323,151 +282,19 @@ export const QuetMaQrModal: React.FC<QuetMaQrModalProps> = ({
           </button>
         </div>
 
-        <div style={{ padding: '18px 20px', display: 'flex', flexDirection: 'column', gap: 14 }}>
-          {/* Notification yêu cầu / trạng thái cấp quyền truy cập Camera */}
-          {showPermissionNotice && cameraState !== 'idle' && (
-            <div
-              role={cameraState === 'denied' ? 'alert' : 'status'}
-              aria-live="polite"
-              style={{
-                display: 'flex',
-                alignItems: 'flex-start',
-                gap: 10,
-                padding: '12px 13px',
-                borderRadius: 12,
-                border:
-                  cameraState === 'denied'
-                    ? '1px solid #f0b6a8'
-                    : cameraState === 'active'
-                      ? '1px solid #c5d6b5'
-                      : '1px solid #ecd2b4',
-                background:
-                  cameraState === 'denied'
-                    ? '#fff5f2'
-                    : cameraState === 'active'
-                      ? '#f4f8ef'
-                      : '#fdf6eb',
-                color: '#3d2c1e',
-              }}
-            >
-              <span
-                style={{
-                  width: 32,
-                  height: 32,
-                  borderRadius: 9,
-                  flexShrink: 0,
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  background:
-                    cameraState === 'denied'
-                      ? 'rgba(217, 83, 79, 0.14)'
-                      : cameraState === 'active'
-                        ? 'rgba(151, 168, 122, 0.22)'
-                        : 'rgba(219, 149, 88, 0.2)',
-                  color:
-                    cameraState === 'denied'
-                      ? '#c0392b'
-                      : cameraState === 'active'
-                        ? '#556b38'
-                        : '#b46a2c',
-                }}
-              >
-                {cameraState === 'denied' ? (
-                  <AlertTriangle size={17} />
-                ) : cameraState === 'active' ? (
-                  <CheckCircle2 size={17} />
-                ) : (
-                  <ShieldAlert size={17} />
-                )}
-              </span>
-
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ fontSize: 13, fontWeight: 800, marginBottom: 3, color: '#3d2c1e' }}>
-                  {cameraState === 'prompt' && 'Yêu cầu cấp quyền truy cập Camera'}
-                  {cameraState === 'requesting' && 'Đang chờ bạn xác nhận quyền Camera…'}
-                  {cameraState === 'denied' && 'Chưa được cấp quyền truy cập Camera'}
-                  {cameraState === 'unsupported' && 'Thiết bị chưa hỗ trợ mở Camera trực tiếp'}
-                  {cameraState === 'active' && 'Đã cấp quyền truy cập Camera'}
-                </div>
-
-                <div style={{ fontSize: 12, lineHeight: 1.45, color: '#6b6356' }}>
-                  {cameraState === 'prompt' &&
-                    'DineFlow cần quyền truy cập Camera để quét mã QR tại bàn và tự động mở thực đơn cho bạn.'}
-                  {cameraState === 'requesting' &&
-                    'Vui lòng nhấn "Cho phép" (Allow) trên thông báo của trình duyệt để bắt đầu quét mã QR.'}
-                  {cameraState === 'denied' &&
-                    'Bạn đã từ chối hoặc trình duyệt đang chặn Camera. Hãy bấm biểu tượng ổ khóa trên thanh địa chỉ để cho phép Camera, sau đó nhấn thử lại.'}
-                  {cameraState === 'unsupported' &&
-                    'Trình duyệt hiện chưa hỗ trợ truy cập Camera trực tiếp (hoặc kết nối chưa dùng HTTPS). Bạn có thể dán link QR hoặc chọn bàn bên dưới.'}
-                  {cameraState === 'active' &&
-                    'Camera đã sẵn sàng. Hãy đưa mã QR đặt trên bàn vào chính giữa khung quét.'}
-                </div>
-
-                {(cameraState === 'prompt' || cameraState === 'denied') && (
-                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 9 }}>
-                    <button
-                      type="button"
-                      onClick={() => void requestCameraPermission()}
-                      style={{
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: 6,
-                        padding: '7px 12px',
-                        borderRadius: 8,
-                        border: 'none',
-                        background: '#DB9558',
-                        color: '#ffffff',
-                        fontSize: 12,
-                        fontWeight: 700,
-                        cursor: 'pointer',
-                      }}
-                    >
-                      {cameraState === 'denied' ? <RefreshCw size={13} /> : <Camera size={13} />}
-                      {cameraState === 'denied' ? 'Thử cấp quyền lại' : 'Cho phép truy cập Camera'}
-                    </button>
-                    {cameraState === 'prompt' && (
-                      <button
-                        type="button"
-                        onClick={() => setShowPermissionNotice(false)}
-                        style={{
-                          padding: '7px 10px',
-                          borderRadius: 8,
-                          border: '1px solid #ddd8c9',
-                          background: '#ffffff',
-                          color: '#6b6356',
-                          fontSize: 12,
-                          fontWeight: 600,
-                          cursor: 'pointer',
-                        }}
-                      >
-                        Để sau
-                      </button>
-                    )}
-                  </div>
-                )}
-              </div>
-
-              {cameraState !== 'requesting' && (
-                <button
-                  type="button"
-                  onClick={() => setShowPermissionNotice(false)}
-                  aria-label="Đóng thông báo quyền camera"
-                  style={{
-                    border: 'none',
-                    background: 'transparent',
-                    color: '#8f887a',
-                    cursor: 'pointer',
-                    padding: 2,
-                    flexShrink: 0,
-                  }}
-                >
-                  <X size={15} />
-                </button>
-              )}
-            </div>
-          )}
-
+        <div
+          style={{
+            padding: '16px 18px',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 12,
+            overflowY: 'auto',
+            overflowX: 'hidden',
+            flex: 1,
+            minHeight: 0,
+            WebkitOverflowScrolling: 'touch',
+          }}
+        >
           {/* Khung Camera */}
           <div
             style={{
@@ -611,17 +438,23 @@ export const QuetMaQrModal: React.FC<QuetMaQrModalProps> = ({
             <div style={{ fontSize: 12, fontWeight: 700, color: '#6b6356' }}>
               Hoặc chọn nhanh chi nhánh &amp; số bàn của bạn:
             </div>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', gap: 8, width: '100%' }}>
               <select
                 value={selectedBranchId}
                 onChange={e => setSelectedBranchId(e.target.value)}
                 style={{
+                  width: '100%',
+                  minWidth: 0,
+                  maxWidth: '100%',
+                  boxSizing: 'border-box',
                   padding: '8px 10px',
                   borderRadius: 9,
                   border: '1px solid #ddd8c9',
                   background: '#ffffff',
                   fontSize: 12.5,
                   color: '#3d2c1e',
+                  overflow: 'hidden',
+                  textOverflow: 'ellipsis',
                 }}
               >
                 {branches.map(b => (
@@ -632,12 +465,18 @@ export const QuetMaQrModal: React.FC<QuetMaQrModalProps> = ({
                 value={selectedTableId}
                 onChange={e => setSelectedTableId(e.target.value)}
                 style={{
+                  width: '100%',
+                  minWidth: 0,
+                  maxWidth: '100%',
+                  boxSizing: 'border-box',
                   padding: '8px 10px',
                   borderRadius: 9,
                   border: '1px solid #ddd8c9',
                   background: '#ffffff',
                   fontSize: 12.5,
                   color: '#3d2c1e',
+                  overflow: 'hidden',
+                  textOverflow: 'ellipsis',
                 }}
               >
                 {branchTables.map(t => (
