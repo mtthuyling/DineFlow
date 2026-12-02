@@ -46,6 +46,11 @@ export const TheoDoiDonHang: React.FC<TheoDoiDonHangProps> = ({
 
   const completedItems = order.items.filter(i => i.status === 'ready' || i.status === 'served');
   const completedLossAmount = completedItems.reduce((sum, i) => sum + i.price * i.quantity, 0);
+  const hasKitchenStarted =
+    (order.status !== 'pending_confirm' && order.status !== 'received') ||
+    order.items.some(i => i.status === 'preparing' || i.status === 'ready' || i.status === 'served');
+  const canCustomerCancel =
+    order.paymentStatus !== 'paid' && order.status !== 'cancelled' && !hasKitchenStarted;
   const steps: { key: OrderStatus; label: string; desc: string; icon: React.ReactNode }[] = [
     {
       key: 'received',
@@ -495,7 +500,7 @@ export const TheoDoiDonHang: React.FC<TheoDoiDonHangProps> = ({
           </button>
         )}
 
-        {order.paymentStatus !== 'paid' && order.status !== 'cancelled' && onCancelOrder && (
+        {canCustomerCancel && onCancelOrder && (
           <button
             type="button"
             onClick={() => setIsCancelModalOpen(true)}
@@ -515,6 +520,23 @@ export const TheoDoiDonHang: React.FC<TheoDoiDonHangProps> = ({
             <XCircle size={15} style={{ flexShrink: 0 }} />
             <span>Hủy đơn hàng</span>
           </button>
+        )}
+
+        {!canCustomerCancel && order.paymentStatus !== 'paid' && order.status !== 'cancelled' && (
+          <div
+            style={{
+              flex: '1 1 100%',
+              textAlign: 'center',
+              fontSize: '0.78rem',
+              color: '#7b5b3c',
+              background: '#FCF9EA',
+              border: '1px solid #e6dec8',
+              borderRadius: '10px',
+              padding: '8px 12px',
+            }}
+          >
+            🍳 Bếp đã bắt đầu chế biến nên không thể tự hủy đơn. Vui lòng bấm <strong>Gọi nhân viên</strong> nếu cần hỗ trợ.
+          </div>
         )}
       </div>
 

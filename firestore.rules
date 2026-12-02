@@ -62,7 +62,7 @@ rules_version = '2';
 //   - customerId: string (optional, 1..128 chars)
 //   - customerName: string (optional, 1..128 chars)
 //   - voucherCode: string (optional, 1..64 chars)
-//   - paymentMethod: string (optional, 'cash' | 'vietqr' | 'banking')
+//   - paymentMethod: string (optional, 'cash' | 'vietqr' | 'momo' | 'banking')
 //   - completedAt: number (optional, >= 0, epoch ms)
 //   - cancelReason: string (optional, 0..300 chars)
 //   - cancelType: string (optional, 'merged_table' | 'customer_cancel' | 'staff_cancel')
@@ -308,7 +308,7 @@ service cloud.firestore {
         && (!('customerId' in data) || (data.customerId is string && data.customerId.size() >= 1 && data.customerId.size() <= 128))
         && (!('customerName' in data) || (data.customerName is string && data.customerName.size() >= 1 && data.customerName.size() <= 128))
         && (!('voucherCode' in data) || (data.voucherCode is string && data.voucherCode.size() >= 1 && data.voucherCode.size() <= 64))
-        && (!('paymentMethod' in data) || data.paymentMethod in ['cash', 'vietqr', 'banking'])
+        && (!('paymentMethod' in data) || data.paymentMethod in ['cash', 'vietqr', 'momo', 'banking'])
         && (!('completedAt' in data) || (data.completedAt is number && data.completedAt >= 0))
         && (!('cancelReason' in data) || (data.cancelReason is string && data.cancelReason.size() <= 300))
         && (!('cancelType' in data) || (data.cancelType is string && data.cancelType in ['merged_table', 'customer_cancel', 'staff_cancel']))
@@ -328,7 +328,8 @@ service cloud.firestore {
             && !('cancelType' in request.resource.data)
           )
           || (
-            request.resource.data.status == 'cancelled'
+            resource.data.status in ['pending_confirm', 'received']
+            && request.resource.data.status == 'cancelled'
             && 'cancelType' in request.resource.data
             && request.resource.data.cancelType == 'customer_cancel'
             && request.resource.data.paymentStatus == 'unpaid'
