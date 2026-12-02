@@ -14,6 +14,8 @@ import { ChinhSuaAnhMonModal } from '../common/ChinhSuaAnhMonModal';
 import { QuetMaQrModal } from '../auth/QuetMaQrModal';
 import { TrangChuKhachHang } from './TrangChuKhachHang';
 import { TrangThucDon } from './TrangThucDon';
+import { TrangUuDai } from './TrangUuDai';
+import { TrangCuaHang } from './TrangCuaHang';
 import { MenuItem, OrderItem } from '../../types';
 import { formatVND, formatSTT } from '../../utils/dinhDang';
 import {
@@ -75,7 +77,7 @@ export const GiaoDienKhachHang: React.FC = () => {
       return true;
     }
   });
-  const [viewMode, setViewMode] = useState<'home' | 'menu' | 'tracking'>(() => {
+  const [viewMode, setViewMode] = useState<'home' | 'menu' | 'promos' | 'stores' | 'tracking'>(() => {
     try {
       const params = new URLSearchParams(window.location.search);
       return params.get('table') ? 'menu' : 'home';
@@ -84,6 +86,8 @@ export const GiaoDienKhachHang: React.FC = () => {
     }
   });
   const [isQrScannerOpen, setIsQrScannerOpen] = useState(false);
+  const [tableGateIntent, setTableGateIntent] = useState<null | 'cart' | 'orders'>(null);
+  const [pendingAfterQr, setPendingAfterQr] = useState<null | 'cart' | 'orders'>(null);
   const [hasBoundTable, setHasBoundTable] = useState(() => {
     try {
       const params = new URLSearchParams(window.location.search);
@@ -106,8 +110,8 @@ export const GiaoDienKhachHang: React.FC = () => {
   useEffect(() => {
     const openScanner = () => setIsQrScannerOpen(true);
     const onSwitchView = (ev: Event) => {
-      const target = (ev as CustomEvent<'home' | 'menu' | 'tracking'>).detail;
-      if (target === 'home' || target === 'menu' || target === 'tracking') {
+      const target = (ev as CustomEvent<'home' | 'menu' | 'promos' | 'stores' | 'tracking'>).detail;
+      if (target === 'home' || target === 'menu' || target === 'promos' || target === 'stores' || target === 'tracking') {
         setViewMode(target);
         window.scrollTo({ top: 0, behavior: 'smooth' });
       }
@@ -357,167 +361,195 @@ export const GiaoDienKhachHang: React.FC = () => {
         />
       )}
 
-      {/* Dải thông tin chi nhánh & tiện ích nhanh (hiển thị ở chế độ Thực đơn & Theo dõi) */}
-      {viewMode !== 'home' && (
-      <div className="df-home-quick-strip">
-        <div className="container">
-          <div className="df-home-quick-strip-inner">
-            <div className="df-home-branch-meta">
-              {hasBoundTable ? (
-                <span
-                  style={{
-                    background: 'var(--primary)',
-                    color: '#ffffff',
-                    padding: '4px 12px',
-                    borderRadius: 'var(--radius-full)',
-                    fontSize: '0.8rem',
-                    fontWeight: 800,
-                    boxShadow: '0 2px 6px var(--primary-glow)',
-                  }}
-                >
-                  {currentTable.name} • {currentTable.zone}
+      {/* Trang Ưu Đãi & Khuyến Mãi (tách biệt theo mẫu OTTO) */}
+      {viewMode === 'promos' && (
+        <TrangUuDai
+          branches={branches}
+          vouchers={vouchers}
+          onExploreMenu={catId => {
+            if (catId) setSelectedCategoryId(catId);
+            setViewMode('menu');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }}
+          onOpenMember={() => setIsMemberAuthOpen(true)}
+        />
+      )}
+
+      {/* Trang Cửa Hàng & Hệ thống Chi nhánh (tách biệt theo mẫu OTTO) */}
+      {viewMode === 'stores' && (
+        <TrangCuaHang
+          branches={branches}
+          activeBranchId={activeBranchId}
+          onSelectBranch={branchId => {
+            setActiveBranchId(branchId);
+            setViewMode('menu');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }}
+          onOpenNearestBranch={() => handleOpenNearestBranch(true)}
+        />
+      )}
+
+      {/* Dải thông tin chi nhánh & tiện ích nhanh (chỉ hiển thị ở chế độ Theo dõi đơn hàng) */}
+      {viewMode === 'tracking' && (
+        <div className="df-home-quick-strip">
+          <div className="container">
+            <div className="df-home-quick-strip-inner">
+              <div className="df-home-branch-meta">
+                {hasBoundTable ? (
+                  <span
+                    style={{
+                      background: 'var(--primary)',
+                      color: '#ffffff',
+                      padding: '4px 12px',
+                      borderRadius: 'var(--radius-full)',
+                      fontSize: '0.8rem',
+                      fontWeight: 800,
+                      boxShadow: '0 2px 6px var(--primary-glow)',
+                    }}
+                  >
+                    {currentTable.name} • {currentTable.zone}
+                  </span>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setIsQrScannerOpen(true)}
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '5px',
+                      background: 'var(--primary)',
+                      color: '#ffffff',
+                      border: 'none',
+                      padding: '5px 12px',
+                      borderRadius: 'var(--radius-full)',
+                      fontSize: '0.8rem',
+                      fontWeight: 800,
+                      cursor: 'pointer',
+                      boxShadow: '0 2px 8px var(--primary-glow)',
+                    }}
+                  >
+                    <QrCode size={14} />
+                    <span>Quét mã QR</span>
+                  </button>
+                )}
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontWeight: 600, color: 'var(--text-main)' }}>
+                  <MapPin size={13} color="var(--primary)" /> {currentBranch.name}
                 </span>
-              ) : (
+                <span>•</span>
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                  <Clock size={13} /> {currentBranch.openHours}
+                </span>
+              </div>
+
+              {/* Quick Actions Header */}
+              <div className="df-home-quick-buttons">
                 <button
-                  type="button"
-                  onClick={() => setIsQrScannerOpen(true)}
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '5px',
-                    background: 'var(--primary)',
-                    color: '#ffffff',
-                    border: 'none',
-                    padding: '5px 12px',
-                    borderRadius: 'var(--radius-full)',
-                    fontSize: '0.8rem',
-                    fontWeight: 800,
-                    cursor: 'pointer',
-                    boxShadow: '0 2px 8px var(--primary-glow)',
-                  }}
+                  onClick={() => handleOpenNearestBranch(true)}
+                  className="btn btn-secondary btn-sm"
+                  style={{ borderRadius: 'var(--radius-full)', color: 'var(--primary)', borderColor: 'rgba(219, 149, 88, 0.4)' }}
+                  title="Cấp quyền vị trí để tìm chi nhánh DineFlow gần bạn nhất"
                 >
-                  <QrCode size={14} />
-                  <span>Quét mã QR</span>
+                  <Navigation size={15} />
+                  <span>Gần nhất</span>
                 </button>
-              )}
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontWeight: 600, color: 'var(--text-main)' }}>
-                <MapPin size={13} color="var(--primary)" /> {currentBranch.name}
-              </span>
-              <span>•</span>
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-                <Clock size={13} /> {currentBranch.openHours}
-              </span>
-            </div>
 
-            {/* Quick Actions Header */}
-            <div className="df-home-quick-buttons">
-              <button
-                onClick={() => handleOpenNearestBranch(true)}
-                className="btn btn-secondary btn-sm"
-                style={{ borderRadius: 'var(--radius-full)', color: 'var(--primary)', borderColor: 'rgba(219, 149, 88, 0.4)' }}
-                title="Cấp quyền vị trí để tìm chi nhánh DineFlow gần bạn nhất"
-              >
-                <Navigation size={15} />
-                <span>Gần nhất</span>
-              </button>
-
-              <button
-                onClick={() => setIsCallStaffOpen(true)}
-                className="btn btn-secondary btn-sm"
-                style={{ borderRadius: 'var(--radius-full)', color: '#DB9558' }}
-                title="Gọi nhân viên phục vụ tới bàn"
-              >
-                <Bell size={15} />
-                <span>Gọi nhân viên</span>
-              </button>
-
-              <button
-                onClick={() => setIsMemberAuthOpen(true)}
-                className="btn btn-secondary btn-sm"
-                style={{ borderRadius: 'var(--radius-full)' }}
-              >
-                <Award size={15} color="var(--primary)" />
-                <span>{currentMember ? `${currentMember.name} (${currentMember.points}đ)` : 'Thành viên'}</span>
-              </button>
-
-              {currentMember && activeOrder && (
                 <button
-                  onClick={() => setViewMode(viewMode === 'menu' ? 'tracking' : 'menu')}
-                  className="btn btn-primary btn-sm"
+                  onClick={() => setIsCallStaffOpen(true)}
+                  className="btn btn-secondary btn-sm"
+                  style={{ borderRadius: 'var(--radius-full)', color: '#DB9558' }}
+                  title="Gọi nhân viên phục vụ tới bàn"
+                >
+                  <Bell size={15} />
+                  <span>Gọi nhân viên</span>
+                </button>
+
+                <button
+                  onClick={() => setIsMemberAuthOpen(true)}
+                  className="btn btn-secondary btn-sm"
                   style={{ borderRadius: 'var(--radius-full)' }}
                 >
-                  <Clock size={15} />
-                  <span>{viewMode === 'menu' ? `Xem tiến độ đơn (${formatSTT(activeOrder.sequenceNumber)})` : 'Xem Thực Đơn'}</span>
+                  <Award size={15} color="var(--primary)" />
+                  <span>{currentMember ? `${currentMember.name} (${currentMember.points}đ)` : 'Thành viên'}</span>
                 </button>
-              )}
+
+                {currentMember && activeOrder && (
+                  <button
+                    onClick={() => setViewMode('menu')}
+                    className="btn btn-primary btn-sm"
+                    style={{ borderRadius: 'var(--radius-full)' }}
+                  >
+                    <Clock size={15} />
+                    <span>Xem Thực Đơn</span>
+                  </button>
+                )}
+              </div>
             </div>
+
+            {/* Banner mời cấp quyền vị trí để gợi ý chi nhánh gần nhất */}
+            {showLocationPrompt && (
+              <div
+                style={{
+                  marginTop: '12px',
+                  padding: '10px 14px',
+                  borderRadius: '14px',
+                  background: 'linear-gradient(135deg, rgba(219,149,88,0.12), rgba(151,168,122,0.12))',
+                  border: '1px solid rgba(219,149,88,0.32)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: '10px',
+                  flexWrap: 'wrap',
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0, flex: '1 1 220px' }}>
+                  <div
+                    style={{
+                      width: '32px',
+                      height: '32px',
+                      borderRadius: '10px',
+                      background: 'rgba(219,149,88,0.18)',
+                      color: 'var(--primary)',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      flexShrink: 0,
+                    }}
+                  >
+                    <Navigation size={16} />
+                  </div>
+                  <div style={{ fontSize: '0.82rem', lineHeight: 1.4, color: 'var(--text-primary)' }}>
+                    <strong>Gợi ý chi nhánh gần bạn nhất:</strong> Bật định vị để DineFlow tự động tìm nhà hàng gần vị trí của bạn.
+                  </div>
+                </div>
+
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      handleDismissLocationPrompt();
+                      handleOpenNearestBranch(true);
+                    }}
+                    className="btn btn-primary btn-sm"
+                    style={{ borderRadius: 'var(--radius-full)', fontSize: '0.78rem' }}
+                  >
+                    <MapPin size={14} />
+                    <span>Bật vị trí &amp; Tìm</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleDismissLocationPrompt}
+                    className="btn btn-ghost btn-icon btn-sm"
+                    style={{ width: '30px', height: '30px' }}
+                    aria-label="Ẩn gợi ý vị trí"
+                    title="Để sau"
+                  >
+                    <X size={15} />
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
-
-          {/* Banner mời cấp quyền vị trí để gợi ý chi nhánh gần nhất */}
-          {viewMode === 'menu' && showLocationPrompt && (
-            <div
-              style={{
-                marginTop: '12px',
-                padding: '10px 14px',
-                borderRadius: '14px',
-                background: 'linear-gradient(135deg, rgba(219,149,88,0.12), rgba(151,168,122,0.12))',
-                border: '1px solid rgba(219,149,88,0.32)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                gap: '10px',
-                flexWrap: 'wrap',
-              }}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0, flex: '1 1 220px' }}>
-                <div
-                  style={{
-                    width: '32px',
-                    height: '32px',
-                    borderRadius: '10px',
-                    background: 'rgba(219,149,88,0.18)',
-                    color: 'var(--primary)',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    flexShrink: 0,
-                  }}
-                >
-                  <Navigation size={16} />
-                </div>
-                <div style={{ fontSize: '0.82rem', lineHeight: 1.4, color: 'var(--text-primary)' }}>
-                  <strong>Gợi ý chi nhánh gần bạn nhất:</strong> Bật định vị để DineFlow tự động tìm nhà hàng gần vị trí của bạn.
-                </div>
-              </div>
-
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
-                <button
-                  type="button"
-                  onClick={() => {
-                    handleDismissLocationPrompt();
-                    handleOpenNearestBranch(true);
-                  }}
-                  className="btn btn-primary btn-sm"
-                  style={{ borderRadius: 'var(--radius-full)', fontSize: '0.78rem' }}
-                >
-                  <MapPin size={14} />
-                  <span>Bật vị trí &amp; Tìm</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={handleDismissLocationPrompt}
-                  className="btn btn-ghost btn-icon btn-sm"
-                  style={{ width: '30px', height: '30px' }}
-                  aria-label="Ẩn gợi ý vị trí"
-                  title="Để sau"
-                >
-                  <X size={15} />
-                </button>
-              </div>
-            </div>
-          )}
         </div>
-      </div>
       )}
 
       {/* Trợ lý Ẩm thực AI (Nút tròn logo luôn xuất hiện trên Trang chủ & Thực đơn) */}
@@ -539,7 +571,13 @@ export const GiaoDienKhachHang: React.FC = () => {
             note: note || '',
           })
         }
-        onOpenCart={() => setIsCartOpen(true)}
+        onOpenCart={() => {
+          if (!hasBoundTable) {
+            setTableGateIntent('cart');
+          } else {
+            setIsCartOpen(true);
+          }
+        }}
         onCallStaff={() => setIsCallStaffOpen(true)}
       />
 
@@ -606,8 +644,11 @@ export const GiaoDienKhachHang: React.FC = () => {
 
           {/* Trang Thực Đơn chuẩn mẫu OTTO tách biệt hoàn toàn với Trang Chủ */}
           <TrangThucDon
+            branches={branches}
             categories={categories}
             menuItems={menuItems}
+            hasBoundTable={hasBoundTable}
+            tableName={currentTable.name}
             selectedCategoryId={selectedCategoryId}
             onSelectCategory={setSelectedCategoryId}
             searchQuery={searchQuery}
@@ -615,6 +656,7 @@ export const GiaoDienKhachHang: React.FC = () => {
             priceFilter={priceFilter}
             onPriceFilterChange={setPriceFilter}
             onSelectItem={setSelectedItemForDetail}
+            onOpenQr={() => setIsQrScannerOpen(true)}
             onEditImage={canEditDishImage ? setEditingImageItem : undefined}
           />
         </div>
@@ -669,7 +711,13 @@ export const GiaoDienKhachHang: React.FC = () => {
             </div>
 
             <button
-              onClick={() => setIsCartOpen(true)}
+              onClick={() => {
+                if (!hasBoundTable) {
+                  setTableGateIntent('cart');
+                } else {
+                  setIsCartOpen(true);
+                }
+              }}
               className="btn btn-primary btn-lg"
               style={{ borderRadius: 'var(--radius-full)', padding: '10px 22px' }}
             >
@@ -744,7 +792,10 @@ export const GiaoDienKhachHang: React.FC = () => {
       )}
       <QuetMaQrModal
         isOpen={isQrScannerOpen}
-        onClose={() => setIsQrScannerOpen(false)}
+        onClose={() => {
+          setIsQrScannerOpen(false);
+          setPendingAfterQr(null);
+        }}
         branches={branches}
         tables={tables}
         onSelectTable={setActiveTableId}
@@ -752,8 +803,121 @@ export const GiaoDienKhachHang: React.FC = () => {
           setIsQrScannerOpen(false);
           setHasBoundTable(true);
           setShowQrNudge(false);
+          if (pendingAfterQr === 'cart') {
+            setIsCartOpen(true);
+          } else if (pendingAfterQr === 'orders') {
+            if (activeOrder) setViewMode('tracking');
+            else setIsCartOpen(true);
+          }
+          setPendingAfterQr(null);
         }}
       />
+
+      {/* Hộp thoại yêu cầu quét mã QR hoặc gọi nhân viên xác nhận bàn khi chưa gắn bàn */}
+      {tableGateIntent && (
+        <div
+          className="modal-overlay"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="table-gate-title"
+          onClick={() => setTableGateIntent(null)}
+        >
+          <div
+            className="modal-content"
+            onClick={e => e.stopPropagation()}
+            style={{
+              maxWidth: '420px',
+              width: 'calc(100vw - 32px)',
+              borderRadius: '20px',
+              padding: '24px 22px',
+              background: '#ffffff',
+              textAlign: 'center',
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              gap: '12px',
+            }}
+          >
+            <div
+              style={{
+                width: '56px',
+                height: '56px',
+                borderRadius: '16px',
+                background: 'rgba(219, 149, 88, 0.16)',
+                color: '#b46a2c',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              <QrCode size={28} />
+            </div>
+
+            <h3 id="table-gate-title" style={{ margin: 0, fontSize: '18px', fontWeight: 800, color: '#3d2c1e' }}>
+              Chưa xác nhận bàn đang ngồi
+            </h3>
+
+            <p style={{ margin: 0, fontSize: '13.5px', color: 'var(--text-muted)', lineHeight: 1.6 }}>
+              {tableGateIntent === 'cart'
+                ? 'Để mở giỏ hàng và gọi món lên bếp, bạn vui lòng quét mã QR đặt trên bàn hoặc gọi nhân viên đến xác nhận bàn đang ngồi nhé!'
+                : 'Để theo dõi tiến độ đơn hàng tại bàn, bạn vui lòng quét mã QR đặt trên bàn hoặc gọi nhân viên đến xác nhận bàn đang ngồi nhé!'}
+            </p>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', width: '100%', marginTop: '6px' }}>
+              <button
+                type="button"
+                className="btn btn-primary"
+                style={{ width: '100%', borderRadius: '999px', padding: '11px 16px', justifyContent: 'center' }}
+                onClick={() => {
+                  const intent = tableGateIntent;
+                  setTableGateIntent(null);
+                  setPendingAfterQr(intent);
+                  setIsQrScannerOpen(true);
+                }}
+              >
+                <QrCode size={16} />
+                <span>Quét mã QR tại bàn</span>
+              </button>
+
+              <button
+                type="button"
+                className="btn btn-secondary"
+                style={{
+                  width: '100%',
+                  borderRadius: '999px',
+                  padding: '11px 16px',
+                  justifyContent: 'center',
+                  borderColor: 'rgba(219, 149, 88, 0.5)',
+                  color: '#b46a2c',
+                }}
+                onClick={() => {
+                  setTableGateIntent(null);
+                  setIsCallStaffOpen(true);
+                }}
+              >
+                <Bell size={16} />
+                <span>Gọi nhân viên xác nhận bàn</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setTableGateIntent(null)}
+                style={{
+                  border: 'none',
+                  background: 'transparent',
+                  color: 'var(--text-subtle)',
+                  fontSize: '13px',
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                  padding: '6px',
+                }}
+              >
+                Để sau
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Thanh công cụ menu dưới đáy (giống bố cục OTTO, giữ màu sắc DineFlow) */}
       <nav className="df-customer-bottom-nav" aria-label="Thanh điều hướng nhanh khách hàng">
@@ -795,7 +959,11 @@ export const GiaoDienKhachHang: React.FC = () => {
             className={`df-bottom-nav-item ${isCartOpen ? 'df-bottom-nav-item-active' : ''}`}
             onClick={() => {
               setIsMemberAuthOpen(false);
-              setIsCartOpen(true);
+              if (!hasBoundTable) {
+                setTableGateIntent('cart');
+              } else {
+                setIsCartOpen(true);
+              }
             }}
           >
             <span className="df-bottom-nav-icon-wrap">
@@ -813,6 +981,10 @@ export const GiaoDienKhachHang: React.FC = () => {
             onClick={() => {
               setIsCartOpen(false);
               setIsMemberAuthOpen(false);
+              if (!hasBoundTable) {
+                setTableGateIntent('orders');
+                return;
+              }
               if (activeOrder) {
                 setViewMode('tracking');
                 window.scrollTo({ top: 0, behavior: 'smooth' });

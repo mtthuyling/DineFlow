@@ -42,7 +42,7 @@ export const ThanhDieuHuong: React.FC<ThanhDieuHuongProps> = ({ onOpenCallInbox 
       return false;
     }
   });
-  const [customerView, setCustomerView] = useState<'home' | 'menu' | 'tracking'>(() => {
+  const [customerView, setCustomerView] = useState<'home' | 'menu' | 'promos' | 'stores' | 'tracking'>(() => {
     try {
       const params = new URLSearchParams(window.location.search);
       return params.get('table') ? 'menu' : 'home';
@@ -62,8 +62,8 @@ export const ThanhDieuHuong: React.FC<ThanhDieuHuongProps> = ({ onOpenCallInbox 
       }
     };
     const syncView = (ev: Event) => {
-      const next = (ev as CustomEvent<'home' | 'menu' | 'tracking'>).detail;
-      if (next === 'home' || next === 'menu' || next === 'tracking') {
+      const next = (ev as CustomEvent<'home' | 'menu' | 'promos' | 'stores' | 'tracking'>).detail;
+      if (next === 'home' || next === 'menu' || next === 'promos' || next === 'stores' || next === 'tracking') {
         setCustomerView(next);
       }
     };
@@ -228,6 +228,8 @@ export const ThanhDieuHuong: React.FC<ThanhDieuHuongProps> = ({ onOpenCallInbox 
               [
                 { id: 'home', label: 'Trang chủ' },
                 { id: 'menu', label: 'Thực đơn' },
+                { id: 'promos', label: 'Ưu đãi' },
+                { id: 'stores', label: 'Cửa hàng' },
               ] as const
             ).map(item => {
               const active = customerView === item.id;
