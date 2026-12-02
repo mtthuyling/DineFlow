@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { Order, PaymentMethod } from '../../types';
 import { formatVND, formatSTT } from '../../utils/dinhDang';
-import { X, QrCode, Banknote, CreditCard, CheckCircle } from 'lucide-react';
+import { printOrderReceipt } from '../../utils/inHoaDon';
+import { X, QrCode, Banknote, CreditCard, CheckCircle, Printer, Star } from 'lucide-react';
 import { useRestaurant } from '../../context/RestaurantContext';
 
 const BANK_BIN = 'BIDV';
@@ -13,7 +14,8 @@ interface ThanhToanDonHangModalProps {
   isOpen: boolean;
   onClose: () => void;
   order: Order;
-  onPaymentSuccess?: () => void;
+  onPaymentSuccess?: (paidOrder: Order) => void;
+  onOpenReview?: (paidOrder: Order) => void;
 }
 
 export const ThanhToanDonHangModal: React.FC<ThanhToanDonHangModalProps> = ({
@@ -21,35 +23,41 @@ export const ThanhToanDonHangModal: React.FC<ThanhToanDonHangModalProps> = ({
   onClose,
   order,
   onPaymentSuccess,
+  onOpenReview,
 }) => {
-  const { payOrder } = useRestaurant();
+  const { payOrder, branches } = useRestaurant();
   const [method, setMethod] = useState<PaymentMethod>('vietqr');
   const [useStaticQrFallback, setUseStaticQrFallback] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
   const [isCompleted, setIsCompleted] = useState(false);
+  const [completedOrder, setCompletedOrder] = useState<Order | null>(null);
 
   if (!isOpen) return null;
 
+  const currentBranch = branches.find(b => b.id === order.branchId) || branches[0];
   const transferNote = `DINEFLOW ${formatSTT(order.sequenceNumber)} ${order.tableName}`.replace(/#/g, '');
   const vietQrImageUrl = `https://img.vietqr.io/image/${BANK_BIN}-${BANK_ACCOUNT_NO}-qr_only.png?amount=${Math.max(0, Math.round(order.total))}&addInfo=${encodeURIComponent(transferNote)}&accountName=${encodeURIComponent(BANK_ACCOUNT_NAME)}`;
 
   const handleConfirmPayment = () => {
     setIsProcessing(true);
+    const snapshotOrder: Order = { ...order, paymentMethod: method, paymentStatus: 'paid', status: 'paid' };
     setTimeout(() => {
-      // Gọi payOrder kèm tableId để tự động cập nhật bàn sang trạng thái Trống (Available) realtime
+      // Gọi payOrder kèm tableId để tự động cập nhật bàn (và nhóm bàn gộp) sang trạng thái Trống realtime
       payOrder(order.id, method, order.tableId);
+      // Tự động in hóa đơn thanh toán ngay sau khi thanh toán thành công
+      printOrderReceipt(snapshotOrder, {
+        branch: currentBranch,
+        paymentMethod: method,
+        receiptType: 'paid',
+      });
+      setCompletedOrder(snapshotOrder);
       setIsProcessing(false);
       setIsCompleted(true);
 
       if (onPaymentSuccess) {
-        onPaymentSuccess();
+        onPaymentSuccess(snapshotOrder);
       }
-
-      setTimeout(() => {
-        setIsCompleted(false);
-        onClose();
-      }, 2200);
-    }, 1000);
+    }, 800);
   };
 
   return (
@@ -111,6 +119,56 @@ export const ThanhToanDonHangModal: React.FC<ThanhToanDonHangModalProps> = ({
               }}
             >
               <span>🟢 Bàn {order.tableName} đã tự động cập nhật: <strong>TRỐNG (AVAILABLE)</strong></span>
+            </div>
+            <div style={{ marginTop: '14px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '10px' }}>
+              <span style={{ fontSize: '0.78rem', color: '#6b6356', fontWeight: 600 }}>
+                🖨️ Đã tự động gửi lệnh in hóa đơn thanh toán
+              </span>
+
+              {onOpenReview && (
+                <button
+                  type="button"
+                  className="btn btn-primary"
+                  onClick={() => {
+                    const target = completedOrder || order;
+                    setIsCompleted(false);
+                    onOpenReview(target);
+                  }}
+                  style={{ borderRadius: '999px', padding: '10px 22px', width: '100%', maxWidth: '280px' }}
+                >
+                  <Star size={16} fill="#ffffff" />
+                  <span>Đánh giá nhà hàng ngay</span>
+                </button>
+              )}
+
+              <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', justifyContent: 'center' }}>
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  onClick={() =>
+                    printOrderReceipt(completedOrder || order, {
+                      branch: currentBranch,
+                      paymentMethod: method,
+                      receiptType: 'paid',
+                    })
+                  }
+                  style={{ borderRadius: '999px' }}
+                >
+                  <Printer size={14} />
+                  <span>In lại hóa đơn</span>
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  onClick={() => {
+                    setIsCompleted(false);
+                    onClose();
+                  }}
+                  style={{ borderRadius: '999px' }}
+                >
+                  Đóng
+                </button>
+              </div>
             </div>
           </div>
         ) : (
