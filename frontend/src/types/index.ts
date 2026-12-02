@@ -128,7 +128,7 @@ export type OrderStatus =
   | 'paid'              // Đã thanh toán
   | 'cancelled';        // Đã hủy
 
-export type PaymentMethod = 'cash' | 'vietqr' | 'banking';
+export type PaymentMethod = 'cash' | 'vietqr' | 'momo' | 'banking';
 
 export interface Order {
   id: string;

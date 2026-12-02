@@ -8,6 +8,7 @@ import { useRestaurant } from '../../context/RestaurantContext';
 import { useAuth } from '../../context/AuthContext';
 import { soundEffects } from '../../utils/hieuUngAmThanh';
 import { formatSTT } from '../../utils/dinhDang';
+import { printOrderReceipt } from '../../utils/inHoaDon';
 
 interface StaffPopupAlert {
   id: string;
@@ -32,8 +33,9 @@ interface GiaoDienNhanVienProps {
 export const GiaoDienNhanVien: React.FC<GiaoDienNhanVienProps> = ({ onOpenCallInbox }) => {
   const [activeTab, setActiveTab] = useState<'floor' | 'orders'>('floor');
   const [orderForPayment, setOrderForPayment] = useState<Order | null>(null);
-  const { staffCalls, orders } = useRestaurant();
+  const { staffCalls, orders, branches } = useRestaurant();
   const { activeBranchId } = useAuth();
+  const activeBranch = branches.find(b => b.id === activeBranchId) || branches[0];
 
   const [alerts, setAlerts] = useState<StaffPopupAlert[]>([]);
   const seenCallIdsRef = useRef<Set<string> | null>(null);
@@ -57,6 +59,19 @@ export const GiaoDienNhanVien: React.FC<GiaoDienNhanVienProps> = ({ onOpenCallIn
       soundEffects.playCallStaff();
       newCalls.forEach(call => {
         seenCallIdsRef.current!.add(call.id);
+        // Nếu khách gọi yêu cầu thanh toán -> tự động in phiếu tạm tính tại máy Nhân viên / POS
+        if (call.type === 'request_bill') {
+          const tableOrder = orders.find(
+            o =>
+              o.branchId === activeBranchId &&
+              o.status !== 'paid' &&
+              o.status !== 'cancelled' &&
+              (o.tableId === call.tableId || Boolean(o.mergedTableIds?.includes(call.tableId)))
+          );
+          if (tableOrder) {
+            printOrderReceipt(tableOrder, { branch: activeBranch, receiptType: 'provisional' });
+          }
+        }
         pushAlert({
           kind: 'call',
           title: `🔔 ${call.tableName} đang gọi phục vụ!`,
@@ -117,9 +132,10 @@ export const GiaoDienNhanVien: React.FC<GiaoDienNhanVienProps> = ({ onOpenCallIn
           });
         }
 
-        // Khách vừa tự thanh toán xong -> báo bàn đã trống realtime
+        // Khách vừa tự thanh toán xong -> tự động in hóa đơn tại quầy Nhân viên / POS
         if (o.status === 'paid' && prev.status !== 'paid') {
           soundEffects.playPaymentSuccess();
+          printOrderReceipt(o, { branch: activeBranch, paymentMethod: o.paymentMethod, receiptType: 'paid' });
           pushAlert({
             kind: 'paid',
             title: `✅ ${o.tableName} đã thanh toán xong!`,

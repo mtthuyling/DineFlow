@@ -1,8 +1,7 @@
 import React, { useState } from 'react';
 import { StaffCallType } from '../../types';
-import { X, Bell, Droplets, Utensils, Receipt, HelpCircle, CheckCircle, Printer } from 'lucide-react';
+import { X, Bell, Droplets, Utensils, Receipt, HelpCircle, CheckCircle } from 'lucide-react';
 import { useRestaurant } from '../../context/RestaurantContext';
-import { printOrderReceipt } from '../../utils/inHoaDon';
 
 interface GoiPhucVuModalProps {
   isOpen: boolean;
@@ -19,52 +18,30 @@ export const GoiPhucVuModal: React.FC<GoiPhucVuModalProps> = ({
   tableId,
   tableName,
 }) => {
-  const { callStaff, orders, tables, branches } = useRestaurant();
+  const { callStaff } = useRestaurant();
   const [selectedType, setSelectedType] = useState<StaffCallType>('call_waiter');
   const [customNote, setCustomNote] = useState('');
   const [isSubmitted, setIsSubmitted] = useState(false);
-  const [printedReceipt, setPrintedReceipt] = useState(false);
 
   if (!isOpen) return null;
-
-  const currentBranch = branches.find(b => b.id === branchId) || branches[0];
-  const currentTable = tables.find(t => t.id === tableId);
-  const activeTableOrder = orders.find(
-    o =>
-      o.branchId === branchId &&
-      o.status !== 'paid' &&
-      o.status !== 'cancelled' &&
-      ((currentTable?.currentOrderId && o.id === currentTable.currentOrderId) ||
-        o.tableId === tableId ||
-        Boolean(o.mergedTableIds?.includes(tableId)))
-  );
 
   const options: { type: StaffCallType; label: string; icon: React.ReactNode; desc: string }[] = [
     { type: 'call_waiter', label: 'Gọi phục vụ bàn', icon: <Bell size={20} />, desc: 'Nhân viên sẽ đến bàn ngay' },
     { type: 'request_water', label: 'Thêm nước lọc / Đá', icon: <Droplets size={20} />, desc: 'Châm thêm nước hoặc đá lạnh' },
     { type: 'request_utensils', label: 'Thêm chén / Đĩa / Đũa thìa', icon: <Utensils size={20} />, desc: 'Bổ sung dụng cụ ăn uống' },
-    { type: 'request_bill', label: 'Yêu cầu thanh toán', icon: <Receipt size={20} />, desc: 'Tự động in hóa đơn & mang tới bàn' },
+    { type: 'request_bill', label: 'Yêu cầu thanh toán', icon: <Receipt size={20} />, desc: 'Nhân viên mang hóa đơn tới bàn' },
     { type: 'other', label: 'Yêu cầu hỗ trợ khác', icon: <HelpCircle size={20} />, desc: 'Ghi chú chi tiết bên dưới' },
   ];
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     callStaff(branchId, tableId, selectedType, customNote);
-    let didPrint = false;
-    if (selectedType === 'request_bill' && activeTableOrder) {
-      didPrint = printOrderReceipt(activeTableOrder, {
-        branch: currentBranch,
-        receiptType: 'provisional',
-      });
-    }
-    setPrintedReceipt(didPrint);
     setIsSubmitted(true);
     setTimeout(() => {
       setIsSubmitted(false);
-      setPrintedReceipt(false);
       setCustomNote('');
       onClose();
-    }, 2600);
+    }, 1800);
   };
 
   return (
@@ -125,27 +102,6 @@ export const GoiPhucVuModal: React.FC<GoiPhucVuModalProps> = ({
             <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>
               Nhân viên phục vụ của DineFlow đang di chuyển tới <strong>{tableName}</strong>.
             </p>
-            {printedReceipt && activeTableOrder && (
-              <div style={{ marginTop: '12px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px' }}>
-                <span style={{ fontSize: '0.8rem', color: '#556b38', fontWeight: 700 }}>
-                  🖨️ Đã tự động gửi lệnh in phiếu tạm tính cho {activeTableOrder.tableName}
-                </span>
-                <button
-                  type="button"
-                  className="btn btn-secondary btn-sm"
-                  onClick={() =>
-                    printOrderReceipt(activeTableOrder, {
-                      branch: currentBranch,
-                      receiptType: 'provisional',
-                    })
-                  }
-                  style={{ borderRadius: '999px' }}
-                >
-                  <Printer size={14} />
-                  <span>In lại phiếu tạm tính</span>
-                </button>
-              </div>
-            )}
           </div>
         ) : (
           <form onSubmit={handleSubmit}>

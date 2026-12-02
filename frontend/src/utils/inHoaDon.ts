@@ -9,8 +9,9 @@ export interface PrintReceiptOptions {
 
 const PAYMENT_METHOD_LABEL: Record<PaymentMethod, string> = {
   vietqr: 'Chuyển khoản VietQR',
+  momo: 'Ví điện tử MoMo (QR)',
   cash: 'Tiền mặt tại bàn',
-  banking: 'Quẹt thẻ POS',
+  banking: 'Thẻ ngân hàng / POS',
 };
 
 function escapeHtml(raw: string): string {
