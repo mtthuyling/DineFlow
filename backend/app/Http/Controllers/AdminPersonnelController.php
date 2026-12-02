@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Auth\AccessAudit;
 use App\Auth\EmployeeRoles;
+use App\Auth\FirestoreProfileSync;
 use App\Auth\RestaurantAccess;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
@@ -11,6 +12,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Kreait\Firebase\Contract\Auth;
+use Kreait\Firebase\Exception\Auth\EmailExists;
 use Kreait\Firebase\Exception\Auth\UserNotFound;
 use Kreait\Firebase\Exception\FirebaseException;
 
@@ -18,7 +20,7 @@ class AdminPersonnelController extends Controller
 {
     private const ROLES = ['staff', 'kitchen', 'manager'];
 
-    private const SUPPORT_ROLES = ['staff', 'kitchen'];
+    private const SUPPORT_ROLES = ['staff', 'kitchen', 'manager'];
 
     public function index(Request $request, string $branch): JsonResponse
     {
@@ -58,26 +60,88 @@ class AdminPersonnelController extends Controller
     {
         $actor = $request->attributes->get('dineflow_account');
         RestaurantAccess::Personnel->authorize($actor, $branch);
-        $fields = $request->validate([
-            'firebase_uid' => ['required', 'string', 'max:128'],
-            'role' => ['required', Rule::in(self::ROLES)],
-            'name' => ['required', 'string', 'max:150'],
-        ]);
-        try {
-            $identity = app(Auth::class)->getUser($fields['firebase_uid']);
-        } catch (UserNotFound) {
-            abort(422, 'Firebase account not found.');
-        } catch (FirebaseException) {
-            abort(503, 'Firebase account lookup is unavailable.');
+
+        $creatingNew = ! $request->filled('firebase_uid');
+        if ($creatingNew) {
+            $fields = $request->validate([
+                'name' => ['required', 'string', 'min:2', 'max:150'],
+                'email' => ['required', 'email', 'max:254'],
+                'password' => ['required', 'string', 'min:8', 'max:128'],
+                'role' => ['required', Rule::in(self::ROLES)],
+                'support_roles' => ['sometimes', 'array', 'list', 'max:3'],
+                'support_roles.*' => ['required', 'distinct:strict', Rule::in(self::SUPPORT_ROLES)],
+            ]);
+            $email = mb_strtolower(trim($fields['email']));
+            if (DB::table('users')->where('email', $email)->exists()) {
+                abort(409, 'Email này đã có tài khoản nhân sự trong hệ thống.');
+            }
+            try {
+                $identity = app(Auth::class)->createUser([
+                    'email' => $email,
+                    'password' => $fields['password'],
+                    'displayName' => trim($fields['name']),
+                    'emailVerified' => true,
+                    'disabled' => false,
+                ]);
+            } catch (EmailExists) {
+                abort(422, 'Email này đã tồn tại trên Firebase Authentication.');
+            } catch (FirebaseException) {
+                abort(503, 'Không thể tạo tài khoản trên Firebase lúc này.');
+            }
+            $uid = $identity->uid;
+            $supportRoles = array_values(array_intersect(self::SUPPORT_ROLES, $fields['support_roles'] ?? []));
+        } else {
+            $fields = $request->validate([
+                'firebase_uid' => ['required', 'string', 'max:128'],
+                'role' => ['required', Rule::in(self::ROLES)],
+                'name' => ['required', 'string', 'max:150'],
+            ]);
+            try {
+                $identity = app(Auth::class)->getUser($fields['firebase_uid']);
+            } catch (UserNotFound) {
+                abort(422, 'Firebase account not found.');
+            } catch (FirebaseException) {
+                abort(503, 'Firebase account lookup is unavailable.');
+            }
+            abort_if($identity->disabled || ! $identity->emailVerified || empty($identity->email) || mb_strlen($identity->email) > 254,
+                422, 'An enabled Firebase account with a verified email is required.');
+            $uid = $fields['firebase_uid'];
+            $email = $identity->email;
+            $supportRoles = [];
         }
-        abort_if($identity->disabled || ! $identity->emailVerified || empty($identity->email) || mb_strlen($identity->email) > 254,
-            422, 'An enabled Firebase account with a verified email is required.');
+
         try {
-            $account = DB::transaction(function () use ($fields, $identity, $branch, $actor): object {
-                $id = DB::table('users')->insertGetId($fields + [
-                    'email' => $identity->email, 'status' => 'active', 'created_at' => now(), 'updated_at' => now(),
+            $account = DB::transaction(function () use ($fields, $uid, $email, $branch, $actor, $supportRoles): object {
+                $extraSupport = array_values(array_diff($supportRoles, [$fields['role']]));
+                $scoped = count($extraSupport) > 0;
+                $id = DB::table('users')->insertGetId([
+                    'firebase_uid' => $uid,
+                    'name' => trim($fields['name']),
+                    'email' => $email,
+                    'role' => $fields['role'],
+                    'status' => 'active',
+                    'branch_grants_scoped' => $scoped,
+                    'created_at' => now(),
+                    'updated_at' => now(),
                 ]);
                 DB::table('user_branches')->insert(['user_id' => $id, 'branch_id' => $branch]);
+
+                if ($scoped) {
+                    $grantRoles = array_values(array_unique([$fields['role'], ...$supportRoles]));
+                    foreach ($grantRoles as $grantRole) {
+                        DB::table('workspace_branch_grants')->insertOrIgnore([
+                            'user_id' => $id,
+                            'role' => $grantRole,
+                            'branch_id' => $branch,
+                        ]);
+                    }
+                    foreach ($extraSupport as $extraRole) {
+                        DB::table('user_roles')->insertOrIgnore([
+                            'user_id' => $id,
+                            'role' => $extraRole,
+                        ]);
+                    }
+                }
 
                 AccessAudit::record($actor['id'], $id, 'staff.created', [
                     'role' => $fields['role'], 'branch_id' => $branch,
@@ -88,6 +152,16 @@ class AdminPersonnelController extends Controller
         } catch (UniqueConstraintViolationException) {
             abort(409, 'This Firebase UID already has a Laravel account.');
         }
+
+        FirestoreProfileSync::sync(
+            uid: $uid,
+            name: $account->name,
+            email: $account->email,
+            role: (string) $account->role,
+            status: (string) $account->status,
+            branchId: $branch,
+            roles: $account->roles ?? [],
+        );
 
         return $this->data($account, 201);
     }
@@ -104,7 +178,7 @@ class AdminPersonnelController extends Controller
             'branch_ids.*' => ['required', 'string', 'max:50', 'distinct:strict', Rule::exists('branches', 'id')],
         ]);
 
-        return $this->data(DB::transaction(function () use ($user, $fields, $actor): object {
+        $updatedProfile = DB::transaction(function () use ($user, $fields, $actor): object {
             $account = DB::table('users')->where('id', $user);
             $profile = (clone $account)->lockForUpdate()->first();
             abort_if($profile === null, 404);
@@ -147,7 +221,22 @@ class AdminPersonnelController extends Controller
             }
 
             return $this->profile($user);
-        }, 5));
+        }, 5);
+
+        $uid = DB::table('users')->where('id', $user)->value('firebase_uid');
+        if (is_string($uid) && $uid !== '') {
+            FirestoreProfileSync::sync(
+                uid: $uid,
+                name: $updatedProfile->name,
+                email: $updatedProfile->email,
+                role: (string) $updatedProfile->role,
+                status: (string) $updatedProfile->status,
+                branchId: $updatedProfile->branch_ids[0] ?? null,
+                roles: $updatedProfile->roles ?? [],
+            );
+        }
+
+        return $this->data($updatedProfile);
     }
 
     public function workspaces(Request $request, string $branch, string $user): JsonResponse
@@ -163,13 +252,13 @@ class AdminPersonnelController extends Controller
         $actor = $request->attributes->get('dineflow_account');
         RestaurantAccess::Personnel->authorize($actor, $branch);
         $fields = $request->validate([
-            'roles' => ['present', 'array', 'list', 'max:2'],
+            'roles' => ['present', 'array', 'list', 'max:3'],
             'roles.*' => ['required', 'distinct:strict', Rule::in(self::SUPPORT_ROLES)],
-            'expected_roles' => ['present', 'array', 'list', 'max:2'],
+            'expected_roles' => ['present', 'array', 'list', 'max:3'],
             'expected_roles.*' => ['required', 'distinct:strict', Rule::in(self::SUPPORT_ROLES)],
         ]);
 
-        return $this->data(DB::transaction(function () use ($actor, $branch, $user, $fields): object {
+        $workspaceResult = DB::transaction(function () use ($actor, $branch, $user, $fields): object {
             $profile = $this->employeeInBranch($user, $branch, lock: true);
             $primary = EmployeeRoles::canonical($profile->role) ?? EmployeeRoles::forUser($profile)[0];
             $scopes = EmployeeRoles::scopes($profile);
@@ -215,7 +304,22 @@ class AdminPersonnelController extends Controller
             ]);
 
             return $this->workspaceProfile($user, $branch);
-        }, 5));
+        }, 5);
+
+        $uid = DB::table('users')->where('id', $user)->value('firebase_uid');
+        if (is_string($uid) && $uid !== '') {
+            FirestoreProfileSync::sync(
+                uid: $uid,
+                name: $workspaceResult->name,
+                email: $workspaceResult->email,
+                role: (string) $workspaceResult->role,
+                status: (string) $workspaceResult->status,
+                branchId: $workspaceResult->branch_ids[0] ?? $branch,
+                roles: $workspaceResult->roles ?? [],
+            );
+        }
+
+        return $this->data($workspaceResult);
     }
 
     private function employeeInBranch(string $id, string $branch, bool $lock = false): object
