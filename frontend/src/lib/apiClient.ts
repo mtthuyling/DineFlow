@@ -45,7 +45,7 @@ export class ApiClient {
   constructor(options: { base: string; production?: boolean; session: () => ApiSession | null; transport?: typeof fetch; onSessionDenied?: () => void }) {
     this.base = apiBaseUrl(options.base, options.production);
     this.session = options.session;
-    this.transport = options.transport ?? fetch;
+    this.transport = options.transport ?? ((input, init) => globalThis.fetch(input, init));
     this.onSessionDenied = options.onSessionDenied ?? (() => {});
   }
 
