@@ -1492,44 +1492,44 @@ export const TroLyAmThucAI: React.FC<TroLyAmThucAIProps> = ({
 
   return (
     <>
-      {/* Nút Floating mở Trợ lý ảo AI ở góc phải dưới màn hình Khách hàng */}
+      {/* Nút Floating tròn mở Trợ lý ảo AI ở góc phải phía trên thanh menu đáy */}
       <button
         type="button"
         onClick={() => setIsChatOpen(true)}
+        aria-label="Mở Trợ lý ảo AI DineFlow"
         style={{
           position: 'fixed',
-          bottom: cartItems.length > 0 ? '88px' : '24px',
-          right: '22px',
-          zIndex: 85,
+          bottom: cartItems.length > 0 ? '148px' : '82px',
+          right: '18px',
+          zIndex: 98,
+          width: '54px',
+          height: '54px',
+          padding: 0,
+          borderRadius: '50%',
+          background: 'linear-gradient(135deg, #DB9558 0%, #c57e42 100%)',
           display: 'flex',
           alignItems: 'center',
-          gap: '10px',
-          padding: '8px 16px 8px 10px',
-          borderRadius: '999px',
-          background: 'linear-gradient(135deg, #DB9558 0%, #DB9558 100%)',
-          color: '#ffffff',
-          fontWeight: 800,
-          fontSize: '0.84rem',
-          boxShadow: '0 10px 25px rgba(219, 149, 88, 0.38)',
-          border: '2px solid #FCF9EA',
+          justifyContent: 'center',
+          boxShadow: '0 10px 24px rgba(219, 149, 88, 0.42)',
+          border: '2.5px solid #FCF9EA',
+          cursor: 'pointer',
         }}
         title="Trợ lý ảo AI DineFlow — Hỏi gì cũng biết"
       >
         <span
           style={{
-            width: '34px',
-            height: '34px',
+            width: '40px',
+            height: '40px',
             borderRadius: '50%',
             background: '#ffffff',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            boxShadow: '0 2px 6px rgba(0,0,0,0.15)',
+            boxShadow: '0 2px 6px rgba(0,0,0,0.12)',
           }}
         >
-          <AiPlateIcon size={24} />
+          <AiPlateIcon size={26} />
         </span>
-        <span>Trợ lý AI</span>
       </button>
 
       {/* 3. Modal Chat Trợ lý Ảo AI Toàn Năng */}
