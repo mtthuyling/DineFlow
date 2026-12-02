@@ -94,27 +94,50 @@ export const TrangThucDon: React.FC<TrangThucDonProps> = ({
               Lựa chọn món ngon yêu thích và tùy chỉnh kích cỡ, topping theo khẩu vị của bạn
             </p>
           </div>
-          <button
-            type="button"
-            onClick={onOpenQr}
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '6px',
-              padding: '7px 14px',
-              borderRadius: '999px',
-              border: 'none',
-              background: 'var(--primary)',
-              color: '#ffffff',
-              fontSize: '12.5px',
-              fontWeight: 700,
-              cursor: 'pointer',
-              boxShadow: '0 3px 10px var(--primary-glow)',
-            }}
-          >
-            <QrCode size={14} />
-            <span>{hasBoundTable ? tableName : 'Quét mã QR'}</span>
-          </button>
+          {hasBoundTable ? (
+            <span
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '6px',
+                padding: '7px 14px',
+                borderRadius: '999px',
+                background: 'var(--primary)',
+                color: '#ffffff',
+                fontSize: '12.5px',
+                fontWeight: 700,
+                cursor: 'default',
+                userSelect: 'none',
+                boxShadow: '0 3px 10px var(--primary-glow)',
+              }}
+              title="Bàn đã cố định theo mã QR — Liên hệ nhân viên nếu cần chuyển hoặc gộp bàn"
+            >
+              <QrCode size={14} />
+              <span>{tableName}</span>
+            </span>
+          ) : (
+            <button
+              type="button"
+              onClick={onOpenQr}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '6px',
+                padding: '7px 14px',
+                borderRadius: '999px',
+                border: 'none',
+                background: 'var(--primary)',
+                color: '#ffffff',
+                fontSize: '12.5px',
+                fontWeight: 700,
+                cursor: 'pointer',
+                boxShadow: '0 3px 10px var(--primary-glow)',
+              }}
+            >
+              <QrCode size={14} />
+              <span>Quét mã QR</span>
+            </button>
+          )}
         </header>
 
         {/* Thanh tìm kiếm & 2 dropdown Khoảng giá / Sắp xếp */}

@@ -155,10 +155,21 @@ export const TrangChuKhachHang: React.FC<TrangChuKhachHangProps> = ({
               <ArrowRight size={16} />
             </button>
 
-            <button type="button" className="df-hero-btn-dark" onClick={onOpenQr}>
-              <QrCode size={16} />
-              <span>{hasBoundTable ? `${currentTable.name} • Đổi bàn QR` : 'Quét mã QR tại bàn'}</span>
-            </button>
+            {hasBoundTable ? (
+              <span
+                className="df-hero-btn-dark"
+                style={{ cursor: 'default', pointerEvents: 'none' }}
+                title="Bàn đã cố định theo mã QR — Liên hệ nhân viên nếu cần chuyển hoặc gộp bàn"
+              >
+                <QrCode size={16} />
+                <span>Đang ngồi • {currentTable.name}</span>
+              </span>
+            ) : (
+              <button type="button" className="df-hero-btn-dark" onClick={onOpenQr}>
+                <QrCode size={16} />
+                <span>Quét mã QR tại bàn</span>
+              </button>
+            )}
 
             <button type="button" className="df-hero-btn-ghost" onClick={onOpenNearestBranch}>
               <MapPin size={15} />

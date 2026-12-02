@@ -191,7 +191,7 @@ export const RestaurantProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   });
 
   // Bàn đang tương tác: chỉ nhận diện khi URL có mã QR hợp lệ (?table=...), tuyệt đối không tự gán mặc định vào "Bàn 08"
-  const [activeTableId, setActiveTableId] = useState<string>(() => {
+  const [activeTableId, setActiveTableIdState] = useState<string>(() => {
     const params = new URLSearchParams(window.location.search);
     const qrTable = params.get('table')?.trim();
     const qrBranch = params.get('branch')?.trim();
@@ -739,9 +739,8 @@ export const RestaurantProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     };
   }, [tabClientId, showRealtimeBanner]);
 
-  const broadcastSync = (notice?: string) => {
-    if (notice) showRealtimeBanner(notice);
-    setTimeout(() => emitRealtimeSync(notice), 0);
+  const broadcastSync = (_notice?: string) => {
+    setTimeout(() => emitRealtimeSync(), 0);
   };
 
   // Reset toàn bộ dữ liệu vận hành realtime (đơn hàng, trạng thái bàn, cuộc gọi phục vụ, đánh giá, nhật ký) về sạch 0
@@ -790,16 +789,106 @@ export const RestaurantProvider: React.FC<{ children: React.ReactNode }> = ({ ch
 
   // --- Quản lý Bàn ---
   const updateTableStatus = (tableId: string, status: TableStatus) => {
-    const existing = tables.find(t => t.id === tableId);
-    setTables(prev =>
-      prev.map(t => (t.id === tableId ? { ...t, status } : t))
-    );
-    if (existing) {
-      saveTableCloud({ ...existing, status }).catch(() => { });
+    const currentTables = tablesRef.current;
+    const existing = currentTables.find(t => t.id === tableId);
+    if (!existing) return;
+    const nextTables = currentTables.map(t => (t.id === tableId ? { ...t, status } : t));
+    try {
+      localStorage.setItem('df_tables', JSON.stringify(nextTables));
+    } catch {
+      // ignore storage errors
     }
-    addAuditLog('Cập nhật trạng thái bàn', `Bàn ${tableId} đổi trạng thái thành ${status}`);
+    setTables(nextTables);
+    saveTableCloud({ ...existing, status }).catch(() => { });
+    addAuditLog('Cập nhật trạng thái bàn', `${existing.name} đổi trạng thái thành ${status}`);
     broadcastSync();
   };
+
+  // Khi khách hàng chọn bàn hoặc quét mã QR bàn -> tự động chuyển trạng thái bàn sang "occupied" (Có khách) đồng bộ toàn bộ các phân quyền
+  const occupyTableForCustomer = useCallback(
+    (nextTableId: string, prevTableId?: string) => {
+      if (!nextTableId) return;
+      const currentTables = tablesRef.current;
+      const currentOrders = ordersRef.current;
+      const nextTable = currentTables.find(t => t.id === nextTableId);
+      if (!nextTable) return;
+
+      const prevTable =
+        prevTableId && prevTableId !== nextTableId
+          ? currentTables.find(t => t.id === prevTableId)
+          : undefined;
+      const prevHasActiveOrder = prevTable
+        ? currentOrders.some(
+          o =>
+            o.status !== 'paid' &&
+            o.status !== 'cancelled' &&
+            ((prevTable.currentOrderId && o.id === prevTable.currentOrderId) ||
+              o.tableId === prevTable.id ||
+              Boolean(o.mergedTableIds?.includes(prevTable.id)))
+        )
+        : true;
+
+      const shouldOccupyNext = nextTable.status === 'available';
+      const shouldReleasePrev = Boolean(prevTable && prevTable.status === 'occupied' && !prevHasActiveOrder);
+      if (!shouldOccupyNext && !shouldReleasePrev) return;
+
+      const changedTables: Table[] = [];
+      const updatedTables = currentTables.map(t => {
+        if (shouldOccupyNext && t.id === nextTableId) {
+          const occupied: Table = { ...t, status: 'occupied' };
+          changedTables.push(occupied);
+          return occupied;
+        }
+        if (shouldReleasePrev && prevTable && t.id === prevTable.id) {
+          const freed: Table = { ...t, status: 'available', currentOrderId: undefined, mergedWithTableIds: undefined };
+          changedTables.push(freed);
+          return freed;
+        }
+        return t;
+      });
+
+      try {
+        localStorage.setItem('df_tables', JSON.stringify(updatedTables));
+      } catch {
+        // ignore storage errors
+      }
+      setTables(updatedTables);
+      changedTables.forEach(t => {
+        saveTableCloud(t).catch(() => { });
+      });
+
+      if (shouldOccupyNext) {
+        addAuditLog('Khách nhận bàn QR', `Khách đã quét QR / chọn ${nextTable.name} — Chuyển trạng thái sang Có khách`);
+      }
+      broadcastSync();
+    },
+    [addAuditLog],
+  );
+
+  const setActiveTableId = useCallback(
+    (nextTableId: string) => {
+      // Nếu khách hàng đã scan QR cố định một bàn thì không cho tự đổi sang bàn khác (chỉ team nhà hàng mới được chuyển/gộp bàn)
+      if (
+        currentRole === 'customer' &&
+        activeTableId &&
+        activeTableId !== nextTableId &&
+        tablesRef.current.some(t => t.id === activeTableId)
+      ) {
+        return;
+      }
+      setActiveTableIdState(nextTableId);
+      if (currentRole === 'customer' && nextTableId) {
+        occupyTableForCustomer(nextTableId);
+      }
+    },
+    [activeTableId, currentRole, occupyTableForCustomer],
+  );
+
+  // Tự động cập nhật trạng thái bàn khi khách mở trực tiếp link QR (?table=...) hoặc quét QR từ màn hình đăng nhập
+  useEffect(() => {
+    if (currentRole !== 'customer' || !activeTableId) return;
+    occupyTableForCustomer(activeTableId);
+  }, [activeTableId, currentRole, occupyTableForCustomer]);
 
   const findActiveOrderForTable = (
     tableId: string,
@@ -950,13 +1039,13 @@ export const RestaurantProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     // Đơn phụ đóng lại để gộp vào hóa đơn tổng -> gắn cancelType = 'merged_table', lossAmount = 0 (KHÔNG tính là thiệt hại/lỗ)
     const cancelledSecondary: Order | null = secondaryOrder
       ? {
-          ...secondaryOrder,
-          status: 'cancelled',
-          cancelType: 'merged_table',
-          cancelReason: cleanReason,
-          lossAmount: 0,
-          updatedAt: now,
-        }
+        ...secondaryOrder,
+        status: 'cancelled',
+        cancelType: 'merged_table',
+        cancelReason: cleanReason,
+        lossAmount: 0,
+        updatedAt: now,
+      }
       : null;
 
     setOrders(prev =>
@@ -1510,6 +1599,14 @@ export const RestaurantProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   const cancelOrder = (orderId: string, reason?: string, cancelType: 'customer_cancel' | 'staff_cancel' = 'staff_cancel') => {
     const targetOrder = ordersRef.current.find(o => o.id === orderId);
     if (!targetOrder || targetOrder.status === 'paid' || targetOrder.status === 'cancelled') return;
+
+    // Khi bếp đã bắt đầu nấu món (hoặc đã xong/đang phục vụ) thì khách hàng không có quyền tự hủy đơn
+    const kitchenStarted =
+      (targetOrder.status !== 'pending_confirm' && targetOrder.status !== 'received') ||
+      targetOrder.items.some(i => i.status === 'preparing' || i.status === 'ready' || i.status === 'served');
+    if (cancelType === 'customer_cancel' && kitchenStarted) {
+      return;
+    }
 
     // Quy tắc tính lỗ: chỉ cộng vào lỗ các món ĐÃ HOÀN THÀNH (ready / served); món chưa hoàn thành = 0₫ lỗ
     const completedLoss = targetOrder.items

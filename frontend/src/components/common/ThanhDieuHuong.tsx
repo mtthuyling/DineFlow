@@ -30,9 +30,8 @@ export const ThanhDieuHuong: React.FC<ThanhDieuHuongProps> = ({ onOpenCallInbox 
     logout,
     openLogin,
   } = useAuth();
-  const { branches, staffCalls, tables, activeTableId, setActiveTableId } = useRestaurant();
+  const { branches, staffCalls, tables, activeTableId } = useRestaurant();
   const [showBranchMenu, setShowBranchMenu] = useState(false);
-  const [showTableMenu, setShowTableMenu] = useState(false);
   const [isHeaderHidden, setIsHeaderHidden] = useState(false);
   const [hasBoundTable, setHasBoundTable] = useState(() => {
     try {
@@ -83,7 +82,6 @@ export const ThanhDieuHuong: React.FC<ThanhDieuHuongProps> = ({ onOpenCallInbox 
       } else if (currentY > lastScrollYRef.current + 6 && currentY > 64) {
         setIsHeaderHidden(true);
         setShowBranchMenu(false);
-        setShowTableMenu(false);
       } else if (currentY < lastScrollYRef.current - 6) {
         setIsHeaderHidden(false);
       }
@@ -146,7 +144,6 @@ export const ThanhDieuHuong: React.FC<ThanhDieuHuongProps> = ({ onOpenCallInbox 
             title="Về Trang chủ DineFlow"
             onClick={() => {
               setShowBranchMenu(false);
-              setShowTableMenu(false);
               switchRole('customer');
               setCustomerView('home');
               window.dispatchEvent(new CustomEvent('df:customer-view', { detail: 'home' }));
@@ -164,7 +161,6 @@ export const ThanhDieuHuong: React.FC<ThanhDieuHuongProps> = ({ onOpenCallInbox 
             <button
               onClick={() => {
                 setShowBranchMenu(!showBranchMenu);
-                setShowTableMenu(false);
               }}
               className="btn btn-secondary btn-sm"
               style={{ display: 'flex', alignItems: 'center', gap: '5px', fontSize: '0.76rem', padding: '5px 9px' }}
@@ -302,68 +298,24 @@ export const ThanhDieuHuong: React.FC<ThanhDieuHuongProps> = ({ onOpenCallInbox 
 
         {/* Hành động bên phải: Số bàn QR + Trạng thái Realtime 8s + Chuông + Đăng nhập / Hồ sơ */}
         <div className="df-header-right">
-          {/* Chỉ hiển thị nút đổi bàn QR sau khi khách đã quét mã QR gắn bàn */}
-          {currentRole === 'customer' && hasBoundTable && (
-            <div style={{ position: 'relative' }}>
-              <button
-                onClick={() => {
-                  setShowTableMenu(!showTableMenu);
-                  setShowBranchMenu(false);
-                }}
-                className="btn btn-outline btn-sm"
-                style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: '0.76rem', padding: '5px 9px' }}
-                title="Đổi mã QR / bàn khách đang ngồi"
-              >
-                <span>QR: <strong>{activeTable ? activeTable.name : 'Bàn 01'}</strong></span>
-                <ChevronDown size={13} />
-              </button>
-
-              {showTableMenu && (
-                <div
-                  style={{
-                    position: 'absolute',
-                    top: '100%',
-                    right: 0,
-                    marginTop: '6px',
-                    background: '#ffffff',
-                    border: '1px solid var(--border-light)',
-                    borderRadius: 'var(--radius-md)',
-                    boxShadow: 'var(--shadow-lg)',
-                    width: '190px',
-                    zIndex: 70,
-                    maxHeight: '260px',
-                    overflowY: 'auto',
-                  }}
-                >
-                  <div style={{ padding: '8px 12px', background: '#FCF9EA', fontSize: '0.72rem', fontWeight: 800, color: 'var(--text-muted)' }}>
-                    CHỌN BÀN QUÉT QR
-                  </div>
-                  {tables
-                    .filter(t => t.branchId === activeBranchId)
-                    .map(t => (
-                      <div
-                        key={t.id}
-                        onClick={() => {
-                          setActiveTableId(t.id);
-                          setShowTableMenu(false);
-                        }}
-                        style={{
-                          padding: '8px 12px',
-                          cursor: 'pointer',
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'space-between',
-                          background: t.id === activeTableId ? '#FCF9EA' : '#ffffff',
-                          borderBottom: '1px solid #FCF9EA',
-                        }}
-                      >
-                        <span style={{ fontSize: '0.82rem', fontWeight: 600 }}>{t.name}</span>
-                        {t.id === activeTableId && <CheckCircle size={15} color="var(--primary)" />}
-                      </div>
-                    ))}
-                </div>
-              )}
-            </div>
+          {/* Hiển thị cố định bàn đã quét QR — khách hàng không được đổi bàn hay xem danh sách bàn khác */}
+          {currentRole === 'customer' && hasBoundTable && activeTable && (
+            <span
+              className="btn btn-outline btn-sm"
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '4px',
+                fontSize: '0.76rem',
+                padding: '5px 10px',
+                cursor: 'default',
+                pointerEvents: 'none',
+                userSelect: 'none',
+              }}
+              title="Bàn đã cố định theo mã QR — Liên hệ nhân viên nếu cần chuyển hoặc gộp bàn"
+            >
+              <span>QR: <strong>{activeTable.name}</strong></span>
+            </span>
           )}
 
           {/* Chuông gọi phục vụ */}
