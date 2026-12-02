@@ -11,7 +11,7 @@ interface GioHangModalProps {
   cartItems: OrderItem[];
   onUpdateQuantity: (index: number, newQty: number) => void;
   onRemoveItem: (index: number) => void;
-  onCheckout: (voucherCode?: string, customerName?: string) => void;
+  onCheckout: (voucherCode?: string, customerName?: string) => string | void;
   tableName: string;
 }
 
@@ -29,6 +29,7 @@ export const GioHangModal: React.FC<GioHangModalProps> = ({
   const [voucherInput, setVoucherInput] = useState('');
   const [appliedVoucher, setAppliedVoucher] = useState<{ code: string; discount: number; message: string } | null>(null);
   const [voucherError, setVoucherError] = useState<string | null>(null);
+  const [checkoutError, setCheckoutError] = useState<string | null>(null);
   const [customerName, setCustomerName] = useState(currentMember ? currentMember.name : '');
 
   if (!isOpen) return null;
@@ -38,10 +39,14 @@ export const GioHangModal: React.FC<GioHangModalProps> = ({
   const total = Math.max(0, subtotal - discountAmount);
 
   const handleApplyVoucher = () => {
-    if (!voucherInput.trim()) return;
+    if (!voucherInput.trim()) {
+      setVoucherError('Vui lòng nhập mã giảm giá trước khi áp dụng.');
+      setAppliedVoucher(null);
+      return;
+    }
     const res = validateVoucher(voucherInput, subtotal);
     if (res.valid) {
-      setAppliedVoucher({ code: voucherInput.toUpperCase(), discount: res.discount, message: res.message });
+      setAppliedVoucher({ code: voucherInput.trim().toUpperCase(), discount: res.discount, message: res.message });
       setVoucherError(null);
     } else {
       setVoucherError(res.message);
@@ -95,8 +100,10 @@ export const GioHangModal: React.FC<GioHangModalProps> = ({
             </div>
           </div>
           <button
+            type="button"
             onClick={onClose}
-            style={{ padding: '6px', borderRadius: '50%', background: '#f1f5f9' }}
+            aria-label="Đóng giỏ hàng"
+            style={{ padding: '8px', borderRadius: '50%', background: '#f1f5f9' }}
           >
             <X size={18} />
           </button>
@@ -209,9 +216,11 @@ export const GioHangModal: React.FC<GioHangModalProps> = ({
                 </label>
                 <input
                   type="text"
+                  maxLength={80}
+                  aria-label="Tên khách hàng"
                   placeholder="Ví dụ: Anh Tuấn, Chị Mai..."
                   value={customerName}
-                  onChange={(e) => setCustomerName(e.target.value)}
+                  onChange={(e) => setCustomerName(e.target.value.slice(0, 80))}
                   className="form-input"
                   style={{ padding: '8px 12px', fontSize: '0.85rem' }}
                 />
@@ -302,8 +311,37 @@ export const GioHangModal: React.FC<GioHangModalProps> = ({
               </div>
             </div>
 
+            {checkoutError && (
+              <div
+                role="alert"
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                  padding: '9px 12px',
+                  borderRadius: '10px',
+                  background: '#fef2f2',
+                  border: '1px solid #fecaca',
+                  color: '#b91c1c',
+                  fontSize: '0.8rem',
+                  fontWeight: 600,
+                  marginBottom: '10px',
+                }}
+              >
+                <AlertCircle size={15} style={{ flexShrink: 0 }} />
+                <span>{checkoutError}</span>
+              </div>
+            )}
+
             <button
-              onClick={() => onCheckout(appliedVoucher?.code, customerName)}
+              type="button"
+              onClick={() => {
+                setCheckoutError(null);
+                const err = onCheckout(appliedVoucher?.code, customerName.trim().slice(0, 80));
+                if (typeof err === 'string' && err) {
+                  setCheckoutError(err);
+                }
+              }}
               className="btn btn-primary w-full btn-lg"
               style={{ borderRadius: 'var(--radius-full)' }}
             >

@@ -32,8 +32,9 @@ export const BaoCaoDoanhThu: React.FC<BaoCaoDoanhThuProps> = ({ onNavigateTab })
     () => orders.filter(o => o.status !== 'paid' && o.status !== 'cancelled'),
     [orders]
   );
+  // Loại trừ các đơn đóng do Gộp bàn (cancelType === 'merged_table') — không tính là hủy đơn/thiệt hại
   const cancelledOrders = useMemo(
-    () => orders.filter(o => o.status === 'cancelled'),
+    () => orders.filter(o => o.status === 'cancelled' && o.cancelType !== 'merged_table'),
     [orders]
   );
 
@@ -44,8 +45,30 @@ export const BaoCaoDoanhThu: React.FC<BaoCaoDoanhThuProps> = ({ onNavigateTab })
   const completedCount = paidOrders.length;
   const activeServingCount = activeOrders.length;
   const aov = completedCount > 0 ? Math.round(actualRevenue / completedCount) : 0;
-  const cancelledCount = cancelledOrders.length;
-  const cancelledDamage = cancelledOrders.reduce((sum, o) => sum + o.total, 0);
+  // Chỉ tính thiệt hại (lỗ) cho các món ĐÃ HOÀN THÀNH (ready/served) mà bị hủy; món chưa hoàn thành = 0₫ lỗ
+  const cancelledLossOrders = useMemo(
+    () =>
+      cancelledOrders.filter(o => {
+        const loss =
+          typeof o.lossAmount === 'number'
+            ? o.lossAmount
+            : o.items
+                .filter(i => i.status === 'ready' || i.status === 'served')
+                .reduce((s, i) => s + i.price * i.quantity, 0);
+        return loss > 0;
+      }),
+    [cancelledOrders]
+  );
+  const cancelledCount = cancelledLossOrders.length;
+  const cancelledDamage = cancelledOrders.reduce((sum, o) => {
+    const loss =
+      typeof o.lossAmount === 'number'
+        ? o.lossAmount
+        : o.items
+            .filter(i => i.status === 'ready' || i.status === 'served')
+            .reduce((s, i) => s + i.price * i.quantity, 0);
+    return sum + loss;
+  }, 0);
 
   // Xu hướng doanh thu thực tế 6 ngày gần nhất (tính từ paidOrders)
   const dailyTrend = useMemo(() => {

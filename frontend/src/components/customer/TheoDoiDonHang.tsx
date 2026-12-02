@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Order, OrderStatus, OrderItemStatus } from '../../types';
 import { formatVND, formatSTT, formatTime } from '../../utils/dinhDang';
 import {
@@ -10,6 +10,9 @@ import {
   Bell,
   Star,
   Sparkles,
+  XCircle,
+  X,
+  AlertTriangle,
 } from 'lucide-react';
 
 interface TheoDoiDonHangProps {
@@ -17,16 +20,32 @@ interface TheoDoiDonHangProps {
   onCallStaff: () => void;
   onOpenPayment: () => void;
   onOpenReview: () => void;
+  onCancelOrder?: (reason: string) => void;
   onBackToMenu: () => void;
 }
+
+const CUSTOMER_CANCEL_REASONS = [
+  'Chờ món quá lâu',
+  'Đặt nhầm món / muốn chọn lại món khác',
+  'Thay đổi kế hoạch / có việc đột xuất',
+  'Gọi nhầm bàn / đổi ý không dùng bữa',
+  'Lý do khác',
+];
 
 export const TheoDoiDonHang: React.FC<TheoDoiDonHangProps> = ({
   order,
   onCallStaff,
   onOpenPayment,
   onOpenReview,
+  onCancelOrder,
   onBackToMenu,
 }) => {
+  const [isCancelModalOpen, setIsCancelModalOpen] = useState(false);
+  const [selectedCancelReason, setSelectedCancelReason] = useState(CUSTOMER_CANCEL_REASONS[0]);
+  const [customCancelReason, setCustomCancelReason] = useState('');
+
+  const completedItems = order.items.filter(i => i.status === 'ready' || i.status === 'served');
+  const completedLossAmount = completedItems.reduce((sum, i) => sum + i.price * i.quantity, 0);
   const steps: { key: OrderStatus; label: string; desc: string; icon: React.ReactNode }[] = [
     {
       key: 'received',
@@ -475,7 +494,166 @@ export const TheoDoiDonHang: React.FC<TheoDoiDonHangProps> = ({
             <span>Thanh toán ({formatVND(order.total)})</span>
           </button>
         )}
+
+        {order.paymentStatus !== 'paid' && order.status !== 'cancelled' && onCancelOrder && (
+          <button
+            type="button"
+            onClick={() => setIsCancelModalOpen(true)}
+            className="btn btn-secondary"
+            style={{
+              flex: '1 1 100%',
+              minWidth: 0,
+              padding: '10px 14px',
+              fontSize: '0.84rem',
+              borderRadius: 'var(--radius-lg)',
+              borderColor: '#fecaca',
+              background: '#fff5f5',
+              color: '#dc2626',
+              fontWeight: 700,
+            }}
+          >
+            <XCircle size={15} style={{ flexShrink: 0 }} />
+            <span>Hủy đơn hàng</span>
+          </button>
+        )}
       </div>
+
+      {/* Modal xác nhận hủy đơn hàng cho khách hàng */}
+      {isCancelModalOpen && onCancelOrder && (
+        <div
+          className="modal-overlay"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="customer-cancel-order-title"
+          onClick={() => setIsCancelModalOpen(false)}
+        >
+          <div
+            className="modal-content"
+            onClick={e => e.stopPropagation()}
+            style={{ maxWidth: '440px', width: 'calc(100vw - 24px)', borderRadius: '18px' }}
+          >
+            <div className="modal-header">
+              <div>
+                <h4 id="customer-cancel-order-title" style={{ margin: 0, fontWeight: 800, color: '#991b1b' }}>
+                  Hủy Đơn {formatSTT(order.sequenceNumber)}
+                </h4>
+                <p style={{ margin: 0, fontSize: '0.76rem', color: 'var(--text-muted)' }}>
+                  {order.tableName} • {order.items.length} món
+                </p>
+              </div>
+              <button
+                type="button"
+                aria-label="Đóng cửa sổ hủy đơn"
+                onClick={() => setIsCancelModalOpen(false)}
+                style={{ padding: '6px' }}
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <div className="modal-body" style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+              <div
+                style={{
+                  padding: '10px 12px',
+                  borderRadius: '10px',
+                  background: completedLossAmount > 0 ? '#fff5f2' : '#f4f8ef',
+                  border: completedLossAmount > 0 ? '1px solid #fecaca' : '1px solid #c5d6b5',
+                  fontSize: '0.79rem',
+                  color: completedLossAmount > 0 ? '#991b1b' : '#4a6035',
+                  display: 'flex',
+                  alignItems: 'flex-start',
+                  gap: '8px',
+                  lineHeight: 1.45,
+                }}
+              >
+                <AlertTriangle size={16} style={{ flexShrink: 0, marginTop: '1px' }} />
+                <span>
+                  {completedLossAmount > 0
+                    ? `Đơn hiện có ${completedItems.length} món đã hoàn thành xong (${formatVND(completedLossAmount)}). Hủy đơn lúc này sẽ ghi nhận phần món đã hoàn thành vào thiệt hại của nhà hàng.`
+                    : 'Các món trong đơn hiện chưa hoàn thành nên hủy đơn sẽ không phát sinh thiệt hại món ăn.'}
+                </span>
+              </div>
+
+              <div>
+                <label style={{ fontSize: '0.84rem', fontWeight: 700, display: 'block', marginBottom: '8px' }}>
+                  Vui lòng chọn lý do hủy đơn:
+                </label>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '7px' }}>
+                  {CUSTOMER_CANCEL_REASONS.map(reason => {
+                    const active = selectedCancelReason === reason;
+                    return (
+                      <label
+                        key={reason}
+                        onClick={() => setSelectedCancelReason(reason)}
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '8px',
+                          padding: '9px 12px',
+                          borderRadius: '10px',
+                          border: active ? '1.5px solid #dc2626' : '1px solid var(--border-light)',
+                          background: active ? '#fff5f5' : '#ffffff',
+                          fontSize: '0.83rem',
+                          fontWeight: active ? 700 : 500,
+                          color: '#3d2c1e',
+                          cursor: 'pointer',
+                        }}
+                      >
+                        <input
+                          type="radio"
+                          name="customer-cancel-reason"
+                          checked={active}
+                          onChange={() => setSelectedCancelReason(reason)}
+                          style={{ accentColor: '#dc2626' }}
+                        />
+                        <span>{reason}</span>
+                      </label>
+                    );
+                  })}
+                </div>
+
+                {selectedCancelReason === 'Lý do khác' && (
+                  <textarea
+                    rows={2}
+                    maxLength={200}
+                    value={customCancelReason}
+                    onChange={e => setCustomCancelReason(e.target.value.slice(0, 200))}
+                    placeholder="Nhập lý do cụ thể..."
+                    className="form-textarea"
+                    style={{ marginTop: '8px', fontSize: '0.82rem' }}
+                  />
+                )}
+              </div>
+            </div>
+
+            <div className="modal-footer">
+              <button
+                type="button"
+                onClick={() => setIsCancelModalOpen(false)}
+                className="btn btn-secondary"
+              >
+                Quay lại
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const finalReason =
+                    selectedCancelReason === 'Lý do khác' && customCancelReason.trim()
+                      ? customCancelReason.trim()
+                      : selectedCancelReason;
+                  onCancelOrder(finalReason);
+                  setIsCancelModalOpen(false);
+                  setCustomCancelReason('');
+                }}
+                className="btn btn-danger"
+                style={{ background: '#dc2626', color: '#ffffff' }}
+              >
+                Xác nhận hủy đơn
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

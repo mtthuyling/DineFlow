@@ -48,6 +48,7 @@ export interface Table {
   capacity: number;
   status: TableStatus;
   currentOrderId?: string;
+  mergedWithTableIds?: string[];
   qrCodeUrl?: string;
   zone: 'Tầng 1 - Sảnh chính' | 'Tầng 2 - Ban công' | 'Phòng VIP';
 }
@@ -135,6 +136,7 @@ export interface Order {
   branchId: string;
   tableId: string;
   tableName: string;
+  mergedTableIds?: string[];
   customerId?: string;
   customerName?: string;
   items: OrderItem[];
@@ -146,6 +148,9 @@ export interface Order {
   status: OrderStatus;
   paymentMethod?: PaymentMethod;
   paymentStatus: 'unpaid' | 'paid';
+  cancelReason?: string;
+  cancelType?: 'merged_table' | 'customer_cancel' | 'staff_cancel';
+  lossAmount?: number;
   createdAt: number;
   updatedAt: number;
   completedAt?: number;

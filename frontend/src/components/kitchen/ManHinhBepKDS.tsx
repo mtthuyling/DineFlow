@@ -56,11 +56,8 @@ export const ManHinhBepKDS: React.FC = () => {
     return () => window.clearInterval(timer);
   }, []);
 
-  const showToast = (msg: string) => {
-    setToastMessage(msg);
-    setTimeout(() => {
-      setToastMessage(prev => (prev === msg ? null : prev));
-    }, 3500);
+  const showToast = (_msg: string) => {
+    // Đã ẩn toàn bộ popup thông báo realtime nổi trên giao diện Bếp theo yêu cầu
   };
 
   // 1. Các đơn đang cần bếp xử lý
@@ -98,24 +95,14 @@ export const ManHinhBepKDS: React.FC = () => {
       ? cookingOrders
       : completedKitchenOrders;
 
-  // Bắt đầu nấu toàn bộ món trong phiếu
+  // Bắt đầu nấu toàn bộ món trong phiếu (cập nhật nguyên tử 1 lần để tránh ghi đè state cũ)
   const handleStartAll = (order: Order) => {
-    order.items.forEach(item => {
-      if (item.status === 'pending') {
-        updateOrderItemStatus(order.id, item.id, 'preparing');
-      }
-    });
     updateOrderStatus(order.id, 'preparing');
     showToast(`🍳 Đã bắt đầu chế biến Đơn ${formatSTT(order.sequenceNumber)} (${order.tableName})`);
   };
 
   // Hoàn thành toàn bộ phiếu
   const handleCompleteAll = (order: Order) => {
-    order.items.forEach(item => {
-      if (item.status !== 'ready' && item.status !== 'served') {
-        updateOrderItemStatus(order.id, item.id, 'ready');
-      }
-    });
     updateOrderStatus(order.id, 'item_completed');
     if (soundEnabled) soundEffects.playKitchenAlert();
     showToast(`✨ Đã hoàn thành Đơn ${formatSTT(order.sequenceNumber)} (${order.tableName}) — Đã báo quầy phục vụ!`);
@@ -135,9 +122,6 @@ export const ManHinhBepKDS: React.FC = () => {
 
   // Khôi phục đơn từ tab Đã xong
   const handleReopenOrder = (order: Order) => {
-    order.items.forEach(item => {
-      updateOrderItemStatus(order.id, item.id, 'preparing');
-    });
     updateOrderStatus(order.id, 'preparing');
     showToast(`↩ Đã khôi phục Đơn ${formatSTT(order.sequenceNumber)} về bếp chế biến!`);
   };
@@ -420,8 +404,9 @@ export const ManHinhBepKDS: React.FC = () => {
         <div
           style={{
             position: 'fixed',
-            bottom: '24px',
-            right: '24px',
+            bottom: '16px',
+            right: '14px',
+            maxWidth: 'calc(100vw - 28px)',
             zIndex: 9999,
             background: '#DB9558',
             color: '#ffffff',
@@ -490,7 +475,7 @@ export const ManHinhBepKDS: React.FC = () => {
           </div>
 
           {/* Giữa: Cụm Tabs lọc (Tất cả / Chờ chế biến / Đang chế biến / Đã xong) + Đồng hồ realtime */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap', maxWidth: '100%' }}>
             <div
               style={{
                 display: 'inline-flex',
@@ -500,6 +485,9 @@ export const ManHinhBepKDS: React.FC = () => {
                 border: '1px solid #A8BBA3',
                 borderRadius: '999px',
                 padding: '3px',
+                maxWidth: '100%',
+                overflowX: 'auto',
+                WebkitOverflowScrolling: 'touch',
               }}
             >
               {[
@@ -702,8 +690,8 @@ export const ManHinhBepKDS: React.FC = () => {
           <div
             style={{
               display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fill, minmax(330px, 1fr))',
-              gap: '18px',
+              gridTemplateColumns: 'repeat(auto-fill, minmax(min(310px, 100%), 1fr))',
+              gap: '16px',
               alignItems: 'start',
             }}
           >

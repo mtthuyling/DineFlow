@@ -46,9 +46,19 @@ export const SoDoBanAn: React.FC<SoDoBanAnProps> = ({
   const [qrModalTable, setQrModalTable] = useState<Table | null>(null);
   const [transferTargetId, setTransferTargetId] = useState<string>('');
   const [mergeTargetId, setMergeTargetId] = useState<string>('');
+  const [mergeReason, setMergeReason] = useState<string>('Khách yêu cầu đổi bàn / gộp bàn ngồi chung');
+  const [mergeCustomReason, setMergeCustomReason] = useState<string>('');
   const [isTransferModalOpen, setIsTransferModalOpen] = useState(false);
   const [isMergeModalOpen, setIsMergeModalOpen] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+
+  const MERGE_REASON_OPTIONS = [
+    'Khách yêu cầu đổi bàn / gộp bàn ngồi chung',
+    'Nhóm khách đông cần ghép thêm bàn',
+    'Khách muốn gộp thanh toán chung 1 hóa đơn',
+    'Điều phối chỗ ngồi từ nhân viên phục vụ',
+    'Lý do khác',
+  ];
 
   // Suy ra bàn được chọn từ context tables để đảm bảo cập nhật trạng thái thời gian thực
   const selectedTable = tables.find(t => t.id === selectedTableId) || null;
@@ -75,35 +85,55 @@ export const SoDoBanAn: React.FC<SoDoBanAnProps> = ({
     }
   };
 
-  // Tìm order của bàn đang chọn
+  // Tìm order chưa thanh toán của bàn đang chọn (bao gồm hóa đơn tổng khi gộp bàn)
   const currentTableOrder = selectedTable
-    ? orders.find(o => o.tableId === selectedTable.id && o.status !== 'paid' && o.status !== 'cancelled')
+    ? orders.find(
+        o =>
+          o.status !== 'paid' &&
+          o.status !== 'cancelled' &&
+          ((selectedTable.currentOrderId && o.id === selectedTable.currentOrderId) ||
+            o.tableId === selectedTable.id ||
+            Boolean(o.mergedTableIds?.includes(selectedTable.id)))
+      )
     : null;
 
   const handleTransfer = () => {
     if (!selectedTable || !transferTargetId) return;
+    if (!currentTableOrder) {
+      setMessage('Chỉ chuyển bàn khi bàn hiện tại đang có hóa đơn chưa thanh toán!');
+      setTimeout(() => setMessage(null), 3500);
+      return;
+    }
+    const targetName = branchTables.find(t => t.id === transferTargetId)?.name || 'bàn mới';
     const success = transferTable(selectedTable.id, transferTargetId);
     if (success) {
-      setMessage(`Đã chuyển thành công từ ${selectedTable.name} sang bàn đích!`);
+      setMessage(`Đã chuyển hóa đơn chưa thanh toán từ ${selectedTable.name} sang ${targetName}!`);
       setIsTransferModalOpen(false);
-      setSelectedTableId(null);
+      setTransferTargetId('');
+      setSelectedTableId(transferTargetId);
     } else {
-      setMessage('Không thể chuyển bàn! Bàn đích phải ở trạng thái Trống.');
+      setMessage('Không thể chuyển bàn! Bàn cũ phải có hóa đơn chưa thanh toán và bàn đích phải ở trạng thái Trống.');
     }
-    setTimeout(() => setMessage(null), 3000);
+    setTimeout(() => setMessage(null), 3500);
   };
 
   const handleMerge = () => {
     if (!selectedTable || !mergeTargetId) return;
-    const success = mergeTables(selectedTable.id, mergeTargetId);
+    const targetName = branchTables.find(t => t.id === mergeTargetId)?.name || 'bàn đích';
+    const finalReason =
+      mergeReason === 'Lý do khác' && mergeCustomReason.trim()
+        ? mergeCustomReason.trim()
+        : mergeReason;
+    const success = mergeTables(selectedTable.id, mergeTargetId, finalReason);
     if (success) {
-      setMessage(`Đã gộp ${selectedTable.name} vào bàn đích thành công!`);
+      setMessage(`Đã gộp ${selectedTable.name} + ${targetName} vào chung 1 hóa đơn tổng (${finalReason} — Không tính thiệt hại).`);
       setIsMergeModalOpen(false);
-      setSelectedTableId(null);
+      setMergeTargetId('');
+      setMergeCustomReason('');
     } else {
-      setMessage('Không thể gộp bàn!');
+      setMessage('Không thể gộp bàn! Cần ít nhất 1 trong 2 bàn đang có hóa đơn chưa thanh toán (và 2 bàn chưa gộp chung).');
     }
-    setTimeout(() => setMessage(null), 3000);
+    setTimeout(() => setMessage(null), 4000);
   };
 
   return (
@@ -194,8 +224,16 @@ export const SoDoBanAn: React.FC<SoDoBanAnProps> = ({
           {/* Lưới bàn */}
           <div className="df-tables-grid">
             {filteredTables.map((table) => {
-              const order = orders.find(o => o.tableId === table.id && o.status !== 'paid' && o.status !== 'cancelled');
+              const order = orders.find(
+                o =>
+                  o.status !== 'paid' &&
+                  o.status !== 'cancelled' &&
+                  ((table.currentOrderId && o.id === table.currentOrderId) ||
+                    o.tableId === table.id ||
+                    Boolean(o.mergedTableIds?.includes(table.id)))
+              );
               const linkedOrder = table.currentOrderId ? orders.find(o => o.id === table.currentOrderId) : undefined;
+              const isMergedTable = Boolean(order?.mergedTableIds && order.mergedTableIds.length > 1);
               const effectiveStatus: TableStatus =
                 !order && linkedOrder && (linkedOrder.status === 'paid' || linkedOrder.status === 'cancelled')
                   ? 'available'
@@ -252,6 +290,11 @@ export const SoDoBanAn: React.FC<SoDoBanAnProps> = ({
                       <div style={{ fontWeight: 800, color: 'var(--primary)' }}>
                         Đơn {formatSTT(order.sequenceNumber)} ({order.items.length} món)
                       </div>
+                      {isMergedTable && (
+                        <div style={{ fontSize: '0.7rem', fontWeight: 700, color: '#2563eb', marginTop: '2px' }}>
+                          🔗 Gộp: {order.tableName}
+                        </div>
+                      )}
                       <div style={{ color: 'var(--text-muted)', fontSize: '0.72rem', marginTop: '2px' }}>
                         {formatTime(order.createdAt)} • {formatVND(order.total)}
                       </div>
@@ -502,7 +545,7 @@ export const SoDoBanAn: React.FC<SoDoBanAnProps> = ({
                   <span>Tạo / In mã QR cho {selectedTable.name}</span>
                 </button>
 
-                {selectedTable.status !== 'available' && (
+                {currentTableOrder && (
                   <>
                     <button
                       onClick={() => setIsTransferModalOpen(true)}
@@ -537,6 +580,9 @@ export const SoDoBanAn: React.FC<SoDoBanAnProps> = ({
                 <button onClick={() => setIsTransferModalOpen(false)}><X size={18} /></button>
               </div>
               <div className="modal-body">
+                <p style={{ margin: '0 0 12px', fontSize: '0.8rem', color: 'var(--text-muted)', lineHeight: 1.5 }}>
+                  Hóa đơn chưa thanh toán của <strong>{selectedTable.name}</strong> sẽ được chuyển toàn bộ sang bàn mới đang trống.
+                </p>
                 <label style={{ fontSize: '0.85rem', fontWeight: 700, display: 'block', marginBottom: '8px' }}>
                   Chọn bàn đích chuyển sang (chỉ chọn bàn TRỐNG):
                 </label>
@@ -557,7 +603,7 @@ export const SoDoBanAn: React.FC<SoDoBanAnProps> = ({
               </div>
               <div className="modal-footer">
                 <button onClick={() => setIsTransferModalOpen(false)} className="btn btn-secondary">Hủy</button>
-                <button onClick={handleTransfer} disabled={!transferTargetId} className="btn btn-primary">Xác nhận chuyển</button>
+                <button onClick={handleTransfer} disabled={!transferTargetId || !currentTableOrder} className="btn btn-primary">Xác nhận chuyển</button>
               </div>
             </div>
           </div>
@@ -572,23 +618,86 @@ export const SoDoBanAn: React.FC<SoDoBanAnProps> = ({
                 <button onClick={() => setIsMergeModalOpen(false)}><X size={18} /></button>
               </div>
               <div className="modal-body">
+                <p style={{ margin: '0 0 12px', fontSize: '0.8rem', color: 'var(--text-muted)', lineHeight: 1.5 }}>
+                  Khi gộp thêm bàn, hóa đơn của 2 bàn sẽ nhập làm <strong>1 hóa đơn tổng chung</strong>. Nếu bàn được gộp gọi thêm món, món mới sẽ tự động cộng vào hóa đơn tổng này.
+                </p>
                 <label style={{ fontSize: '0.85rem', fontWeight: 700, display: 'block', marginBottom: '8px' }}>
-                  Gộp hóa đơn & khách vào bàn đích:
+                  Chọn bàn muốn gộp chung hóa đơn:
                 </label>
                 <select
                   value={mergeTargetId}
                   onChange={e => setMergeTargetId(e.target.value)}
                   className="form-select"
                 >
-                  <option value="">-- Chọn bàn đích gộp vào --</option>
+                  <option value="">-- Chọn bàn cần gộp --</option>
                   {branchTables
-                    .filter(t => t.id !== selectedTable.id)
-                    .map(t => (
-                      <option key={t.id} value={t.id}>
-                        {t.name} ({t.status === 'occupied' ? '🟡 Đang có khách' : '🟢 Trống'})
-                      </option>
-                    ))}
+                    .filter(t => t.id !== selectedTable.id && !currentTableOrder?.mergedTableIds?.includes(t.id))
+                    .map(t => {
+                      const hasOrder = orders.some(
+                        o =>
+                          o.status !== 'paid' &&
+                          o.status !== 'cancelled' &&
+                          (o.id === t.currentOrderId || o.tableId === t.id || Boolean(o.mergedTableIds?.includes(t.id)))
+                      );
+                      return (
+                        <option key={t.id} value={t.id}>
+                          {t.name} ({hasOrder ? '🟡 Đang có hóa đơn chưa thanh toán' : '🟢 Trống / chưa gọi món'})
+                        </option>
+                      );
+                    })}
                 </select>
+
+                {/* Options chọn lý do gộp bàn — KHÔNG tính là thiệt hại */}
+                <div style={{ marginTop: '14px' }}>
+                  <label style={{ fontSize: '0.85rem', fontWeight: 700, display: 'block', marginBottom: '8px' }}>
+                    Lý do gộp bàn (không tính là thiệt hại/lỗ):
+                  </label>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '7px' }}>
+                    {MERGE_REASON_OPTIONS.map(opt => {
+                      const active = mergeReason === opt;
+                      return (
+                        <label
+                          key={opt}
+                          onClick={() => setMergeReason(opt)}
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: '8px',
+                            padding: '8px 11px',
+                            borderRadius: '10px',
+                            border: active ? '1.5px solid var(--primary)' : '1px solid var(--border-light)',
+                            background: active ? '#FCF9EA' : '#ffffff',
+                            fontSize: '0.82rem',
+                            fontWeight: active ? 700 : 500,
+                            color: '#3d2c1e',
+                            cursor: 'pointer',
+                          }}
+                        >
+                          <input
+                            type="radio"
+                            name="merge-reason"
+                            checked={active}
+                            onChange={() => setMergeReason(opt)}
+                            style={{ accentColor: '#DB9558' }}
+                          />
+                          <span>{opt}</span>
+                        </label>
+                      );
+                    })}
+                  </div>
+
+                  {mergeReason === 'Lý do khác' && (
+                    <input
+                      type="text"
+                      maxLength={200}
+                      value={mergeCustomReason}
+                      onChange={e => setMergeCustomReason(e.target.value.slice(0, 200))}
+                      placeholder="Nhập lý do gộp bàn..."
+                      className="form-input"
+                      style={{ marginTop: '8px', fontSize: '0.82rem' }}
+                    />
+                  )}
+                </div>
               </div>
               <div className="modal-footer">
                 <button onClick={() => setIsMergeModalOpen(false)} className="btn btn-secondary">Hủy</button>
