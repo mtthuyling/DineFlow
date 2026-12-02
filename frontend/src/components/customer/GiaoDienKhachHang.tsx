@@ -113,6 +113,14 @@ export const GiaoDienKhachHang: React.FC = () => {
       const target = (ev as CustomEvent<'home' | 'menu' | 'promos' | 'stores' | 'tracking'>).detail;
       if (target === 'home' || target === 'menu' || target === 'promos' || target === 'stores' || target === 'tracking') {
         setViewMode(target);
+        setIsCartOpen(false);
+        setIsMemberAuthOpen(false);
+        setTableGateIntent(null);
+        if (target === 'home') {
+          setSelectedCategoryId('cat-all');
+          setSearchQuery('');
+          setPriceFilter('all');
+        }
         window.scrollTo({ top: 0, behavior: 'smooth' });
       }
     };

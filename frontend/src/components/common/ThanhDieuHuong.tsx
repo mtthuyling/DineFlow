@@ -143,7 +143,15 @@ export const ThanhDieuHuong: React.FC<ThanhDieuHuongProps> = ({ onOpenCallInbox 
               cursor: 'pointer',
               userSelect: 'none',
             }}
-            onClick={() => switchRole('customer')}
+            title="Về Trang chủ DineFlow"
+            onClick={() => {
+              setShowBranchMenu(false);
+              setShowTableMenu(false);
+              switchRole('customer');
+              setCustomerView('home');
+              window.dispatchEvent(new CustomEvent('df:customer-view', { detail: 'home' }));
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
           >
             <DineFlowLogo size={38} rounded="rounded" />
             <span style={{ fontSize: '1.15rem', fontWeight: 800, letterSpacing: '-0.02em', color: '#533416' }}>
