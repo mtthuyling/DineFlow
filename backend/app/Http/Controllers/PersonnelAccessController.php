@@ -122,10 +122,19 @@ class PersonnelAccessController extends Controller
                     ->orWhereExists(fn ($q) => $q->selectRaw('1')->from('user_roles as ur')->whereColumn('ur.user_id', 'u.id')->where('ur.role', 'admin')->whereNull('ur.starts_at')->whereNull('ur.expires_at')))->exists();
                 abort_unless($other, 409, 'At least one permanent active administrator must remain.');
             }
+            $previous = DB::table('workspace_branch_grants')->where('user_id', $user)->get()
+                ->keyBy(fn ($row) => $row->role.'|'.$row->branch_id);
+            $previousAdmin = DB::table('user_roles')->where('user_id', $user)->where('role', 'admin')->first();
             DB::table('workspace_branch_grants')->where('user_id', $user)->delete();
             DB::table('user_roles')->where('user_id', $user)->delete();
             foreach ($assignments as $assignment) {
                 $metadata = ['starts_at' => $assignment['starts_at'], 'expires_at' => $assignment['expires_at'], 'assigned_by' => $actor['id'], 'assigned_at' => now()];
+                $existing = $assignment['role'] === 'admin' ? $previousAdmin : $previous->get($assignment['role'].'|'.$assignment['branch_id']);
+                if ($existing && $existing->starts_at === $assignment['starts_at'] && $existing->expires_at === $assignment['expires_at']) {
+                    // Editing another role must not rewrite who originally granted this unchanged assignment.
+                    $metadata['assigned_by'] = $existing->assigned_by;
+                    $metadata['assigned_at'] = $existing->assigned_at;
+                }
                 if ($assignment['role'] === 'admin') {
                     DB::table('user_roles')->insert(['user_id' => $user, 'role' => 'admin'] + $metadata);
                 } else {

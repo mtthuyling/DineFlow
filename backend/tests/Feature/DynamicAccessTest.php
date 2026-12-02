@@ -104,4 +104,16 @@ class DynamicAccessTest extends TestCase
         $this->assertDatabaseHas('workspace_branch_grants', ['user_id' => $this->staff, 'role' => 'kitchen', 'starts_at' => '2026-12-01 17:00:00', 'expires_at' => '2026-12-02 17:00:00']);
         $this->putJson($url, $payload, ['Authorization' => 'Bearer admin'])->assertConflict();
     }
+
+    public function test_unchanged_roles_keep_original_assignment_metadata_when_support_is_added(): void
+    {
+        $this->travelTo(CarbonImmutable::parse('2026-12-02T01:00:00Z'));
+        $url = "/api/v1/admin/personnel/{$this->staff}/access";
+        $headers = ['Authorization' => 'Bearer admin'];
+        $this->putJson($url, $this->payload($this->staff, [$this->grant('staff')]), $headers)->assertOk();
+        $this->travelTo(now()->addHour());
+        $this->putJson($url, $this->payload($this->staff, [$this->grant('staff'), $this->grant('kitchen')]), $headers)->assertOk();
+        $this->assertDatabaseHas('workspace_branch_grants', ['user_id' => $this->staff, 'role' => 'staff', 'assigned_by' => $this->admin, 'assigned_at' => '2026-12-02 01:00:00']);
+        $this->assertDatabaseHas('workspace_branch_grants', ['user_id' => $this->staff, 'role' => 'kitchen', 'assigned_by' => $this->admin, 'assigned_at' => '2026-12-02 02:00:00']);
+    }
 }
