@@ -110,3 +110,26 @@ jobs:
           DB_DATABASE: dineflow_ci
           DB_USERNAME: dineflow_ci
           DB_PASSWORD: dineflow_ci
+      - name: Build Render PHP image
+        run: docker build -t dineflow-api:ci .
+      - name: Smoke test Apache and MySQL in the Render image
+        shell: bash
+        run: |
+          set -euo pipefail
+          if docker run --rm dineflow-api:ci; then
+            echo 'Image incorrectly accepted missing APP_KEY'; exit 1
+          fi
+          key="$(php artisan key:generate --show)"
+          docker run -d --name dineflow-api-ci --network host \
+            -e PORT=18000 -e APP_KEY="$key" -e APP_ENV=production \
+            -e APP_DEBUG=false -e LOG_CHANNEL=stderr \
+            -e DB_CONNECTION=mysql -e DB_HOST=127.0.0.1 \
+            -e DB_DATABASE=dineflow_ci -e DB_USERNAME=dineflow_ci -e DB_PASSWORD=dineflow_ci \
+            -e CACHE_STORE=database -e SESSION_DRIVER=array \
+            -e DINEFLOW_RUN_MIGRATIONS=true dineflow-api:ci
+          trap 'docker logs dineflow-api-ci; docker rm -f dineflow-api-ci' EXIT
+          curl --fail --retry 20 --retry-connrefused --retry-delay 2 http://127.0.0.1:18000/up
+          curl --fail http://127.0.0.1:18000/api/v1/branches -o /tmp/branches.json
+          php -r '$data=json_decode(file_get_contents("/tmp/branches.json"),true,512,JSON_THROW_ON_ERROR); if (!is_array($data)) exit(1);'
+          status="$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:18000/.env)"
+          test "$status" = 404
