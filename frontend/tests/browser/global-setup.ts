@@ -49,7 +49,7 @@ export default async function setup(_config: FullConfig) {
             sub: uid,
             user_id: uid,
             email,
-            email_verified: true,
+            email_verified: key !== 'admin',
             iat: timestamp,
             exp: timestamp + 7200,
             auth_time: timestamp,
@@ -58,7 +58,7 @@ export default async function setup(_config: FullConfig) {
         ).toString('base64url'),
         randomBytes(32).toString('base64url'),
       ].join('.');
-      return [key, { uid, email, name, token }];
+      return [key, { uid, email, name, token, emailVerified: key !== 'admin' }];
     }),
   );
   const env = {

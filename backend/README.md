@@ -31,7 +31,7 @@ php artisan test
 
 Khi kiểm thử nhanh trên laptop, có thể đặt `DB_CONNECTION=sqlite` và `DB_DATABASE` thành đường dẫn tuyệt đối tới tệp SQLite riêng trong `backend/database/`. Tạo tệp rỗng trước khi chạy migrate và chỉ seed demo trên database đó. Xem [API E‑Menu và bàn](../docs/rebuild/08-table-order-flow.md).
 
-`GET /api/v1/auth/me` cần Firebase ID token đã xác minh email. Cài ADC phù hợp trong môi trường máy chủ và đặt `FIREBASE_PROJECT_ID` trong `.env`. Sử dụng project Firebase hiện có. Quyền đến từ bảng `users` và `user_branches`, theo UID. Chỉ bật `DINEFLOW_CUSTOMER_PROVISIONING=true` sau khi rà soát và nhập hồ sơ cũ, gồm tài khoản bị khóa. Xem [kế hoạch chuyển quyền](../docs/rebuild/02-architecture.md). Test API dùng SQLite in-memory và thay bộ xác minh Firebase để kiểm tra quyền phía Laravel độc lập.
+`GET /api/v1/auth/me` cần Firebase ID token hợp lệ. UID đã có hồ sơ Laravel tiếp tục đăng nhập dù emailVerified=false; UID mới cần xác minh email trước khi tạo hồ sơ khách. Xem [tương thích đăng nhập](../docs/LOGIN_COMPATIBILITY.md). Cài ADC phù hợp trong môi trường máy chủ và đặt `FIREBASE_PROJECT_ID` trong `.env`. Sử dụng project Firebase hiện có. Quyền đến từ bảng `users` và `user_branches`, theo UID. Chỉ bật `DINEFLOW_CUSTOMER_PROVISIONING=true` sau khi rà soát và nhập hồ sơ cũ, gồm tài khoản bị khóa. Xem [kế hoạch chuyển quyền](../docs/rebuild/02-architecture.md). Test API dùng SQLite in-memory và thay bộ xác minh Firebase để kiểm tra quyền phía Laravel độc lập.
 
 Chuẩn bị tệp JSON trong thư mục Git ignore `backend/storage/app/private/`, dạng mảng các hồ sơ có `uid`, `name`, `email`, `role`, `status`, và `branchId` nếu có. Lấy UID/email từ Authentication, lấy role/status/branchId từ Firestore và rà soát trước khi nhập.
 

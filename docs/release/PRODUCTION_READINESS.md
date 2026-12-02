@@ -9,7 +9,7 @@ Trạng thái: mã ứng dụng và kiểm thử local đang được chốt và
 | Laravel HTTPS | URL trả JSON thật tại `/api/v1/branches`; Vercel frontend không thay thế API | BLOCKED — link Render bổ sung hiện là Vite preview, chưa phải Laravel API |
 | DB | Sao lưu dữ liệu, giữ APP_KEY, chạy migration tiến tới; không migrate:fresh | Migration mới đã thử SQLite và áp dụng DB local, chưa deploy production |
 | CORS | Domain Web hiện tại, `https://localhost` Android và `capacitor://localhost` iOS theo môi trường | Cần cấu hình server thật |
-| Firebase Auth | Đúng dự án hiện có; email đã xác minh, tài khoản không bị vô hiệu hóa, UID khớp Laravel | Các tài khoản mẫu cũ còn cần quản trị kiểm tra |
+| Firebase Auth | Đúng dự án hiện có; UID khớp hồ sơ Laravel, tài khoản không bị khóa/vô hiệu hóa; tài khoản mới cần xác minh email trước khi tạo hồ sơ khách | Deploy frontend và Laravel cùng bản tương thích đăng nhập; không tự đổi emailVerified của tài khoản cũ |
 | Google Android | OAuth Web client ID, application ID `com.dineflow.app`, SHA-1/SHA-256 của signing thực tế | Chưa nghiệm thu thiết bị thật |
 | Google iOS | Client ID, callback URL scheme, signing trên macOS | BLOCKED môi trường macOS/Xcode |
 | FCM | VAPID Web hoặc google-services.json đúng native app; quyền thông báo, worker outbox Laravel | Mã tích hợp đã có; chưa thử gửi nhận trên hệ thống thật |

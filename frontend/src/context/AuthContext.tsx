@@ -158,16 +158,23 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
   const finish = async (identity: FirebaseUser, preference?: UserRole) => {
     const stamp = ++version.current;
-    const verified = await syncEmailVerification(identity);
+    await syncEmailVerification(identity);
     if (!mounted.current || version.current !== stamp || firebaseAuth?.currentUser?.uid !== identity.uid) return;
-    if (!verified) {
-      authority.set(null);
-      setUser(null);
-      setVerification(true);
-      navigate(false);
-      return;
+    let user: User;
+    try {
+      // Laravel knows whether this UID already has an approved account.
+      user = await read(identity);
+    } catch (error) {
+      if (stamp !== version.current || firebaseAuth?.currentUser?.uid !== identity.uid) return;
+      if (error instanceof ApiError && error.code === 'email_unverified') {
+        authority.set(null);
+        setUser(null);
+        setVerification(true);
+        navigate(false);
+        return false;
+      }
+      throw error;
     }
-    const user = await read(identity);
     if (
       !mounted.current ||
       version.current !== stamp ||
@@ -183,6 +190,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     apply(user, desired);
     pendingRole.current = undefined;
     if (preference !== undefined || window.location.pathname !== '/login') setLoginPage(false);
+    return true;
   };
   const refreshProfile = async () => {
     const identity = firebaseAuth?.currentUser;
@@ -191,7 +199,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       try { await checkVerification(); } catch { /* Keep verification screen until Firebase confirms. */ }
       return;
     }
-    if (!identity.emailVerified) return;
     const stamp = ++version.current;
     try {
       const user = await read(identity);
@@ -370,20 +377,20 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (!identity) throw new Error('Cần đăng nhập.');
     await sendEmailVerification(identity);
   };
-  const checkVerification = async () => {
+  async function checkVerification() {
     const identity = requireAuth().currentUser;
     if (!identity || signingIn.current) return;
     const preference = pendingRole.current;
     signingIn.current = true;
     try {
       await identity.reload();
-      if (!identity.emailVerified) throw new Error('Email chưa được xác minh.');
       await identity.getIdToken(true);
-      await finish(identity, preference);
+      const accepted = await finish(identity, preference);
+      if (accepted === false) throw new Error('Email chưa được xác minh.');
     } finally {
       signingIn.current = false;
     }
-  };
+  }
   return (
     <AuthContext.Provider
       value={{

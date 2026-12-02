@@ -30,7 +30,7 @@ export async function session(browser: Browser, key: string, width = 390) {
               localId: identity.uid,
               email: identity.email,
               displayName: identity.name,
-              emailVerified: true,
+              emailVerified: identity.emailVerified,
               providerUserInfo: [
                 {
                   providerId: 'password',

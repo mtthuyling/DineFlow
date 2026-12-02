@@ -14,7 +14,7 @@ Admin cấp quyền bằng Nhân viên → Quyền và lịch sử. Admin muốn
 
 - Không tạo dự án Firebase mới hoặc đổi UID của thành viên.
 - Đăng ký khách tạo Firebase identity, gửi email xác minh, rồi Laravel cấp hồ sơ khách khi danh tính hợp lệ. Không tự cấp quyền nhân viên.
-- Chủ tài khoản chưa xác minh dùng màn xác minh/gửi lại email. Không có bypass email verification.
+- UID đã có hồ sơ Laravel tiếp tục đăng nhập theo cơ chế cũ dù emailVerified=false; backend vẫn kiểm tra token, khóa tài khoản và quyền thật. UID chưa có hồ sơ cần xác minh email trước khi được tạo hồ sơ khách. Xem [tương thích đăng nhập](LOGIN_COMPATIBILITY.md).
 - Đăng ký Staff/Kitchen cần Admin duyệt. Admin có thể gán người dùng có UID xác minh chưa có hồ sơ hoặc chỉnh quyền của hồ sơ đang tồn tại.
 - Không reset mật khẩu, xác minh email hay cấp quyền production hàng loạt chỉ để chạy test.
 

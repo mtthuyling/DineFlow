@@ -13,7 +13,7 @@ test('persisted unverified identity is reloaded and token refreshed after verifi
   assert.deepEqual(calls, ['reload', 'token:true']);
 });
 
-test('an account that Firebase still marks unverified remains blocked', async () => {
+test('Firebase verification sync preserves false so Laravel can decide existing-account access', async () => {
   let refreshed = false;
   assert.equal(await syncEmailVerification({
     emailVerified: false,
