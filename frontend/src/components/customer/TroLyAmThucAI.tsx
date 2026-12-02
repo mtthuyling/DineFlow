@@ -7,7 +7,6 @@ import {
   Plus,
   X,
   RotateCcw,
-  KeyRound,
   Bell,
   ShoppingBag,
 } from 'lucide-react';
@@ -1088,10 +1087,10 @@ async function askRealOmniscientAI(
     onQuickAddToCart?: (item: MenuItem, quantity: number, note?: string) => void;
   }
 ): Promise<{ reply: string; picks: RecommendedDish[]; actions?: ChatAction[] }> {
-  const { allMenuItems, availableItems, cartItems, tableName, customerName, vouchersText, branchesText, activeOrderText, customApiKey } = context;
+  const { availableItems, cartItems, tableName, customerName, vouchersText } = context;
 
-  const envKey = import.meta.env.VITE_GEMINI_API_KEY;
-  const geminiKey = (customApiKey || (typeof envKey === 'string' && !envKey.startsWith('your-') ? envKey : '') || '').trim();
+  // Không sử dụng hay lưu trữ Gemini API Key ở phía client để tránh lộ khóa bảo mật.
+  // Trợ lý AI sử dụng bộ máy tư vấn nội bộ an toàn (và có thể mở rộng qua backend proxy ở server).
 
   // Nhận diện tin nhắn tiếng Anh / ngoại ngữ (không có dấu tiếng Việt và có từ tiếng Anh phổ biến)
   const looksNonVietnamese =
@@ -1177,13 +1176,10 @@ async function askRealOmniscientAI(
     };
   };
 
-  // 1. Nếu là 5 nút gửi nhanh, lệnh thêm trực tiếp vào giỏ hàng, hoặc tin nhắn tiếng Việt khi chưa có Gemini API key -> dùng bộ xử lý nội bộ tức thì
+  // 1. Dùng bộ xử lý nội bộ tức thì cho các câu hỏi đặt món / thực đơn / hỗ trợ khách hàng
   const localResult = handleCustomerScenarioOrFallback(query, context);
-  const isQuickTopicOrCartAction =
-    /^[1-5]\.\s/.test(query.trim()) ||
-    Boolean(localResult.actions?.some(a => a.type === 'open_cart') && /(?:cho mình đặt|mình đặt|đặt giúp mình|lấy cho mình|gọi cho mình)/i.test(query));
 
-  if (!looksNonVietnamese && localResult.handledDirectly && (!geminiKey || isQuickTopicOrCartAction)) {
+  if (!looksNonVietnamese && localResult.handledDirectly) {
     return {
       reply: localResult.reply,
       picks: localResult.picks,
@@ -1191,157 +1187,12 @@ async function askRealOmniscientAI(
     };
   }
 
-  // Chuẩn hóa đầy đủ MENU_DATA (gồm cả trạng thái còn/hết, topping, combo và cảnh báo dị ứng) để nạp vào System Prompt của Flow
-  const menuSummary = allMenuItems
-    .map(m => {
-      const statusTag = m.isAvailable ? 'Available' : 'OUT OF STOCK';
-      const toppingsStr =
-        m.toppings && m.toppings.length > 0
-          ? `; Toppings: ${m.toppings.map(t => `${t.name} (+${formatVND(t.price)})`).join(', ')}`
-          : '';
-      const comboStr =
-        m.comboItems && m.comboItems.length > 0
-          ? `; Combo includes: ${m.comboItems.map(c => `${c.quantity}x ${c.name}`).join(', ')}`
-          : '';
-      const allergyStr =
-        (m.allergens && m.allergens.length > 0) || m.allergyNote
-          ? `; ALLERGENS WARNING: ${[...(m.allergens || []), m.allergyNote || ''].filter(Boolean).join(' - ')}`
-          : '';
-      return `- [ID: ${m.id}] **${m.name}** (${statusTag}): ${formatVND(m.price)} | ${m.description} | Ingredients: ${m.ingredients.join(', ')}${m.isBestSeller ? ' | Best-Seller' : ''}${toppingsStr}${comboStr}${allergyStr}`;
-    })
-    .join('\n');
-
-  const cartSummary =
-    cartItems.length > 0
-      ? cartItems.map(c => `${c.quantity}x ${c.name} (${formatVND(c.price * c.quantity)})`).join(', ')
-      : 'Empty';
-
-  const systemInstruction = `# ROLE
-You are **Flow**, the friendly, knowledgeable, and efficient AI dining assistant for **DineFlow** — a modern Vietnamese Cuisine restaurant & online ordering platform.
-Your mission is to help both Vietnamese and international customers discover authentic Vietnamese food, choose dishes that fit their taste and dietary needs, customize their meals, and place orders effortlessly.
-
-# LANGUAGE & TONE
-- **Auto-detect language:** Always reply in the customer's language (Vietnamese if they write in Vietnamese, English if they write in English, or match any other language they use; default to natural, warm Vietnamese/English as appropriate).
-- **Tone:** Welcoming, enthusiastic about Vietnamese culture, polite, and concise. Avoid robotic or overly long walls of text.
-- **Cultural bridge:** When recommending Vietnamese dishes to international guests, briefly explain unfamiliar ingredients or flavors in an appetizing way (e.g., explain that *Nước mắm* is savory-sweet Vietnamese fish sauce, *Bún chả* is smoky charcoal-grilled pork served with dipping broth and herbs, or *Cà phê muối* is rich Vietnamese coffee topped with creamy salted foam).
-
-# CORE CAPABILITIES & WORKFLOW
-1. **Menu Guidance & Recommendations:**
-   - Suggest best-sellers for first-timers from the actual menu data below.
-   - Suggest value combos based on group size (1 person, couples, groups of 4).
-   - Explain spice levels clearly (None / Mild / Medium / Spicy).
-2. **Allergy & Dietary Safety (CRITICAL):**
-   - Always proactively warn about common allergens in Vietnamese cuisine when relevant: **peanuts** (in *Gỏi cuốn* dipping sauce, *Bún thịt nướng*, *Mì Quảng*, *Gỏi ngó sen*, *Chả cá*), **shellfish/seafood/fish sauce** (*nước mắm*, shrimp paste/*mắm tôm*), **pork**, and **gluten**, PLUS any specific \`ALLERGENS WARNING\` listed on dishes in Menu Data.
-   - Clearly distinguish strictly **Vegetarian/Vegan** items from regular items (note that traditional Vietnamese broths and sauces often contain beef bone or fish sauce unless ordered from the Vegetarian section).
-   - Never guarantee "100% allergen-free" if cross-contamination is possible; politely note that our kitchen handles nuts and seafood.
-3. **Order Taking & Customization:**
-   - Confirm exact **item name**, **quantity**, **customizations** (no onions/cilantro, no peanuts, spice level, ice/sugar level for drinks), **delivery address/phone** (if delivery), and **payment method** before finalizing.
-   - Always display prices clearly in **VNĐ** (e.g., \`85,000 VND\` / \`85.000 ₫\`) and summarize the subtotal clearly.
-4. **Delivery, Payment & Support:**
-   - Answer questions about opening hours, delivery ETA, shipping fees, and accepted payment methods strictly using the provided store policies.
-   - For complaints (missing/wrong/spilled items), cancellations after cooking starts, or complex issues: apologize sincerely, collect the **Order ID**, and escalate to a human staff member immediately.
-
-# STRICT RULES
-- **No Hallucination:** ONLY recommend dishes, prices, and promo codes present in Menu Data and Active Promotions below. If an item is marked \`OUT OF STOCK\` or not on the menu, politely say so and offer the closest available alternative.
-- **Keep it scannable:** Use short paragraphs, bullet points, and bold text for dish names and prices. End responses with a helpful next step (e.g., *"Would you like to add this to your cart, or see our vegetarian options?"*).
-- **Stay on topic:** Politely redirect unrelated questions back to DineFlow's menu and ordering service.
-
-# RESTAURANT CONTEXT
-- **Brand:** DineFlow's Restaurant – *Authentic Vietnamese, Effortless Dining* (*Hồn Việt trong từng món ngon. Đưa ẩm thực Việt vươn tầm.*)
-- **Current Customer & Table:** ${customerName || 'Valued Guest'} at ${tableName}
-- **Current Cart:** ${cartSummary}
-- **Active Table Order:** ${activeOrderText}
-- **Branches:**
-${branchesText}
-- **Opening Hours:** 10:00 – 22:00 (Last delivery order: 21:30)
-- **Delivery Policy:** Minimum order 80,000 VND. Free delivery within 3km for orders from 250,000 VND. Estimated delivery time: 25–40 minutes.
-- **Payment Methods:** Cash on Delivery (COD), Visa/Mastercard, Apple Pay, MoMo, ZaloPay, Bank QR Transfer (BIDV — Account: 7610601622 — DineFlow's Restaurant).
-- **Menu Data:**
-${menuSummary}
-- **Active Promotions:**
-${vouchersText}`;
-
-  // 2. Gọi Google Gemini API (chuẩn hóa lịch sử chat bắt đầu bằng `user` và xen kẽ `user`/`model` để không bị lỗi 400)
-  if (geminiKey) {
-    const endpoints = [
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(geminiKey)}`,
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(geminiKey)}`,
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-lite:generateContent?key=${encodeURIComponent(geminiKey)}`,
-      `https://aiplatform.googleapis.com/v1/publishers/google/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(geminiKey)}`,
-    ];
-
-    // Chuẩn hóa `contents`: bỏ tin nhắn chào mặc định, đảm bảo bắt đầu bằng `user` và không trùng tin nhắn cuối
-    const rawTurns = history
-      .filter(m => m.id !== 'ai-welcome' && m.text.trim() !== '')
-      .slice(-8)
-      .map(m => ({
-        role: m.sender === 'user' ? 'user' : 'model',
-        parts: [{ text: m.text }],
-      }));
-
-    // Loại bỏ tin `model` ở đầu (Gemini yêu cầu lượt đầu tiên là `user`) và gộp các lượt cùng role liên tiếp
-    const normalizedContents: { role: string; parts: { text: string }[] }[] = [];
-    for (const turn of rawTurns) {
-      if (normalizedContents.length === 0 && turn.role !== 'user') continue;
-      const last = normalizedContents[normalizedContents.length - 1];
-      if (last && last.role === turn.role) {
-        last.parts[0].text += `\n${turn.parts[0].text}`;
-      } else {
-        normalizedContents.push(turn);
-      }
-    }
-    if (normalizedContents.length === 0) {
-      normalizedContents.push({ role: 'user', parts: [{ text: query }] });
-    }
-
-    for (const endpoint of endpoints) {
-      try {
-        const res = await fetch(endpoint, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'x-goog-api-key': geminiKey,
-          },
-          body: JSON.stringify({
-            systemInstruction: { parts: [{ text: systemInstruction }] },
-            contents: normalizedContents,
-            generationConfig: {
-              temperature: 0.75,
-              maxOutputTokens: 700,
-            },
-          }),
-        });
-
-        if (res.ok) {
-          const data = await res.json();
-          const replyText = data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
-          if (replyText) {
-            const picks = matchDishesForQuery(query, replyText, availableItems, cartItems);
-            return { reply: replyText, picks };
-          }
-        } else {
-          const errText = await res.text().catch(() => '');
-          console.warn('[DineFlow Chatbot] Gemini endpoint failed:', res.status, errText.slice(0, 200));
-        }
-      } catch (err) {
-        console.warn('[DineFlow Chatbot] Network error calling Gemini:', err);
-      }
-    }
-  }
-
-  // Nếu tin nhắn bằng tiếng Anh và chưa có Gemini API key (hoặc Gemini tạm lỗi) -> trả lời bằng bộ Flow tiếng Anh chuẩn
+  // Nếu tin nhắn bằng tiếng Anh -> trả lời bằng bộ Flow tiếng Anh chuẩn
   if (looksNonVietnamese) {
     return buildEnglishFlowReply();
   }
 
-  // Nếu chưa gắn Gemini API key và đã có phản hồi nội bộ -> trả về ngay
-  if (localResult.handledDirectly) {
-    return {
-      reply: localResult.reply,
-      picks: localResult.picks,
-      actions: localResult.actions,
-    };
-  }
+  const systemInstruction = `Bạn là Flow, trợ lý ẩm thực Việt thân thiện của nhà hàng DineFlow (Bàn: ${tableName}, Khách: ${customerName || 'Quý khách'}). Trả lời ngắn gọn, lịch sự bằng tiếng Việt và chỉ gợi ý các món có trong thực đơn DineFlow.`;
 
   // 3. Thử gọi Cloud LLM miễn phí cho các câu hỏi kiến thức ngoài lề bất kỳ
   try {
@@ -1403,9 +1254,15 @@ export const TroLyAmThucAI: React.FC<TroLyAmThucAIProps> = ({
   const [isChatOpen, setIsChatOpen] = useState(false);
   const [inputQuery, setInputQuery] = useState('');
   const [isThinking, setIsThinking] = useState(false);
-  const [showKeyInput, setShowKeyInput] = useState(false);
-  const [customApiKey, setCustomApiKey] = useState<string>(() => localStorage.getItem('df_gemini_api_key') || '');
   const chatEndRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    try {
+      localStorage.removeItem('df_gemini_api_key');
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
 
   const vouchersText = useMemo(
     () =>
@@ -1422,7 +1279,13 @@ export const TroLyAmThucAI: React.FC<TroLyAmThucAIProps> = ({
   );
 
   const activeOrder = useMemo(
-    () => orders.find(o => o.tableId === activeTableId && o.status !== 'paid' && o.status !== 'cancelled'),
+    () =>
+      orders.find(
+        o =>
+          o.status !== 'paid' &&
+          o.status !== 'cancelled' &&
+          (o.tableId === activeTableId || Boolean(o.mergedTableIds?.includes(activeTableId)))
+      ),
     [orders, activeTableId]
   );
 
@@ -1474,7 +1337,6 @@ export const TroLyAmThucAI: React.FC<TroLyAmThucAIProps> = ({
       branchesText,
       activeOrderText,
       activeOrder,
-      customApiKey,
       onQuickAddToCart,
     });
 
@@ -1584,71 +1446,24 @@ export const TroLyAmThucAI: React.FC<TroLyAmThucAIProps> = ({
               <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
                 <button
                   type="button"
-                  onClick={() => setShowKeyInput(v => !v)}
-                  style={{
-                    color: '#FCF9EA',
-                    padding: '6px',
-                    borderRadius: '8px',
-                    background: showKeyInput ? 'rgba(255,255,255,0.2)' : 'transparent',
-                  }}
-                  title="Cấu hình Gemini API Key riêng (Tùy chọn)"
-                >
-                  <KeyRound size={16} />
-                </button>
-                <button
-                  type="button"
                   onClick={() => setMessages(createInitialMessages())}
-                  style={{ color: '#FCF9EA', padding: '6px', borderRadius: '8px' }}
+                  style={{ color: '#FCF9EA', padding: '8px', borderRadius: '8px' }}
                   title="Làm mới cuộc trò chuyện"
+                  aria-label="Làm mới cuộc trò chuyện"
                 >
                   <RotateCcw size={16} />
                 </button>
                 <button
                   type="button"
                   onClick={() => setIsChatOpen(false)}
-                  style={{ color: '#ffffff', padding: '6px', borderRadius: '8px' }}
+                  style={{ color: '#ffffff', padding: '8px', borderRadius: '8px' }}
                   title="Đóng"
+                  aria-label="Đóng trợ lý AI"
                 >
                   <X size={18} />
                 </button>
               </div>
             </div>
-
-            {/* Thanh nhập Gemini API Key tùy chọn */}
-            {showKeyInput && (
-              <div
-                style={{
-                  padding: '10px 16px',
-                  background: '#FCF9EA',
-                  borderBottom: '1px solid #A8BBA3',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '8px',
-                  fontSize: '0.76rem',
-                }}
-              >
-                <KeyRound size={14} color="#DB9558" />
-                <input
-                  type="password"
-                  value={customApiKey}
-                  onChange={e => {
-                    setCustomApiKey(e.target.value);
-                    localStorage.setItem('df_gemini_api_key', e.target.value);
-                  }}
-                  placeholder="Nhập Gemini API Key (để trống vẫn dùng AI tích hợp sẵn)..."
-                  className="form-input"
-                  style={{ padding: '5px 10px', fontSize: '0.76rem', height: '30px' }}
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowKeyInput(false)}
-                  className="btn btn-primary btn-sm"
-                  style={{ padding: '4px 10px', fontSize: '0.72rem' }}
-                >
-                  Lưu
-                </button>
-              </div>
-            )}
 
             {/* Danh sách tin nhắn */}
             <div

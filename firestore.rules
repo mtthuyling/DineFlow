@@ -49,6 +49,7 @@ rules_version = '2';
 //   - branchId: string (required, 1..128 chars)
 //   - tableId: string (required, 1..128 chars)
 //   - tableName: string (required, 1..128 chars)
+//   - mergedTableIds: list (optional, max 20 items)
 //   - items: list (required, max 200 items)
 //   - subtotal: number (required, 0..1000000000)
 //   - discountAmount: number (required, 0..1000000000)
@@ -63,6 +64,9 @@ rules_version = '2';
 //   - voucherCode: string (optional, 1..64 chars)
 //   - paymentMethod: string (optional, 'cash' | 'vietqr' | 'banking')
 //   - completedAt: number (optional, >= 0, epoch ms)
+//   - cancelReason: string (optional, 0..300 chars)
+//   - cancelType: string (optional, 'merged_table' | 'customer_cancel' | 'staff_cancel')
+//   - lossAmount: number (optional, 0..1000000000)
 //
 // Collection: tables
 // Document ID: {tableId}
@@ -74,7 +78,9 @@ rules_version = '2';
 //   - capacity: number (required, 1..100)
 //   - status: string (required, enum TableStatus)
 //   - currentOrderId: string (optional, 0..128 chars)
+//   - mergedWithTableIds: list (optional, max 20 items)
 //   - qrCode: string (optional, 0..256 chars)
+//   - qrCodeUrl: string (optional, 0..512 chars)
 //   - updatedAt: number | timestamp (optional)
 //
 // Collection: staffCalls
@@ -100,6 +106,10 @@ service cloud.firestore {
 
     function isAuthenticated() {
       return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
     }
 
     function userProfileExists() {
@@ -132,6 +142,16 @@ service cloud.firestore {
     // ===============================================================
     // Domain Validators
     // ===============================================================
+
+    function isValidCustomerSelfCreate(data) {
+      return data.keys().hasOnly(['name', 'role', 'status'])
+        && data.keys().hasAll(['name', 'role', 'status'])
+        && data.name is string
+        && data.name.size() >= 2
+        && data.name.size() <= 80
+        && data.role == 'customer'
+        && data.status == 'active';
+    }
 
     function isValidMenuItem(data, itemId) {
       return data.keys().hasAll(['id', 'name', 'price', 'categoryId', 'isAvailable'])
@@ -219,6 +239,7 @@ service cloud.firestore {
           'branchId',
           'tableId',
           'tableName',
+          'mergedTableIds',
           'customerId',
           'customerName',
           'items',
@@ -232,7 +253,10 @@ service cloud.firestore {
           'paymentStatus',
           'createdAt',
           'updatedAt',
-          'completedAt'
+          'completedAt',
+          'cancelReason',
+          'cancelType',
+          'lossAmount'
         ])
         && data.id is string
         && data.id == orderId
@@ -250,6 +274,7 @@ service cloud.firestore {
         && data.tableName is string
         && data.tableName.size() >= 1
         && data.tableName.size() <= 128
+        && (!('mergedTableIds' in data) || (data.mergedTableIds is list && data.mergedTableIds.size() <= 20))
         && data.items is list
         && data.items.size() <= 200
         && data.subtotal is number
@@ -284,7 +309,34 @@ service cloud.firestore {
         && (!('customerName' in data) || (data.customerName is string && data.customerName.size() >= 1 && data.customerName.size() <= 128))
         && (!('voucherCode' in data) || (data.voucherCode is string && data.voucherCode.size() >= 1 && data.voucherCode.size() <= 64))
         && (!('paymentMethod' in data) || data.paymentMethod in ['cash', 'vietqr', 'banking'])
-        && (!('completedAt' in data) || (data.completedAt is number && data.completedAt >= 0));
+        && (!('completedAt' in data) || (data.completedAt is number && data.completedAt >= 0))
+        && (!('cancelReason' in data) || (data.cancelReason is string && data.cancelReason.size() <= 300))
+        && (!('cancelType' in data) || (data.cancelType is string && data.cancelType in ['merged_table', 'customer_cancel', 'staff_cancel']))
+        && (!('lossAmount' in data) || (data.lossAmount is number && data.lossAmount >= 0 && data.lossAmount <= 1000000000));
+    }
+
+    function isValidCustomerOrderUpdate() {
+      return !(resource.data.status in ['cancelled', 'paid'])
+        && resource.data.paymentStatus != 'paid'
+        && (
+          (
+            request.resource.data.status != 'cancelled'
+            && (
+              request.resource.data.status == resource.data.status
+              || request.resource.data.status in ['pending_confirm', 'pending_payment', 'paid']
+            )
+            && !('cancelType' in request.resource.data)
+          )
+          || (
+            request.resource.data.status == 'cancelled'
+            && 'cancelType' in request.resource.data
+            && request.resource.data.cancelType == 'customer_cancel'
+            && request.resource.data.paymentStatus == 'unpaid'
+          )
+        )
+        && request.resource.data.branchId == resource.data.branchId
+        && request.resource.data.tableId == resource.data.tableId
+        && request.resource.data.sequenceNumber == resource.data.sequenceNumber;
     }
 
     function isValidTable(data, tableId) {
@@ -297,7 +349,9 @@ service cloud.firestore {
           'capacity',
           'status',
           'currentOrderId',
+          'mergedWithTableIds',
           'qrCode',
+          'qrCodeUrl',
           'updatedAt'
         ])
         && data.id is string
@@ -325,7 +379,9 @@ service cloud.firestore {
           'maintenance'
         ]
         && (!('currentOrderId' in data) || (data.currentOrderId is string && data.currentOrderId.size() <= 128))
+        && (!('mergedWithTableIds' in data) || (data.mergedWithTableIds is list && data.mergedWithTableIds.size() <= 20))
         && (!('qrCode' in data) || (data.qrCode is string && data.qrCode.size() <= 256))
+        && (!('qrCodeUrl' in data) || (data.qrCodeUrl is string && data.qrCodeUrl.size() <= 512))
         && (!('updatedAt' in data) || ((data.updatedAt is number && data.updatedAt >= 0) || data.updatedAt is timestamp));
     }
 
@@ -383,19 +439,12 @@ service cloud.firestore {
 
     match /users/{uid} {
       // Mỗi người chỉ đọc được hồ sơ của chính mình.
-      allow get: if request.auth != null && request.auth.uid == uid;
+      allow get: if isOwner(uid);
       allow list: if false;
 
       // Chỉ tạo hồ sơ CUSTOMER của chính mình, không thể tự cấp quyền cao hơn.
-      allow create: if request.auth != null
-        && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['name', 'role', 'status'])
-        && request.resource.data.keys().hasAll(['name', 'role', 'status'])
-        && request.resource.data.name is string
-        && request.resource.data.name.size() >= 2
-        && request.resource.data.name.size() <= 80
-        && request.resource.data.role == 'customer'
-        && request.resource.data.status == 'active';
+      allow create: if isOwner(uid)
+        && isValidCustomerSelfCreate(request.resource.data);
 
       // Không cho người dùng tự sửa, xóa hồ sơ.
       allow update, delete: if false;
@@ -411,7 +460,8 @@ service cloud.firestore {
 
       // Admin/manager được cập nhật toàn bộ thông tin món (trừ đổi id).
       // Staff/kitchen đang hoạt động chỉ được bật/tắt trạng thái còn món (isAvailable) và updatedAt.
-      allow update: if isValidMenuItem(request.resource.data, itemId)
+      allow update: if isAuthenticated()
+        && isValidMenuItem(request.resource.data, itemId)
         && request.resource.data.id == resource.data.id
         && (
           isActiveAdminOrManager()
@@ -426,16 +476,20 @@ service cloud.firestore {
     }
 
     match /restaurantState/{stateDoc} {
-      // Danh mục, chi nhánh, voucher, bàn, đơn hàng, gọi phục vụ, đánh giá đọc công khai cho luồng QR.
+      // Chỉ danh mục công khai (categories, branches, vouchers) được đọc không cần đăng nhập cho luồng QR.
+      // Các tài liệu vận hành (tables, orders, staffCalls, reviews) yêu cầu đã xác thực.
       // Nhật ký hệ thống (auditLogs) chỉ nhân sự đang hoạt động mới được đọc.
-      allow read: if stateDoc in ['categories', 'branches', 'vouchers', 'tables', 'orders', 'staffCalls', 'reviews']
+      allow read: if stateDoc in ['categories', 'branches', 'vouchers']
+        || (stateDoc in ['tables', 'orders', 'staffCalls', 'reviews'] && isAuthenticated())
         || (stateDoc == 'auditLogs' && isActiveAnyStaff());
 
-      allow create, update: if isValidStateDoc(request.resource.data)
+      // Cấm hoàn toàn ghi không xác thực.
+      allow create, update: if isAuthenticated()
+        && isValidStateDoc(request.resource.data)
         && (
           (stateDoc in ['categories', 'branches', 'vouchers'] && isActiveAdminOrManager())
-          || (stateDoc in ['tables', 'orders', 'staffCalls', 'reviews'])
-          || (stateDoc == 'auditLogs' && isActiveAnyStaff())
+          || (stateDoc in ['tables', 'orders', 'staffCalls', 'auditLogs'] && isActiveAnyStaff())
+          || (stateDoc == 'reviews' && isAuthenticated())
         );
 
       allow delete: if stateDoc in ['categories', 'branches', 'vouchers']
@@ -443,42 +497,65 @@ service cloud.firestore {
     }
 
     match /orders/{orderId} {
-      // Khách quét QR, nhân viên, bếp và quản trị đều cần đọc đơn hàng theo thời gian thực.
-      allow read: if true;
+      // Yêu cầu đăng nhập (nhân sự hoặc khách hàng / ẩn danh QR đã xác thực Firebase Auth).
+      allow read: if isAuthenticated();
 
-      // Cho phép khách đặt món qua QR và nhân sự cập nhật trạng thái đơn theo từng document riêng lẻ.
-      allow create: if isValidOrder(request.resource.data, orderId);
+      // Chỉ người dùng đã xác thực mới được tạo đơn hàng hợp lệ.
+      allow create: if isAuthenticated()
+        && isValidOrder(request.resource.data, orderId);
 
-      allow update: if isValidOrder(request.resource.data, orderId)
+      // Yêu cầu xác thực, dữ liệu hợp lệ và giữ bất biến id, createdAt.
+      // Nhân sự đang hoạt động được chuyển tùy ý các trạng thái vận hành và hủy/gộp đơn.
+      // Khách hàng đã xác thực được cập nhật đơn chưa thanh toán (thêm món / thanh toán / tự hủy với cancelType == 'customer_cancel').
+      allow update: if isAuthenticated()
+        && isValidOrder(request.resource.data, orderId)
         && request.resource.data.id == resource.data.id
-        && request.resource.data.createdAt == resource.data.createdAt;
+        && request.resource.data.createdAt == resource.data.createdAt
+        && (
+          isActiveAnyStaff()
+          || isValidCustomerOrderUpdate()
+        );
 
       // Chỉ admin và manager đang hoạt động được xóa đơn (ví dụ resetRealtimeData).
       allow delete: if isActiveAdminOrManager();
     }
 
     match /tables/{tableId} {
-      // Đọc sơ đồ và trạng thái bàn theo thời gian thực cho luồng QR và nhân sự.
-      allow read: if true;
+      // Yêu cầu xác thực để đọc sơ đồ và trạng thái bàn.
+      allow read: if isAuthenticated();
 
-      // Cho phép cập nhật trạng thái bàn độc lập theo từng bàn (tránh ghi đè đồng thời).
-      allow create: if isValidTable(request.resource.data, tableId);
+      // Chỉ admin và manager đang hoạt động được tạo mới hoặc xóa bàn.
+      allow create: if isActiveAdminOrManager()
+        && isValidTable(request.resource.data, tableId);
 
-      allow update: if isValidTable(request.resource.data, tableId)
-        && request.resource.data.id == resource.data.id;
+      // Nhân sự đang hoạt động được cập nhật đầy đủ thông tin bàn (trừ đổi id).
+      // Người dùng đã xác thực không phải nhân sự chỉ được cập nhật status (không phải maintenance), currentOrderId, updatedAt.
+      allow update: if isAuthenticated()
+        && isValidTable(request.resource.data, tableId)
+        && request.resource.data.id == resource.data.id
+        && (
+          isActiveAnyStaff()
+          || (
+            request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'currentOrderId', 'updatedAt'])
+            && request.resource.data.status != 'maintenance'
+          )
+        );
 
-      // Chỉ admin và manager đang hoạt động được xóa bàn.
       allow delete: if isActiveAdminOrManager();
     }
 
     match /staffCalls/{callId} {
-      // Đọc yêu cầu gọi phục vụ theo thời gian thực cho khách và nhân viên.
-      allow read: if true;
+      // Yêu cầu xác thực để đọc yêu cầu gọi phục vụ.
+      allow read: if isAuthenticated();
 
-      // Cho phép khách tạo yêu cầu gọi phục vụ và nhân viên đánh dấu đã xử lý theo từng document.
-      allow create: if isValidStaffCall(request.resource.data, callId);
+      // Người dùng đã xác thực chỉ được tạo yêu cầu gọi phục vụ mới ở trạng thái pending.
+      allow create: if isAuthenticated()
+        && isValidStaffCall(request.resource.data, callId)
+        && request.resource.data.status == 'pending';
 
-      allow update: if isValidStaffCall(request.resource.data, callId)
+      // Chỉ nhân sự đang hoạt động được cập nhật trạng thái xử lý yêu cầu gọi phục vụ.
+      allow update: if isActiveAnyStaff()
+        && isValidStaffCall(request.resource.data, callId)
         && request.resource.data.id == resource.data.id
         && request.resource.data.createdAt == resource.data.createdAt;
 

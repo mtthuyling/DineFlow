@@ -3,21 +3,22 @@ import { getAuth } from 'firebase/auth';
 import { getFirestore } from 'firebase/firestore';
 import { getAnalytics } from 'firebase/analytics';
 
-const cleanEnv = (val: unknown, fallback: string) => {
+const cleanEnv = (val: unknown) => {
   if (typeof val === 'string' && val.trim() !== '' && !val.trim().startsWith('your-')) {
     return val.trim();
   }
-  return fallback;
+  return '';
 };
 
+// Không gắn cứng thông tin Firebase thật làm giá trị mặc định: thiếu .env thì vô hiệu hóa Firebase client an toàn.
 const firebaseConfig = {
-  apiKey: cleanEnv(import.meta.env.VITE_FIREBASE_API_KEY, 'AIzaSyCXdHifo5S912VkGjiuero3yn7HJF2GEi8'),
-  authDomain: cleanEnv(import.meta.env.VITE_FIREBASE_AUTH_DOMAIN, 'dineflow-676d8.firebaseapp.com'),
-  projectId: cleanEnv(import.meta.env.VITE_FIREBASE_PROJECT_ID, 'dineflow-676d8'),
-  storageBucket: cleanEnv(import.meta.env.VITE_FIREBASE_STORAGE_BUCKET, 'dineflow-676d8.firebasestorage.app'),
-  messagingSenderId: cleanEnv(import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID, '216209410925'),
-  appId: cleanEnv(import.meta.env.VITE_FIREBASE_APP_ID, '1:216209410925:web:1c041b40a9b6e8eecfe864'),
-  measurementId: cleanEnv(import.meta.env.VITE_FIREBASE_MEASUREMENT_ID, 'G-QY97N0HSGX'),
+  apiKey: cleanEnv(import.meta.env.VITE_FIREBASE_API_KEY),
+  authDomain: cleanEnv(import.meta.env.VITE_FIREBASE_AUTH_DOMAIN),
+  projectId: cleanEnv(import.meta.env.VITE_FIREBASE_PROJECT_ID),
+  storageBucket: cleanEnv(import.meta.env.VITE_FIREBASE_STORAGE_BUCKET),
+  messagingSenderId: cleanEnv(import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID),
+  appId: cleanEnv(import.meta.env.VITE_FIREBASE_APP_ID),
+  measurementId: cleanEnv(import.meta.env.VITE_FIREBASE_MEASUREMENT_ID),
 };
 
 const requiredFirebaseKeys = [

@@ -9,6 +9,7 @@ import {
   updateProfile,
   signOut,
   sendPasswordResetEmail,
+  signInAnonymously,
 } from 'firebase/auth';
 import { doc, getDocFromServer, setDoc } from 'firebase/firestore';
 import type { User as FirebaseUser } from 'firebase/auth';
@@ -339,6 +340,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const enterGuest = () => {
     sessionStorage.setItem('dineflow_guest', 'true');
     setCurrentRole('customer');
+    // Đăng nhập ẩn danh Firebase nếu chưa có phiên để thỏa mãn Firestore Security Rules (request.auth != null)
+    if (firebaseAuth && !firebaseAuth.currentUser) {
+      signInAnonymously(firebaseAuth).catch(() => undefined);
+    }
     navigate(false);
   };
 
