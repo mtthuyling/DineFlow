@@ -93,13 +93,17 @@
   border-color: var(--primary);
 }
 
-/* Hàng Category Pills kèm số lượng món */
+/* Hàng Category Pills kèm số lượng món — trượt ngang 1 dòng mượt trên mobile */
 .df-menu-cats {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 9px;
-  margin-bottom: 24px;
+  margin-bottom: 22px;
+}
+
+.df-menu-cats::-webkit-scrollbar {
+  display: none;
 }
 
 .df-menu-cat-pill {
@@ -113,6 +117,7 @@
   cursor: pointer;
   transition: all 0.15s ease;
   white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .df-menu-cat-pill:hover {
@@ -132,7 +137,7 @@
   color: #ffffff;
 }
 
-/* Lưới 4 cột thẻ món ăn chuẩn mẫu OTTO */
+/* Lưới 4 cột trên desktop, LUÔN 2 cột trên mobile giống mẫu OTTO */
 .df-menu-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -142,19 +147,6 @@
 @media (max-width: 1120px) {
   .df-menu-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-}
-
-@media (max-width: 780px) {
-  .df-menu-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 12px;
-  }
-}
-
-@media (max-width: 440px) {
-  .df-menu-grid {
-    grid-template-columns: 1fr;
   }
 }
 
@@ -371,4 +363,98 @@
 .df-dish-add-btn:disabled {
   opacity: 0.5;
   cursor: not-allowed;
+}
+
+@media (max-width: 780px) {
+  .df-menu-page {
+    padding: 18px 0 28px;
+  }
+
+  .df-menu-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+
+  .df-menu-search-wrap {
+    max-width: none;
+    flex: none;
+  }
+
+  .df-menu-selects {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .df-menu-select {
+    width: 100%;
+    padding: 9px 12px;
+    font-size: 12px;
+  }
+
+  .df-menu-cats {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding-bottom: 2px;
+    margin-bottom: 16px;
+  }
+
+  .df-menu-cat-pill {
+    padding: 7px 14px;
+    font-size: 12.5px;
+  }
+
+  .df-menu-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .df-dish-card {
+    border-radius: 16px;
+  }
+
+  .df-dish-media {
+    padding: 8px 8px 0;
+  }
+
+  .df-dish-img-box {
+    border-radius: 12px;
+  }
+
+  .df-dish-body {
+    padding: 10px 10px 12px;
+    gap: 4px;
+  }
+
+  .df-dish-name {
+    font-size: 13.5px;
+  }
+
+  .df-dish-desc {
+    font-size: 11.5px;
+  }
+
+  .df-dish-footer {
+    margin-top: 6px;
+    padding-top: 8px;
+  }
+
+  .df-dish-price-main {
+    font-size: 13.5px;
+  }
+
+  .df-dish-add-label {
+    display: none;
+  }
+
+  .df-dish-add-btn {
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    justify-content: center;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
 }

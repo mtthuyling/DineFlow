@@ -1,12 +1,16 @@
 import React, { useMemo, useState } from 'react';
-import { Camera, Plus, Search, Sparkles } from 'lucide-react';
-import type { Category, MenuItem } from '../../types';
+import { Camera, Clock, Phone, Plus, QrCode, Search, Sparkles } from 'lucide-react';
+import type { Branch, Category, MenuItem } from '../../types';
 import { formatVND } from '../../utils/dinhDang';
+import { DineFlowLogo } from '../common/DineFlowLogo';
 import './TrangThucDon.css';
 
 interface TrangThucDonProps {
+  branches: Branch[];
   categories: Category[];
   menuItems: MenuItem[];
+  hasBoundTable: boolean;
+  tableName: string;
   selectedCategoryId: string;
   onSelectCategory: (id: string) => void;
   searchQuery: string;
@@ -14,14 +18,18 @@ interface TrangThucDonProps {
   priceFilter: 'all' | 'under50' | '50to100' | 'above100';
   onPriceFilterChange: (f: 'all' | 'under50' | '50to100' | 'above100') => void;
   onSelectItem: (item: MenuItem) => void;
+  onOpenQr: () => void;
   onEditImage?: (item: MenuItem) => void;
 }
 
 type SortKey = 'featured' | 'price_asc' | 'price_desc' | 'name_asc';
 
 export const TrangThucDon: React.FC<TrangThucDonProps> = ({
+  branches,
   categories,
   menuItems,
+  hasBoundTable,
+  tableName,
   selectedCategoryId,
   onSelectCategory,
   searchQuery,
@@ -29,6 +37,7 @@ export const TrangThucDon: React.FC<TrangThucDonProps> = ({
   priceFilter,
   onPriceFilterChange,
   onSelectItem,
+  onOpenQr,
   onEditImage,
 }) => {
   const [sortBy, setSortBy] = useState<SortKey>('featured');
@@ -85,6 +94,27 @@ export const TrangThucDon: React.FC<TrangThucDonProps> = ({
               Lựa chọn món ngon yêu thích và tùy chỉnh kích cỡ, topping theo khẩu vị của bạn
             </p>
           </div>
+          <button
+            type="button"
+            onClick={onOpenQr}
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '6px',
+              padding: '7px 14px',
+              borderRadius: '999px',
+              border: 'none',
+              background: 'var(--primary)',
+              color: '#ffffff',
+              fontSize: '12.5px',
+              fontWeight: 700,
+              cursor: 'pointer',
+              boxShadow: '0 3px 10px var(--primary-glow)',
+            }}
+          >
+            <QrCode size={14} />
+            <span>{hasBoundTable ? tableName : 'Quét mã QR'}</span>
+          </button>
         </header>
 
         {/* Thanh tìm kiếm & 2 dropdown Khoảng giá / Sắp xếp */}
@@ -244,10 +274,11 @@ export const TrangThucDon: React.FC<TrangThucDonProps> = ({
                         type="button"
                         className="df-dish-add-btn"
                         disabled={!item.isAvailable}
+                        aria-label={`Chọn ${item.name}`}
                         onClick={() => onSelectItem(item)}
                       >
-                        <Plus size={14} />
-                        <span>{item.isAvailable ? 'Chọn món' : 'Hết món'}</span>
+                        <Plus size={15} />
+                        <span className="df-dish-add-label">{item.isAvailable ? 'Chọn món' : 'Hết món'}</span>
                       </button>
                     </div>
                   </div>
@@ -257,6 +288,42 @@ export const TrangThucDon: React.FC<TrangThucDonProps> = ({
           </div>
         )}
       </div>
+
+      {/* Footer cuối trang Thực đơn giống mẫu OTTO */}
+      <footer className="df-home-footer" style={{ marginTop: 36 }}>
+        <div className="container">
+          <div className="df-footer-grid">
+            <div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 10 }}>
+                <DineFlowLogo size={34} rounded="rounded" />
+                <span style={{ fontSize: 17, fontWeight: 800, color: '#533416' }}>
+                  Dine<span style={{ color: 'var(--primary)' }}>Flow</span>
+                </span>
+              </div>
+              <p style={{ margin: 0, lineHeight: 1.65 }}>
+                Tinh hoa ẩm thực Việt truyền thống kết hợp trải nghiệm gọi món QR thông minh tại bàn.
+              </p>
+            </div>
+            <div>
+              <h4 className="df-footer-heading">Hệ thống chi nhánh</h4>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                {branches.map(b => (
+                  <div key={b.id} style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                    <strong style={{ color: 'var(--text-main)', fontSize: 12.5 }}>{b.name}</strong>
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12 }}>
+                      <Clock size={12} color="var(--primary)" /> {b.openHours} • <Phone size={12} color="var(--primary)" /> {b.phone}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+          <div className="df-footer-bottom">
+            <span>© {new Date().getFullYear()} DineFlow — Ẩm thực Việt Nam.</span>
+            <span>Đặt món QR nhanh gọn • Phục vụ tận tâm</span>
+          </div>
+        </div>
+      </footer>
     </section>
   );
 };
