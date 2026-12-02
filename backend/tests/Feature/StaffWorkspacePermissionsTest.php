@@ -116,7 +116,7 @@ class StaffWorkspacePermissionsTest extends TestCase
                 DB::table('workspace_branch_grants')->insert(['user_id' => $this->cook, 'branch_id' => $branch, 'role' => $role]);
             }
         }
-        $this->putJson($this->path(), ['roles' => ['staff'], 'expected_roles' => []], ['Authorization' => 'Bearer admin'])
+        $this->putJson($this->path(), ['roles' => ['manager', 'staff'], 'expected_roles' => ['manager']], ['Authorization' => 'Bearer admin'])
             ->assertOk()->assertJsonPath('data.role_branch_ids.staff', ['q1']);
         $headers = ['Authorization' => 'Bearer kitchen', 'X-DineFlow-Role' => 'staff'];
         $this->getJson('/api/v1/branches/q1/tables', $headers)->assertOk();
