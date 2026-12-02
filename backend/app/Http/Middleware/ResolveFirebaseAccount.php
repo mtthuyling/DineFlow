@@ -44,7 +44,8 @@ class ResolveFirebaseAccount
             AccountDenial::Locked->reject();
         }
         $roles = EmployeeRoles::forUser($account);
-        $primary = EmployeeRoles::canonical($account->role) ?? ($roles[0] ?? null);
+        $original = EmployeeRoles::canonical($account->role);
+        $primary = in_array($original, $roles, true) ? $original : ($roles[0] ?? null);
         $requested = $request->headers->all('X-DineFlow-Role');
         // Header chỉ chọn một quyền đã cấp. Client cũ luôn dùng vai trò chính.
         $activeRole = $requested[0] ?? $primary;
@@ -63,14 +64,24 @@ class ResolveFirebaseAccount
             AccountDenial::BranchUnassigned->reject();
         }
 
+        $assignments = EmployeeRoles::assignments($account);
+        $workspacePermissions = DB::table('role_permissions as rp')->join('roles as r', 'r.id', '=', 'rp.role_id')
+            ->join('permissions as p', 'p.id', '=', 'rp.permission_id')->whereIn('r.code', $roles)->orderBy('p.code')->get(['r.code as role', 'p.code as permission'])
+            ->groupBy('role')->map(fn ($rows) => $rows->pluck('permission')->all());
         $request->attributes->set('dineflow_account', [
             'id' => $account->id,
             'role' => $primary,
             'role_branch_ids' => (object) $scopes,
             'roles' => $roles,
+            'assigned_roles' => array_values(array_unique(array_column($assignments, 'role'))),
+            'assignments' => $assignments,
+            'workspace_permissions' => (object) $workspacePermissions->all(),
             'active_role' => $activeRole,
             'status' => $account->status,
             'branch_ids' => $branches,
+            'server_time' => now()->toIso8601String(),
+            'permissions' => $activeRole === null ? [] : DB::table('role_permissions as rp')->join('roles as r', 'r.id', '=', 'rp.role_id')
+                ->join('permissions as p', 'p.id', '=', 'rp.permission_id')->where('r.code', $activeRole)->orderBy('p.code')->pluck('p.code')->all(),
         ]);
 
         return $next($request);

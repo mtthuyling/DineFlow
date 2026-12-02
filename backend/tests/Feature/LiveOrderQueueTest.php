@@ -90,7 +90,9 @@ class LiveOrderQueueTest extends TestCase
         $this->assertSame(1, app(LiveOrderQueue::class)->snapshot(DB::table('orders')->find($third))['orders_ahead']);
         DB::table('branches')->insert(['id' => 'q2', 'name' => 'Q2', 'address' => '', 'phone' => '', 'open_hours' => '']);
         $other = $this->order(branch: 'q2');
-        $this->withToken('admin')->postJson("/api/v1/branches/q2/orders/$other/receive")->assertOk();
+        $this->withToken('admin')->postJson("/api/v1/branches/q2/orders/$other/receive")->assertForbidden();
+        DB::table('user_branches')->insert(['user_id' => DB::table('users')->where('firebase_uid', 'queue-staff')->value('id'), 'branch_id' => 'q2']);
+        $this->withToken('staff')->postJson("/api/v1/branches/q2/orders/$other/receive")->assertOk();
         $this->assertDatabaseHas('orders', ['id' => $other, 'queue_day' => '2026-11-21', 'queue_number' => 1]);
     }
 

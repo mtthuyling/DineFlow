@@ -1,6 +1,5 @@
 import { initializeApp } from 'firebase/app';
 import { getAuth } from 'firebase/auth';
-import { getFirestore } from 'firebase/firestore';
 import { getAnalytics } from 'firebase/analytics';
 
 const cleanEnv = (val: unknown, fallback: string) => {
@@ -31,14 +30,14 @@ export const isFirebaseConfigured = requiredFirebaseKeys.every(
   value => typeof value === 'string' && value.trim() !== '' && !value.startsWith('your-'),
 );
 
-const app = isFirebaseConfigured ? initializeApp(firebaseConfig) : null;
-export const firebaseAuth = app ? getAuth(app) : null;
-export const firebaseDb = app ? getFirestore(app) : null;
+export const firebaseApp = isFirebaseConfigured ? initializeApp(firebaseConfig) : null;
+export const firebaseAuth = firebaseApp ? getAuth(firebaseApp) : null;
 export const firebaseAnalytics =
-  app &&
+  firebaseApp &&
+  import.meta.env.VITE_ANALYTICS_ENABLED !== 'false' &&
   typeof window !== 'undefined' &&
   typeof firebaseConfig.measurementId === 'string' &&
   firebaseConfig.measurementId.trim() !== '' &&
   !firebaseConfig.measurementId.startsWith('your-')
-    ? getAnalytics(app)
+    ? getAnalytics(firebaseApp)
     : null;

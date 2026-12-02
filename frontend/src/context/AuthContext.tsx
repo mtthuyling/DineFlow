@@ -1,383 +1,436 @@
-import React, { createContext, useContext, useState, useEffect, useRef } from 'react';
+import React, {
+  createContext,
+  useContext,
+  useEffect,
+  useEffectEvent,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import {
-  onAuthStateChanged,
+  onIdTokenChanged,
   signInWithEmailAndPassword,
   createUserWithEmailAndPassword,
-  GoogleAuthProvider,
-  signInWithPopup,
-  linkWithPopup,
   updateProfile,
   signOut,
   sendPasswordResetEmail,
+  sendEmailVerification,
+  type User as FirebaseUser,
 } from 'firebase/auth';
-import { doc, getDocFromServer, setDoc } from 'firebase/firestore';
-import type { User as FirebaseUser } from 'firebase/auth';
-import type { User, UserRole, CustomerMember } from '../types';
-import { firebaseAuth, firebaseDb, isFirebaseConfigured } from '../lib/firebase';
-import { authErrorMessage, canOpenWorkspace, loginWorkspace, profileToUser, restoreWorkspace, workspaceBranch } from '../lib/authProfile';
+import type { User, UserRole } from '../types';
+import { firebaseAuth, isFirebaseConfigured } from '../lib/firebase';
+import { ApiClient, ApiError, type ApiSession } from '../lib/apiClient';
+import { apiProfile, availableWorkspace, resolveWorkspace } from '../lib/apiProfile';
 import type { LoginRole } from '../lib/authProfile';
+import { authErrorMessage } from '../lib/authProfile';
+import { googleSignIn, googleLink } from '../lib/nativeAuth';
+import { syncEmailVerification } from '../lib/emailVerification';
 
 interface AuthContextType {
   currentUser: User | null;
   currentRole: UserRole;
   activeBranchId: string;
-  currentMember: CustomerMember | null;
+
   loading: boolean;
   authError: string;
   isLoginPage: boolean;
   loginAudience: 'customer' | 'restaurant';
+  api: ApiClient | null;
+  verificationRequired: boolean;
   login: (email: string, password: string, role: LoginRole) => Promise<void>;
   registerCustomer: (name: string, email: string, password: string) => Promise<void>;
   loginWithGoogle: (role: LoginRole) => Promise<void>;
   linkGoogleAccount: () => Promise<void>;
   logout: () => Promise<void>;
+
   switchRole: (role: UserRole) => void;
-  setActiveBranchId: (branchId: string) => void;
-  memberLogout: () => Promise<void>;
+  setActiveBranchId: (branch: string) => void;
   enterGuest: () => void;
   openLogin: (audience?: 'customer' | 'restaurant') => void;
   resetPassword: (email: string) => Promise<void>;
+  refreshProfile: () => Promise<void>;
+  sendVerification: () => Promise<void>;
+  checkVerification: () => Promise<void>;
 }
-
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
-
-async function readUser(identity: FirebaseUser): Promise<User> {
-  if (!firebaseDb) throw new Error('Dịch vụ đăng nhập chưa được cấu hình.');
-  const profile = await getDocFromServer(doc(firebaseDb, 'users', identity.uid));
-  return profileToUser(identity, profile.exists() ? profile.data() : undefined);
+class Authority {
+  value: ApiSession | null = null;
+  set(value: ApiSession | null) {
+    this.value = value;
+  }
+  read() {
+    return this.value && firebaseAuth?.currentUser?.uid === this.value.uid ? this.value : null;
+  }
 }
-
-function workspaceStorageKey(uid: string) {
-  return `dineflow_workspace:${uid}`;
+function errorText(error: unknown) {
+  if (error instanceof ApiError)
+    return (
+      (
+        {
+          email_unverified: 'Hãy xác minh email Firebase trước khi tiếp tục.',
+          account_locked: 'Tài khoản đã bị khóa.',
+          profile_missing: 'Chưa có hồ sơ Laravel.',
+          role_not_granted: 'Quyền làm việc đã bị thu hồi.',
+        } as Record<string, string>
+      )[error.code ?? ''] ?? error.message
+    );
+  return error instanceof Error && !('code' in error) ? error.message : authErrorMessage(error);
 }
-
-export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [currentUser, setCurrentUser] = useState<User | null>(null);
-  const [currentRole, setCurrentRole] = useState<UserRole>('customer');
-  const [activeBranchId, updateBranchId] = useState(() => localStorage.getItem('dineflow_active_branch') || 'b-q1');
+const storageKey = (uid: string) => `dineflow_workspace:${uid}`;
+export function AuthProvider({ children }: { children: React.ReactNode }) {
+  const [currentUser, setUser] = useState<User | null>(null);
+  const [currentRole, setRole] = useState<UserRole>('customer');
+  const [activeBranchId, setBranch] = useState('');
   const [loading, setLoading] = useState(isFirebaseConfigured);
-  const [authError, setAuthError] = useState('');
-  const [isLoginPage, setIsLoginPage] = useState(
-    () => window.location.pathname === '/login' || sessionStorage.getItem('dineflow_guest') !== 'true',
+  const [authError, setError] = useState('');
+  const [verificationRequired, setVerification] = useState(false);
+  const [isLoginPage, setLoginPage] = useState(
+    () =>
+      window.location.pathname === '/login' || sessionStorage.getItem('dineflow_guest') !== 'true',
   );
-  const [loginAudience, setLoginAudience] = useState<'customer' | 'restaurant'>('customer');
+  const [loginAudience, setAudience] = useState<'customer' | 'restaurant'>('customer');
+  const authority = useMemo(() => new Authority(), []);
+  const version = useRef(0);
   const signingIn = useRef(false);
-  const generation = useRef(0);
-
-  const navigate = (loginPage: boolean) => {
-    const path = `${loginPage ? '/login' : '/'}${window.location.search}`;
-    if (window.location.pathname !== (loginPage ? '/login' : '/')) {
-      window.history.pushState(null, '', path);
+  const mounted = useRef(true);
+  const pendingRole = useRef<UserRole | undefined>(undefined);
+  const config = useMemo(() => {
+    try {
+      return {
+        api: new ApiClient({
+          base: import.meta.env.VITE_API_URL ?? '',
+          production: import.meta.env.PROD && import.meta.env.MODE !== 'development',
+          session: () => authority.read(),
+          onSessionDenied: () =>
+            window.dispatchEvent(new Event('dineflow:permissions-invalidated')),
+        }),
+        error: '',
+      };
+    } catch (error) {
+      return { api: null, error: errorText(error) };
     }
-    setIsLoginPage(loginPage);
+  }, [authority]);
+  const navigate = (login: boolean) => {
+    setLoginPage(login);
+    const path = login ? '/login' : '/';
+    if (window.location.pathname !== path)
+      window.history.pushState(null, '', path + window.location.search);
   };
-
-  useEffect(() => {
-    if (!loading && isLoginPage && window.location.pathname !== '/login') {
-      window.history.replaceState(null, '', `/login${window.location.search}`);
-    }
-  }, [isLoginPage, loading]);
-
-  useEffect(() => {
-    const onPopState = () => setIsLoginPage(window.location.pathname === '/login');
-    window.addEventListener('popstate', onPopState);
-    return () => window.removeEventListener('popstate', onPopState);
-  }, []);
-
-  useEffect(() => {
-    // Tuyệt đối không khôi phục quyền từ dữ liệu demo cũ.
-    for (const key of ['dineflow_current_user', 'dineflow_current_role', 'dineflow_current_member']) {
-      localStorage.removeItem(key);
-    }
-    if (!firebaseAuth) return;
-
-    let alive = true;
-    const unsubscribe = onAuthStateChanged(firebaseAuth, async identity => {
-      if (signingIn.current) return;
-      const version = ++generation.current;
-      setLoading(true);
-      setCurrentUser(null);
-      setCurrentRole('customer');
-      try {
-        if (identity) {
-          const user = await readUser(identity);
-          if (!alive || version !== generation.current) return;
-          setCurrentUser(user);
-          const workspace = restoreWorkspace(user, sessionStorage.getItem(workspaceStorageKey(user.id)));
-          setCurrentRole(workspace);
-          updateBranchId(previous => workspaceBranch(user, workspace, previous));
-          setIsLoginPage(window.location.pathname === '/login');
-          setAuthError('');
-        } else {
-          setIsLoginPage(window.location.pathname === '/login' || sessionStorage.getItem('dineflow_guest') !== 'true');
-        }
-      } catch (error) {
-        if (!alive || version !== generation.current) return;
-        setAuthError(authErrorMessage(error));
-        setIsLoginPage(true);
-      } finally {
-        if (alive && version === generation.current) setLoading(false);
-      }
+  const apply = (user: User, desired: UserRole) => {
+    const role = resolveWorkspace(user, desired);
+    const identity = firebaseAuth?.currentUser;
+    if (!identity || identity.uid !== user.id) return;
+    authority.set({
+      uid: identity.uid,
+      workspace: role,
+      token: (refresh) => identity.getIdToken(refresh),
     });
-    return () => { alive = false; unsubscribe(); };
-  }, []);
-
-  const login = async (email: string, password: string, role: LoginRole) => {
-    if (!firebaseAuth) throw new Error('Dịch vụ đăng nhập chưa được thiết lập.');
-    signingIn.current = true;
-    generation.current++;
-    setAuthError('');
-    setCurrentUser(null);
-    setCurrentRole('customer');
+    setUser(user);
+    setRole(role);
+    setVerification(false);
+    setError('');
+    setBranch((previous) =>
+      role === 'customer' || role === 'admin'
+        ? previous
+        : user.roleBranchIds?.[role]?.includes(previous)
+          ? previous
+          : (user.roleBranchIds?.[role]?.[0] ?? ''),
+    );
+    sessionStorage.setItem(storageKey(user.id), role);
+  };
+  const read = async (identity: FirebaseUser) => {
+    if (!config.api) throw new Error(config.error);
+    const client = new ApiClient({
+      base: config.api.base,
+      session: () =>
+        firebaseAuth?.currentUser?.uid === identity.uid
+          ? {
+              uid: identity.uid,
+              workspace: 'customer',
+              token: (refresh) => identity.getIdToken(refresh),
+            }
+          : null,
+    });
+    const body = await client.request<{ data: Record<string, unknown> }>('auth/me', {
+      identityOnly: true,
+    });
+    return apiProfile(identity, body.data);
+  };
+  const finish = async (identity: FirebaseUser, preference?: UserRole) => {
+    const stamp = ++version.current;
+    await syncEmailVerification(identity);
+    if (!mounted.current || version.current !== stamp || firebaseAuth?.currentUser?.uid !== identity.uid) return;
+    let user: User;
     try {
-      const credential = await signInWithEmailAndPassword(firebaseAuth, email.trim(), password);
-      const user = await readUser(credential.user);
-      const workspace = loginWorkspace(user, role);
-      if (!workspace) {
-        throw new Error('Tài khoản không thuộc vai trò đã chọn. Hãy chọn đúng vai trò hoặc liên hệ quản trị viên.');
-      }
-      setCurrentUser(user);
-      setCurrentRole(workspace);
-      updateBranchId(previous => workspaceBranch(user, workspace, previous));
-      sessionStorage.setItem(workspaceStorageKey(user.id), workspace);
-      sessionStorage.removeItem('dineflow_guest');
-      navigate(false);
+      // Laravel knows whether this UID already has an approved account.
+      user = await read(identity);
     } catch (error) {
-      await signOut(firebaseAuth).catch(() => undefined);
-      throw new Error(authErrorMessage(error));
-    } finally {
-      signingIn.current = false;
-      setLoading(false);
+      if (stamp !== version.current || firebaseAuth?.currentUser?.uid !== identity.uid) return;
+      if (error instanceof ApiError && error.code === 'email_unverified') {
+        authority.set(null);
+        setUser(null);
+        setVerification(true);
+        navigate(false);
+        return false;
+      }
+      throw error;
+    }
+    if (
+      !mounted.current ||
+      version.current !== stamp ||
+      firebaseAuth?.currentUser?.uid !== identity.uid
+    )
+      return;
+    let desired =
+      preference ?? resolveWorkspace(user, sessionStorage.getItem(storageKey(identity.uid)));
+    if (preference && !availableWorkspace(user, preference)) {
+      if (preference === 'admin' && availableWorkspace(user, 'manager')) desired = 'manager';
+      else throw new Error('Tài khoản chưa được cấp vai trò đã chọn trong Laravel.');
+    }
+    apply(user, desired);
+    pendingRole.current = undefined;
+    if (preference !== undefined || window.location.pathname !== '/login') setLoginPage(false);
+    return true;
+  };
+  const refreshProfile = async () => {
+    const identity = firebaseAuth?.currentUser;
+    if (!identity || signingIn.current) return;
+    if (verificationRequired) {
+      try { await checkVerification(); } catch { /* Keep verification screen until Firebase confirms. */ }
+      return;
+    }
+    const stamp = ++version.current;
+    try {
+      const user = await read(identity);
+      if (mounted.current && stamp === version.current)
+        apply(user, resolveWorkspace(user, authority.read()?.workspace ?? null));
+    } catch (error) {
+      if (stamp !== version.current) return;
+      if (error instanceof ApiError && [401, 403].includes(error.status)) {
+        authority.set(null);
+        setUser(null);
+        setRole('customer');
+        setError(errorText(error));
+        navigate(true);
+      }
     }
   };
-
-  // Tự đăng ký chỉ dành cho khách hàng/thành viên.
-  const registerCustomer = async (name: string, email: string, password: string) => {
-    if (!firebaseAuth || !firebaseDb) throw new Error('Firebase chưa được cấu hình.');
-    const cleanName = name.trim();
-    if (cleanName.length < 2 || cleanName.length > 80) {
-      throw new Error('Họ tên phải dài từ 2 đến 80 ký tự.');
-    }
-    if (password.length < 8) throw new Error('Mật khẩu cần tối thiểu 8 ký tự.');
-
-    signingIn.current = true;
-    generation.current++;
-    setAuthError('');
-    setCurrentUser(null);
-    setCurrentRole('customer');
-    try {
-      // Firebase tự đăng nhập ngay sau khi tạo tài khoản.
-      const credential = await createUserWithEmailAndPassword(firebaseAuth, email.trim(), password);
-      // Lưu tên trong Authentication để có tên dự phòng nếu hồ sơ chưa đọc được.
-      await updateProfile(credential.user, { displayName: cleanName }).catch(() => undefined);
-      // Security Rules chỉ cho UID này tạo đúng hồ sơ customer/active.
-      await setDoc(doc(firebaseDb, 'users', credential.user.uid), {
-        name: cleanName,
-        role: 'customer',
-        status: 'active',
-      });
-      const user = await readUser(credential.user);
-      setCurrentUser(user);
-      setCurrentRole('customer');
-      sessionStorage.removeItem('dineflow_guest');
-      navigate(false);
-    } catch (error) {
-      await signOut(firebaseAuth).catch(() => undefined);
-      const code = (error as { code?: string })?.code;
-      if (code === 'auth/email-already-in-use') {
-        throw new Error('Email đã được đăng ký. Hãy chọn Đăng nhập thành viên.');
-      }
-      if (code === 'auth/weak-password') {
-        throw new Error('Mật khẩu quá yếu. Hãy chọn mật khẩu mạnh hơn.');
-      }
-      if (code === 'permission-denied') {
-        throw new Error('Không thể lưu hồ sơ thành viên. Hãy kiểm tra Firestore Rules đã Publish.');
-      }
-      throw new Error(authErrorMessage(error));
-    } finally {
-      signingIn.current = false;
+  const identityChanged = useEffectEvent((identity: FirebaseUser | null) => {
+    if (signingIn.current) return;
+    setLoading(true);
+    if (!identity) {
+      version.current++;
+      authority.set(null);
+      setUser(null);
+      setRole('customer');
+      setVerification(false);
       setLoading(false);
+      return;
     }
-  };
-
-  // Google sử dụng cùng hệ thống phân quyền như đăng nhập mật khẩu.
-  // Tài khoản Google mới chỉ được tự tạo hồ sơ CUSTOMER.
-  const loginWithGoogle = async (role: LoginRole): Promise<void> => {
-    if (!firebaseAuth || !firebaseDb) throw new Error('Firebase chưa được cấu hình.');
-    signingIn.current = true;
-    generation.current++;
-    setAuthError('');
-
-    const previousUser = firebaseAuth.currentUser;
-    let googleSignedIn = false;
-    try {
-      const credential = await signInWithPopup(firebaseAuth, new GoogleAuthProvider());
-      googleSignedIn = true;
-      const identity = credential.user;
-      const profileRef = doc(firebaseDb, 'users', identity.uid);
-      const snapshot = await getDocFromServer(profileRef);
-
-      if (!snapshot.exists()) {
-        // Tài khoản Google chưa được quản trị viên gán quyền.
-        if (role !== 'customer') {
-          throw new Error('Tài khoản Google này chưa có quyền nhân viên. Hãy đăng nhập bằng tài khoản đã được cấp và liên kết Google trước.');
+    const requestVersion = version.current + 1;
+    finish(identity)
+      .catch((e) => {
+        if (mounted.current && version.current === requestVersion) {
+          authority.set(null);
+          setUser(null);
+          setError(errorText(e));
+          navigate(true);
         }
-        const safeName = (identity.displayName || identity.email?.split('@')[0] || 'Thành viên')
-          .trim().slice(0, 80);
-        const name = safeName.length >= 2 ? safeName : 'Thành viên';
-        await setDoc(profileRef, { name, role: 'customer', status: 'active' });
-      }
-
-      const user = await readUser(identity);
-      const workspace = loginWorkspace(user, role);
-      if (!workspace) {
-        throw new Error('Tài khoản Google không có quyền vào vai trò đã chọn. Hãy chọn đúng vai trò hoặc liên hệ Admin.');
-      }
-
-      setCurrentUser(user);
-      setCurrentRole(workspace);
-      updateBranchId(previous => workspaceBranch(user, workspace, previous));
-      sessionStorage.setItem(workspaceStorageKey(user.id), workspace);
-      sessionStorage.removeItem('dineflow_guest');
+      })
+      .finally(() => {
+        if (mounted.current && version.current === requestVersion) setLoading(false);
+      });
+  });
+  const refreshAuthority = useEffectEvent(() => {
+    void refreshProfile();
+  });
+  useEffect(() => {
+    mounted.current = true;
+    for (const key of ['dineflow_current_user', 'dineflow_current_role', 'dineflow_current_member'])
+      localStorage.removeItem(key);
+    if (!firebaseAuth) {
+      setLoading(false);
+      return;
+    }
+    const unsubscribe = onIdTokenChanged(firebaseAuth, (identity) => identityChanged(identity));
+    const timer = window.setInterval(() => {
+      refreshAuthority();
+    }, 15000);
+    const resume = () => {
+      if (document.visibilityState === 'visible') refreshAuthority();
+    };
+    const invalidated = () => {
+      refreshAuthority();
+    };
+    const pop = () => setLoginPage(window.location.pathname === '/login');
+    document.addEventListener('visibilitychange', resume);
+    window.addEventListener('focus', invalidated);
+    window.addEventListener('dineflow:permissions-invalidated', invalidated);
+    window.addEventListener('popstate', pop);
+    return () => {
+      mounted.current = false;
+      version.current++;
+      authority.set(null);
+      unsubscribe();
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', resume);
+      window.removeEventListener('focus', invalidated);
+      window.removeEventListener('dineflow:permissions-invalidated', invalidated);
+      window.removeEventListener('popstate', pop);
+    };
+  }, [config.api, authority]);
+  const authenticate = async (role: UserRole, action: () => Promise<FirebaseUser>) => {
+    pendingRole.current = role;
+    signingIn.current = true;
+    version.current++;
+    authority.set(null);
+    setUser(null);
+    setRole('customer');
+    setError('');
+    try {
+      await finish(await action(), role);
       navigate(false);
+      sessionStorage.removeItem('dineflow_guest');
     } catch (error) {
-      // Không đăng xuất tài khoản cũ nếu người dùng chỉ đóng popup Google.
-      if (googleSignedIn) {
-        await signOut(firebaseAuth).catch(() => undefined);
-        setCurrentUser(null);
-        setCurrentRole('customer');
-      } else if (firebaseAuth.currentUser?.uid !== previousUser?.uid) {
-        await signOut(firebaseAuth).catch(() => undefined);
-      }
-      const code = (error as { code?: string })?.code;
-      if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
-        throw new Error('Bạn đã đóng cửa sổ đăng nhập Google.');
-      }
-      if (code === 'auth/popup-blocked') {
-        throw new Error('Trình duyệt đang chặn popup. Hãy cho phép popup rồi thử lại.');
-      }
-      if (code === 'auth/account-exists-with-different-credential') {
-        throw new Error('Email này đã có tài khoản bằng phương thức khác. Hãy đăng nhập bằng mật khẩu, sau đó chọn Liên kết Google để giữ nguyên quyền.');
-      }
-      if (code === 'permission-denied') {
-        throw new Error('Không thể tạo hồ sơ khách hàng. Hãy kiểm tra Firestore Rules đã được Publish.');
-      }
-      throw new Error(authErrorMessage(error));
+      setError(errorText(error));
+      throw new Error(errorText(error));
     } finally {
       signingIn.current = false;
       setLoading(false);
     }
   };
-
-  // Nhân viên/Admin đăng nhập bằng mật khẩu trước, rồi liên kết Google với
-  // đúng Firebase UID hiện tại. Nhờ vậy không mất quyền trong users/{uid}.
-  const linkGoogleAccount = async (): Promise<void> => {
-    if (!firebaseAuth?.currentUser || !currentUser) {
-      throw new Error('Hãy đăng nhập tài khoản hiện tại bằng email/mật khẩu trước.');
-    }
-    const identity = firebaseAuth.currentUser;
-    if (identity.providerData.some(provider => provider.providerId === 'google.com')) {
-      throw new Error('Tài khoản này đã được liên kết Google.');
-    }
-    try {
-      const linked = await linkWithPopup(identity, new GoogleAuthProvider());
-      if (linked.user.uid !== currentUser.id) {
-        throw new Error('Liên kết không hợp lệ: UID đã thay đổi.');
-      }
-    } catch (error) {
-      const code = (error as { code?: string })?.code;
-      if (code === 'auth/credential-already-in-use') {
-        throw new Error('Google này đã được liên kết với một tài khoản Firebase khác.');
-      }
-      if (code === 'auth/provider-already-linked') {
-        throw new Error('Tài khoản này đã được liên kết Google.');
-      }
-      if (code === 'auth/popup-closed-by-user') {
-        throw new Error('Bạn đã đóng cửa sổ liên kết Google.');
-      }
-      if (code === 'auth/popup-blocked') {
-        throw new Error('Hãy cho phép popup để liên kết tài khoản Google.');
-      }
-      throw new Error(authErrorMessage(error));
-    }
+  const requireAuth = () => {
+    if (!firebaseAuth) throw new Error('Firebase chưa được cấu hình.');
+    return firebaseAuth;
   };
-
+  const login = (email: string, password: string, role: LoginRole) =>
+    authenticate(
+      role,
+      async () => (await signInWithEmailAndPassword(requireAuth(), email.trim(), password)).user,
+    );
+  const registerCustomer = async (name: string, email: string, password: string) => {
+    if (name.trim().length < 2 || password.length < 8)
+      throw new Error('Họ tên cần ít nhất 2 ký tự, mật khẩu ít nhất 8 ký tự.');
+    await authenticate('customer', async () => {
+      const credential = await createUserWithEmailAndPassword(
+        requireAuth(),
+        email.trim(),
+        password,
+      );
+      await updateProfile(credential.user, { displayName: name.trim().slice(0, 80) });
+      try {
+        await sendEmailVerification(credential.user);
+      } catch {
+        setError('Đã tạo tài khoản nhưng chưa gửi được email xác minh. Hãy gửi lại.');
+      }
+      return credential.user;
+    });
+  };
   const logout = async () => {
     try {
-      if (firebaseAuth) await signOut(firebaseAuth);
-      if (currentUser) sessionStorage.removeItem(workspaceStorageKey(currentUser.id));
-      generation.current++;
-      setCurrentUser(null);
-      setCurrentRole('customer');
-      sessionStorage.removeItem('dineflow_guest');
-      setAuthError('');
-      navigate(true);
-    } catch (error) {
-      setAuthError(authErrorMessage(error));
-      navigate(true);
+      await (await import('../lib/push')).disablePush(config.api);
+    } catch {
+      /* Logout must still clear identity if device unregister is offline. */
     }
-  };
-
-  const switchRole = (role: UserRole) => {
-    if (canOpenWorkspace(currentUser, role)) {
-      setCurrentRole(role);
-      updateBranchId(workspaceBranch(currentUser, role, activeBranchId));
-      if (currentUser) sessionStorage.setItem(workspaceStorageKey(currentUser.id), role);
-      navigate(false);
-    } else if (!currentUser) {
-      setLoginAudience('restaurant');
-      navigate(true);
-    }
-  };
-
-  const setActiveBranchId = (id: string) => {
-    if (currentRole !== 'customer' && currentRole !== 'admin' && currentUser?.branchId !== id) return;
-    updateBranchId(id);
-    localStorage.setItem('dineflow_active_branch', id);
-  };
-
-  const enterGuest = () => {
-    sessionStorage.setItem('dineflow_guest', 'true');
-    setCurrentRole('customer');
-    navigate(false);
-  };
-
-  const openLogin = (audience: 'customer' | 'restaurant' = 'customer') => {
-    setLoginAudience(audience);
-    setAuthError('');
+    version.current++;
+    authority.set(null);
+    if (currentUser) sessionStorage.removeItem(storageKey(currentUser.id));
+    await signOut(requireAuth());
+    setUser(null);
+    setRole('customer');
+    setVerification(false);
+    pendingRole.current = undefined;
+    setError('');
+    sessionStorage.removeItem('dineflow_guest');
     navigate(true);
   };
-
-  const resetPassword = async (email: string) => {
-    if (!firebaseAuth) throw new Error('Dịch vụ đăng nhập chưa được thiết lập.');
-    try { await sendPasswordResetEmail(firebaseAuth, email.trim()); }
-    catch (error) { throw new Error(authErrorMessage(error)); }
+  const switchRole = (role: UserRole) => {
+    if (currentUser && availableWorkspace(currentUser, role)) {
+      apply(currentUser, role);
+      navigate(false);
+    }
   };
-
-  const currentMember: CustomerMember | null = currentUser && currentRole === 'customer' && loginWorkspace(currentUser, 'customer') ? {
-    id: currentUser.id,
-    name: currentUser.name,
-    email: currentUser.email,
-    phone: currentUser.phone,
-    points: 0,
-    tier: 'Bronze',
-    favoriteItemIds: [],
-  } : null;
-
+  const setActiveBranchId = (branch: string) => {
+    if (
+      currentRole === 'customer' ||
+      currentRole === 'admin' ||
+      currentUser?.roleBranchIds?.[currentRole]?.includes(branch)
+    )
+      setBranch(branch);
+  };
+  const enterGuest = () => {
+    sessionStorage.setItem('dineflow_guest', 'true');
+    if (currentUser) apply(currentUser, 'customer');
+    else {
+      authority.set(null);
+      setRole('customer');
+    }
+    navigate(false);
+  };
+  const openLogin = (audience: 'customer' | 'restaurant' = 'customer') => {
+    setAudience(audience);
+    setError('');
+    navigate(true);
+  };
+  const sendVerification = async () => {
+    const identity = requireAuth().currentUser;
+    if (!identity) throw new Error('Cần đăng nhập.');
+    await sendEmailVerification(identity);
+  };
+  async function checkVerification() {
+    const identity = requireAuth().currentUser;
+    if (!identity || signingIn.current) return;
+    const preference = pendingRole.current;
+    signingIn.current = true;
+    try {
+      await identity.reload();
+      await identity.getIdToken(true);
+      const accepted = await finish(identity, preference);
+      if (accepted === false) throw new Error('Email chưa được xác minh.');
+    } finally {
+      signingIn.current = false;
+    }
+  }
   return (
-    <AuthContext.Provider value={{
-      currentUser, currentRole, activeBranchId, currentMember,
-      loading, authError, isLoginPage, loginAudience,
-      login, registerCustomer, loginWithGoogle, linkGoogleAccount, logout, switchRole, setActiveBranchId,
-      memberLogout: logout, enterGuest, openLogin, resetPassword,
-    }}>
+    <AuthContext.Provider
+      value={{
+        currentUser,
+        currentRole,
+        activeBranchId,
+
+        loading,
+        authError,
+        isLoginPage,
+        loginAudience,
+        api: config.api,
+        verificationRequired,
+        login,
+        registerCustomer,
+        loginWithGoogle: (role) =>
+          authenticate(role, async () => (await googleSignIn(requireAuth())).user),
+        linkGoogleAccount: async () => {
+          const user = requireAuth().currentUser;
+          if (!user) throw new Error('Cần đăng nhập.');
+          await googleLink(user);
+        },
+        logout,
+
+        switchRole,
+        setActiveBranchId,
+        enterGuest,
+        openLogin,
+        resetPassword: (email) => sendPasswordResetEmail(requireAuth(), email.trim()),
+        refreshProfile,
+        sendVerification,
+        checkVerification,
+      }}
+    >
       {children}
     </AuthContext.Provider>
   );
-};
-
-export const useAuth = () => {
-  const context = useContext(AuthContext);
-  if (!context) throw new Error('useAuth must be used within an AuthProvider');
-  return context;
-};
+}
+export function useAuth() {
+  const value = useContext(AuthContext);
+  if (!value) throw new Error('useAuth must be used within an AuthProvider');
+  return value;
+}

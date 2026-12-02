@@ -35,7 +35,7 @@ class TableOrderingTest extends TestCase
 
     public function test_table_lifecycle_and_quote_require_an_active_session(): void
     {
-        $this->identity('admin');
+        $this->identity('manager');
         $path = '/api/v1/branches/demo-q1/tables';
         $this->postJson($path, ['name' => 'Bàn 01', 'capacity' => 0])->assertUnprocessable();
         $id = $this->postJson($path, ['name' => 'Bàn 01', 'capacity' => 4])->assertCreated()->json('data.id');
@@ -105,7 +105,7 @@ class TableOrderingTest extends TestCase
         $this->getJson('/api/v1/menu-items?branch_id=demo-q1&category_id=unknown')
             ->assertOk()->assertJsonCount(0, 'data');
 
-        $this->identity('admin');
+        $this->identity('manager');
         $path = '/api/v1/branches/demo-q1/tables';
         $id = $this->postJson($path, ['name' => 'Bàn 01', 'capacity' => 4])->assertCreated()->json('data.id');
         $session = $this->postJson("$path/$id/sessions")->assertCreated()->json('data');

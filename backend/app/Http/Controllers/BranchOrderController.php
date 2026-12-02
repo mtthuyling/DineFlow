@@ -73,7 +73,7 @@ class BranchOrderController extends Controller
             ? ['pending_confirm', 'received', 'preparing', 'item_completed', 'serving']
             : ['pending_confirm', 'received'];
 
-        return $this->transition($this->orders($request, $branch, RestaurantAccess::OrderReceive), $order, 'cancelled', $from);
+        return $this->transition($this->orders($request, $branch, $account['active_role'] === 'admin' ? RestaurantAccess::OrderReview : RestaurantAccess::OrderReceive), $order, 'cancelled', $from);
     }
 
     public function kitchen(Request $request, string $branch): JsonResponse

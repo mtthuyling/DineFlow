@@ -1,3 +1,5 @@
+> Hồ sơ lịch sử trước migration React + Capacitor (02/12/2026). Hướng dẫn chạy và trạng thái hiện tại ở [README](../../README.md); các đường dẫn Flutter bên dưới không còn dùng cho bản đang phát triển.
+
 # Đối chiếu giao diện DineFlow React và Flutter Web
 
 ## Bản thiết kế thương mại ngày 21/11/2026
@@ -44,7 +46,7 @@ React tại commit `77ef2ae` là mốc đối chiếu. Dùng [CSS chung](../../s
 
 ## Kết quả giai đoạn 2 · 15/11/2026
 
-Bảng phía trên ghi lại chênh lệch ở mốc trước tích hợp. Giai đoạn 2 giữ Outfit, Plus Jakarta Sans, Lucide, cam gradient và nền bề mặt của React. Đăng nhập tiếp tục dùng bố cục xanh/kem, hai cột hoặc một cột theo chiều rộng. Hợp đồng nghiệp vụ và sơ đồ màn hình nằm trong [báo cáo tích hợp](../DINEFLOW_FLUTTER_INTEGRATION_REPORT.md).
+Bảng phía trên ghi lại chênh lệch ở mốc trước tích hợp. Giai đoạn 2 giữ Outfit, Plus Jakarta Sans, Lucide, cam gradient và nền bề mặt của React. Đăng nhập tiếp tục dùng bố cục xanh/kem, hai cột hoặc một cột theo chiều rộng. Hợp đồng nghiệp vụ và sơ đồ màn hình nằm trong [báo cáo tích hợp](../REACT_CAPACITOR_MIGRATION.md).
 
 | Màn hình | Đã tái hiện trong Flutter | Điều chỉnh trên mobile và giới hạn API |
 | --- | --- | --- |

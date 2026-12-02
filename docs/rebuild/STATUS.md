@@ -1,3 +1,5 @@
+> Hồ sơ lịch sử trước migration React + Capacitor (02/12/2026). Hướng dẫn chạy và trạng thái hiện tại ở [README](../../README.md); các đường dẫn Flutter bên dưới không còn dùng cho bản đang phát triển.
+
 # Tiến độ DineFlow 2.0
 
 ## Bản thương mại ngày 21/11/2026
@@ -58,8 +60,8 @@ Máy 8 GB dùng Flutter Web trên Chrome và Laravel/SQLite cục bộ cho vòng
 
 ## Hướng dẫn và bước tiếp theo
 
-- [Đối chiếu giao diện React và Flutter](UI-COMPARISON.md) và [báo cáo tích hợp giai đoạn 2](../DINEFLOW_FLUTTER_INTEGRATION_REPORT.md).
-- [Audit API](../DINEFLOW_API_AUDIT.md) và [hợp đồng API Flutter](../DINEFLOW_FLUTTER_API_CONTRACT.md)
+- [Đối chiếu giao diện React và Flutter](UI-COMPARISON.md) và [báo cáo tích hợp giai đoạn 2](../REACT_CAPACITOR_MIGRATION.md).
+- [Audit API](../DINEFLOW_API_AUDIT.md) và [hợp đồng API Flutter](../../backend/README.md)
 - [Flutter Web trên Chrome và build Android](../../mobile/README.md)
 - [Laravel và CORS](../../backend/README.md)
 - [Firebase checklist](05-firebase-checklist.md)

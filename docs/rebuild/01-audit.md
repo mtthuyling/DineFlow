@@ -1,3 +1,5 @@
+> Hồ sơ lịch sử trước migration React + Capacitor (02/12/2026). Hướng dẫn chạy và trạng thái hiện tại ở [README](../../README.md); các đường dẫn Flutter bên dưới không còn dùng cho bản đang phát triển.
+
 # Audit DineFlow trước khi rebuild
 
 Workspace duy nhất `D:\Các Môn Học\LT thiết bị di động\DineFlow`. `personal` trỏ đến repository được chỉ định, còn `origin` trỏ đến repository nhóm. `git ls-remote --heads personal work` xác nhận SHA `8dc9f2298ec623297dc254e871dd3b824f88e59e` khớp với nhánh `work` cục bộ. `work` là tổ tiên của `main` tại `77ef2ae`. Nhánh `feature/dineflow-v2-mobile-rebuild` tạo từ `main` để giữ đăng ký khách và Google. Hai chỉnh sửa ban đầu ở `TrangDangNhap.tsx` (lời dẫn và nút Google của khách) và `firebase.ts` (Analytics) được giữ nguyên.

@@ -97,8 +97,10 @@ class RegistrationController extends Controller
             if ($decision === 'approved') {
                 abort_unless(in_array($row->requested_role, ['staff', 'kitchen'], true), 422);
                 EmployeeRoles::scopeLegacyGrants($user);
-                DB::table('workspace_branch_grants')->insertOrIgnore(['user_id' => $user->id, 'role' => $row->requested_role, 'branch_id' => $row->branch_id]);
-                DB::table('user_roles')->insertOrIgnore(['user_id' => $user->id, 'role' => $row->requested_role]);
+                DB::table('workspace_branch_grants')->upsert([['user_id' => $user->id, 'role' => $row->requested_role, 'branch_id' => $row->branch_id,
+                    'starts_at' => null, 'expires_at' => null, 'assigned_by' => $actor['id'], 'assigned_at' => now()]],
+                    ['user_id', 'role', 'branch_id'], ['starts_at', 'expires_at', 'assigned_by', 'assigned_at']);
+                DB::table('user_roles')->insertOrIgnore(['user_id' => $user->id, 'role' => $row->requested_role, 'assigned_by' => $actor['id'], 'assigned_at' => now()]);
                 DB::table('user_branches')->insertOrIgnore(['user_id' => $user->id, 'branch_id' => $row->branch_id]);
             }
             DB::table('workspace_applications')->where('id', $application)->update([

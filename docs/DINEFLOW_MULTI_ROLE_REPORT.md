@@ -1,3 +1,5 @@
+> Hồ sơ lịch sử trước migration React + Capacitor (02/12/2026). Hướng dẫn chạy và trạng thái hiện tại ở [README](../README.md); các đường dẫn Flutter bên dưới không còn dùng cho bản đang phát triển.
+
 # Đăng nhập đa vai trò DineFlow
 
 Báo cáo dưới đây lưu lại phiên bản nhiều vai trò trước ngày 21/11/2026. Bản hiện hành có ba vai trò nhân viên. Khách sử dụng khu vực QR riêng. [Ma trận quyền và chi nhánh hiện hành](architecture/TECHNICAL_ARCHITECTURE.md)

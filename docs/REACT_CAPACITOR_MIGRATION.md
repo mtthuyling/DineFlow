@@ -1,70 +1,74 @@
-# React + Capacitor migration — 01/12/2026
+# DineFlow — báo cáo React + Capacitor và Dynamic RBAC
 
-## Milestone 1: kiểm tra repository
+Ngày cập nhật: 02/12/2026. Bàn giao toàn bộ lịch sử trên **Hoang-Lam** theo bổ sung mới nhất của người dùng. Nhánh feature/react-capacitor-dynamic-rbac được dùng trong quá trình triển khai; không sửa/merge main, không force push hoặc đổi Git identity.
 
-Nhánh làm việc: `feature/react-capacitor-dynamic-rbac`, từ `87ef0ce` trên Hoang-Lam. Đã fetch origin; main ở `51c6e01`. Git status sạch trước khi tạo nhánh. Giữ nguyên Git identity Lâm Trần Nguyễn Hoàng và các remote origin/personal. Không có AGENTS.md trong cây dự án được theo dõi.
+## Kiến trúc trước và sau
 
-### Kiến trúc đang tồn tại
+Trước đây có React đọc quyền Firestore/dữ liệu demo và client Flutter gọi Laravel riêng. Hiện tại React + TypeScript là frontend chính thức; Capacitor 8 đóng gói cùng mã cho Android/iOS. Laravel xác minh Firebase identity rồi quyết định quyền và nghiệp vụ bằng DB. Không tin role trong localStorage, không ghi dữ liệu nghiệp vụ demo dự phòng khi API lỗi.
 
-| Thành phần | Hiện trạng | Quyết định migration |
-| --- | --- | --- |
-| frontend/ | React 19, TypeScript, Vite 8; Capacitor 8.6 đã có Android, app ID com.dineflow.app, webDir dist | Tái sử dụng, giữ màn đăng nhập và thiết kế thương hiệu. |
-| React auth | Firebase Auth + hồ sơ quyền Firestore | Chuyển quyền có thẩm quyền sang Laravel; không tin localStorage. Không tự ghi lại quyền Firestore/Custom Claims production. |
-| React nghiệp vụ | RestaurantContext dùng dữ liệu khởi tạo/localStorage + Firestore realtime | Chưa tương đương API Laravel. Cần chuyển từng luồng; không được gọi đây là production parity. |
-| React nhân sự | QuanLyNhanSu sửa danh sách mẫu df_staff_list trên trình duyệt | Thay bằng API Admin thật, bao gồm audit và thời hạn. |
-| Laravel | Firebase token verifier, MySQL nghiệp vụ, scoped grants, QR/table sessions, participants, quote/idempotency, hàng chờ, thanh toán, báo cáo | Tái sử dụng. Không migrate:fresh. |
-| Flutter mobile/ | Client Laravel riêng; có luồng nghiệp vụ mà React chưa nối server | Chỉ xóa sau khi React thay thế và kiểm thử các luồng bên dưới. |
-| CI | React, Laravel/MySQL, Flutter | Giữ Flutter checks trong thời gian chuyển đổi; bỏ sau khi hoàn tất parity. |
+## Phạm vi đã triển khai
 
-### Danh sách Flutter cần chuyển sang React
+| Nhóm | Chức năng |
+| --- | --- |
+| Auth/workspace | Firebase email/password, đăng ký/xác minh email/reset password, Google Web/native adapter, auth/me SQL, phân biệt assigned/effective/active roles, scope và permission; refresh khi focus/resume và mỗi 15 giây. |
+| Dynamic RBAC | Admin checkbox Staff/Kitchen/Admin; scope chi nhánh; lâu dài/trong ngày Việt Nam/khoảng tùy chỉnh; khóa/mở khóa; audit; version chống ghi đè; bảo vệ Admin thường trực cuối cùng. |
+| Customer | QR/signed locator, duyệt participant, catalog/tìm kiếm/danh mục/tùy chọn, giỏ, quote giá server, đơn idempotent, tiến độ/STT, hỗ trợ, lịch sử riêng và thanh toán. |
+| Phục vụ | Sơ đồ bàn, mở/đóng phiên, QR, duyệt khách, gọi thêm món, tiếp nhận/gửi bếp/mang món/phục vụ, xác minh thu tiền. |
+| Kitchen | Hàng chờ, chế biến theo món, hoàn thành/lịch sử, thời gian đã chờ/cảnh báo, tình trạng món theo chi nhánh; không lộ dữ liệu tài chính/quản trị. |
+| Admin | Dashboard thật, doanh thu 7 ngày, trạng thái bàn/đơn/tiền, món gọi nhiều, hoạt động đơn gần đây; nhân sự, catalog/options/branch price, danh mục, chi nhánh, QR/bàn, duyệt đăng ký, báo cáo và thông tin nhà hàng. |
+| Đồng bộ | Polling 8–15 giây và toast/badge; FCM tùy chọn tận dụng outbox đang có; không thêm dịch vụ trả phí. |
+| UI/UX | 5 tab riêng từng workspace trên điện thoại, sidebar desktop, header đổi workspace/chi nhánh; design system, skeleton/rỗng/lỗi/offline, modal có focus/Escape, chống thao tác ghi lặp. Giữ thiết kế đăng nhập. |
+| Capacitor | Android com.dineflow.app, webDir dist; app name/icon/splash DineFlow; SystemBars native insets, safe area, Back, keyboard/network/camera; iOS project/icon/Info.plist camera đã chuẩn bị. |
 
-| Nhóm | API/tính năng có sẵn | Tiêu chí trước khi xóa Flutter |
-| --- | --- | --- |
-| Auth/workspace | auth/me, active-role header, scope từng role, polling/reload khi resume | Đăng nhập một lần, chuyển workspace, thu hồi cập nhật UI và server. |
-| Nhân sự | admin/branches/{branch}/staff, staff/{user}, workspaces GET/PUT | Checkbox ghi server thật; giữ scope; bổ sung thời hạn/audit/Admin và bảo vệ Admin cuối. |
-| Catalog | branches, menu-categories, menu-items, sizes/toppings/ingredients | Tìm kiếm/phân trang/chi tiết và quote dùng giá server. |
-| Bàn/QR | tables CRUD, table QR, open/close session, signed locator | QR cũ không truy cập phiên đã đóng; URL theo domain cấu hình. |
-| Customer | join, session, support, quotes, orders, customer/orders | Duyệt khách, đặt đơn chống trùng, theo dõi và lịch sử độc lập QR. |
-| Phục vụ | service-desk, approve participant, resolve support, receive/dispatch/serve/cancel | Duyệt khách và phục vụ theo trạng thái server; không giả thành công. |
-| Kitchen | kitchen/orders, item preparing/ready, availability GET/PATCH | KDS đúng scope, báo hết món theo chi nhánh. |
-| Hàng chờ/push | queue, order sequence, push registrations/outbox | STT server, không tiết lộ khách khác, không tự đưa ETA thiếu dữ liệu. |
-| Thanh toán | request/cancel/confirm/refund, receipt và VietQR | Xác minh thực thu, không tự coi nhấn đã chuyển là đã thanh toán. |
-| Quản trị | catalog/branch/personnel CRUD, restaurant, revenue, registrations | Không dùng seed hoặc localStorage làm số liệu production. |
+Admin muốn làm Phục vụ hoặc Bếp phải có role tương ứng. Legacy manager/cashier được giữ tương thích có kiểm soát; Customer không được coi là role nhân viên. Quyền tạm thời kiểm tra giờ server trên từng API, không dựa vào đồng hồ điện thoại. UI có thể cập nhật chậm tối đa khoảng 15 giây nhưng API từ chối quyền bị thu hồi ngay.
 
-### Sai lệch phân quyền cần xử lý
+Lưu quyền: Admin → Nhân viên → Quyền và lịch sử → tích vai trò, chi nhánh, thời hạn → lưu. Bỏ tích thu hồi; đang ở workspace mất quyền sẽ về workspace còn hợp lệ. Assignment không đổi giữ người/thời gian cấp ban đầu; audit vẫn ghi actor và before/after của lần sửa.
 
-EmployeeRoles hiện ngầm mở Staff/Kitchen cho mọi Admin; yêu cầu mới không cho phép điều đó. Đây là thay đổi hành vi có chủ đích, cần regression tests. Các bảng user_roles, workspace_branch_grants và access_audit_events đã tồn tại; sẽ mở rộng, tránh tạo nguồn quyền thứ hai. Manager legacy cần giữ tương thích và chuyển đổi rõ ràng, không tự biến thành Admin. Quyền hỗ trợ hiện là thủ công, chưa có starts_at/expires_at.
+## Database và API
 
-### Vercel và môi trường
+Migration mới: `backend/database/migrations/2026_12_01_000001_extend_dynamic_workspace_access.php`. Mở rộng user_roles và workspace_branch_grants bằng starts_at/expires_at/assigned_by/assigned_at; thêm role/permission mapping, giữ access_audit_events hiện có. Legacy Admin được chuyển thành membership rõ ràng, không tự cấp Staff/Kitchen. Đã áp dụng tiến tới DB MySQL local dineflow_v2; không migrate:fresh và không đổi dữ liệu production. Rollback từ chối làm mất metadata thời hạn đã sử dụng.
 
-Không tìm thấy vercel.json trong source hiện tại. Build React: npm ci, npm run build, output frontend/dist; nếu Vercel Root Directory là frontend thì output dist. Root Directory/env/branch restrictions của Vercel là cấu hình ngoài repository, chưa có bằng chứng truy cập. Không kết luận lỗi merge GitHub là lỗi Vercel Hobby. Chưa thay domain/DNS/project hoặc triển khai production.
+API mới: GET admin/personnel; GET/PUT admin/personnel/{user}/access; GET admin/personnel/{user}/audit; GET admin/branches/{branch}/dashboard. auth/me mở rộng assigned/effective roles, assignment windows, scope và permission. API cũ về QR/participant/quote/order/KDS/queue/payment/report/catalog tiếp tục được tái sử dụng. Các API legacy quyền hỗ trợ vẫn giữ tương thích.
 
-VITE_API_URL trong example hiện là loopback, chưa có URL HTTPS production được xác nhận. Laravel CORS chỉ nhận DINEFLOW_WEB_ORIGINS cấu hình rõ ràng; cần thêm domain Web và Capacitor origin tương ứng khi nghiệm thu. Firebase Authorized Domains và Google sign-in native cũng cần kiểm tra ở Console/cấu hình build. Không dùng credential của nhóm trưởng.
+Các vai trò được ánh xạ qua role_permissions; Header X-DineFlow-Role chỉ lựa chọn role đã được server cấp. API kiểm tra trạng thái Firebase/SQL, permission, scope và quyền sở hữu/tham gia bàn. Transaction/unique/idempotency/hàng chờ ngày kinh doanh được giữ; không tự retry mutation 5xx.
 
-## Tiến độ
+## Loại bỏ Flutter và nguồn demo
 
-### Dẫn chứng hiện tại và bản nháp PR
+159 file Flutter được Git quản lý trong mobile/ đã được loại: Dart/features/l10n, pubspec, tests, tool, Android/iOS/Web Flutter và tài liệu chạy riêng. Font Plus Jakarta Sans/Outfit cùng OFL được chuyển nguyên vẹn vào frontend/public/fonts, đã đối chiếu SHA-256. Không xóa Flutter SDK, Android SDK, backend, DB hoặc cấu hình riêng không được Git theo dõi. Thư mục mobile local còn có thể chứa cache/config cũ được ignore; không dùng để chạy ứng dụng.
 
-- 7c05553: audit nguồn, Git và checklist parity.
-- 4d1dfb3: API client React/Laravel và 5 targeted tests đạt.
-- Trang Nhân sự REST: TypeScript/Vite build đạt; targeted oxlint không có cảnh báo. Chưa có browser E2E cho component mới. Bundle ứng dụng còn cảnh báo kích thước khoảng 1,23 MB trước gzip.
-- Chưa chạy lại Laravel/Flutter tests vì các thay đổi hiện tại không sửa backend hoặc Flutter. Chưa build APK mới cho nhánh này; chưa có thay đổi Capacitor để tuyên bố sync/build mới đạt.
-- BLOCKED nghiệm thu production: URL Laravel HTTPS chưa xác định. URL Vercel đã cung cấp phục vụ Web, endpoint API được kiểm tra trả 404. Không thay DNS, Vercel, Firebase Console hay dữ liệu production.
+Các màn React dựa dữ liệu demo, RestaurantContext, Firestore sync và LAN broadcast cũ được loại khỏi runtime/source. Logic role Firestore cũ được thay bằng parser Laravel và tests tương ứng; thư viện frontend không dùng được dọn. Các tính năng demo chưa có API thật (ví dụ dữ liệu voucher/AI/mẫu) không được đưa vào làm nghiệp vụ production. Lịch sử mã nguồn trước migration vẫn có trong Git.
 
-PR dự kiến: **WIP: migrate React/Capacitor to Laravel-authoritative operations and dynamic RBAC**. Base main, head feature/react-capacitor-dynamic-rbac. Nội dung hiện tại: audit, client REST an toàn và thay màn nhân sự mẫu bằng API quyền hỗ trợ hiện có. Chưa sẵn sàng merge: còn auth authority migration, parity nghiệp vụ, temporary/Admin grants, navigation, camera/native auth và kiểm thử tích hợp. Không đưa việc xóa Flutter vào PR trước khi checklist parity đạt.
+CI Flutter được thay bằng React browser integration và Android build; Laravel/MySQL regression giữ lại. Tài liệu chạy Flutter không còn phù hợp được loại, tài liệu lịch sử còn lại được đánh dấu để tránh nhầm trạng thái.
 
-01/12: URL người dùng cung cấp https://dine-flow-kappa-sepia.vercel.app/ trả 200 HTML; /api/v1/branches trả 404 text/plain (kiểm tra HTTP thật). Chưa xác nhận URL Laravel production; không dùng URL frontend này thay API.
+## Kiểm chứng
 
-Đã thêm API client React để tái sử dụng hợp đồng Laravel: Firebase ID token, role header chỉ chọn workspace, participant header, idempotency key giữ nguyên khi refresh 401, không retry mutation 5xx, từ chối kết quả của phiên/workspace cũ, chặn API loopback/HTTP trong production và nhận biết HTML SPA bị cấu hình nhầm thành API. 5 targeted tests đạt; React build đạt. Client này chưa đồng nghĩa các trang đã được chuyển sang REST.
+- Laravel: **76 tests / 1.082 assertions đạt**.
+- Node frontend: **15 tests đạt**, bao gồm WebView thiếu AbortSignal.any/timeout.
+- Browser: **4 kịch bản tích hợp đạt**, gọi Laravel/SQLite thật; chỉ xác minh Firebase identity được fixture thay thế.
+- Web TypeScript/Vite build đạt; bỏ Firestore client làm chunk chung giảm từ khoảng 545 KB xuống khoảng 155 KB trước gzip. Các feature được tách tải theo nhu cầu.
+- Capacitor Android sync 8 plugin và APK build đạt với JDK 21, SDK 36, min API 26. APK cài/mở được; WebView tải 11 món từ MySQL/Laravel local. Đã phát hiện/vá lỗi AbortSignal.any chỉ có khi chạy native.
+- npm audit sau dọn/vá dependency: **0 vulnerabilities** tại lần kiểm tra hiện tại.
+- Render host fix: preview local cho dineflow-3lmy.onrender.com trả 200, host ngoài allowlist trả 403. Chưa triển khai bản sửa lên dịch vụ thật.
+- Native máy ảo có lỗi System UI/Google Play Services: không ghi PASS cho kiểm thử Back/camera/keyboard toàn bộ khi bị hộp thoại hệ điều hành chặn. Chưa nghiệm thu iOS, Google native, FCM thật, ngân hàng thật hoặc thiết bị vật lý.
 
-Trang Nhân sự React đã bỏ luồng ghi df_staff_list: dùng Laravel admin/branches và danh sách nhân sự phân trang, mở quyền hiện tại từ server, lưu checkbox Staff/Kitchen qua PUT workspaces với expected_roles để tránh ghi đè. Dialog native hỗ trợ focus/Escape; không đóng khi đang lưu, không báo thành công khi request lỗi. Chưa có UI cấp Admin, thời hạn, audit, tạo nhân sự, quản lý branch grants hoặc khóa tài khoản mới trong component này; các phần đó vẫn thuộc milestone RBAC tiếp theo. Tìm kiếm hiện chỉ lọc trang đang xem, được ghi rõ trên UI. Màn này fail closed khi thiếu URL/API/quyền và không dùng danh sách mẫu dự phòng. Backend kiểm tra Firebase verified email và quyền Admin độc lập với role React/Firestore. Chưa nghiệm thu UI với tài khoản thật; chưa tuyên bố workspace mới tự xuất hiện trên client React khi AuthContext vẫn đọc Firestore.
+Chi tiết kịch bản/lỗi và giới hạn: [nghiệm thu UI](testing/UI_UX_ACCEPTANCE.md). Thư mục .rebuild-check chứa ảnh/log local và được ignore; không commit token, DB fixture hay thông tin xác thực.
 
-- [x] Milestone 1: audit source, Git, inventory parity và blocker.
-- [ ] Milestone 2: React thay thế đầy đủ các luồng Flutter rồi mới xóa Flutter.
-- [ ] Milestone 3: hoàn thiện Capacitor, Android build và thiết bị.
-- [ ] Milestone 4: design system, navigation theo workspace, accessibility.
-- [ ] Milestone 5: dynamic RBAC, quyền thời hạn, audit và Admin cuối.
-- [ ] Milestone 6: tích hợp các luồng nhà hàng qua API thật.
-- [ ] Milestone 7: validation, production handoff và PR.
+## URL đã kiểm tra và blocker còn lại
 
-Chưa được xem là migration hoàn tất. Kết quả 70 Laravel/40 Flutter tests của đợt trước không chứng minh React migration đạt; từng thay đổi mới sẽ có kiểm thử riêng.
+- Vercel đã cung cấp là frontend; /api/v1/branches trả 404 tại lần kiểm tra trước.
+- Người dùng bổ sung https://dineflow-3lmy.onrender.com/. Ngày 02/12, cả root và /api/v1/branches trả 403 text/plain: Vite yêu cầu thêm host vào preview.allowedHosts. Đây là Vite preview, chưa chứng minh Laravel API đã được triển khai ở đó. Đã thêm exact host vào mã cấu hình, giữ domain hiện có, không mở allowedHosts=true.
+- Production guard kiểm tra HTTPS/loopback và preflight JSON hợp đồng branches. Không dùng link Web làm API hoặc URL giả để qua build.
+- Nhóm trưởng cần xác nhận Laravel HTTPS thật và deploy backend mới/migration trước client. Còn CORS, Firebase verified profiles/Authorized Domains, native OAuth/SHA, FCM và ngân hàng thật.
+- Không đổi Vercel project/DNS/ownership/plan hoặc dùng token người khác. Không bật dịch vụ trả phí. Vercel deployment check tác giả cần owner xử lý bằng phương thức được phép.
+
+## Commit và bàn giao
+
+Các mốc đã có: 7c05553 audit; 4d1dfb3 API client; 6ae31d1 REST personnel nền tảng; 9af6d61 CI APP_KEY; 7ffe0e4 timed RBAC/last Admin; 4534190 Dashboard/scoped personnel; 84deeda React workflows + browser tests; 5b8531d bảo toàn attribution quyền. Các commit chốt migration/native/Render được ghi trong lịch sử Hoang-Lam khi bàn giao.
+
+Main remote kiểm tra gần nhất: 10a3c01. Hoang-Lam cũ 87ef0ce là ancestor của toàn bộ phần đang làm; có thể đẩy fast-forward, không cần force push. Git identity Lâm Trần Nguyễn Hoàng được giữ nguyên.
+
+Hướng dẫn chạy/build/deploy: [React + Capacitor](RUN_REACT_CAPACITOR.md), [production readiness](release/PRODUCTION_READINESS.md), [API backend](../backend/README.md). PR là bản review/bàn giao, không tự merge hoặc tuyên bố đã deploy production.
+
+## Bản sửa bổ sung cho Preview
+
+Theo log Vercel của commit 606c860, Preview trước đây bị production guard chặn do chưa có VITE_API_URL. Đã tách build:vercel theo VERCEL_ENV: Preview build để review UI; Production/unknown và APK phát hành tiếp tục kiểm tra HTTPS/JSON. Hai tình huống API rỗng đã thử local: Preview đạt, Production bị chặn. Lỗi quyền Git author là lịch sử; lần Preview mới do người dùng cung cấp đã chạy tới bước build.

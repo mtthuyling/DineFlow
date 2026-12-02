@@ -15,3 +15,13 @@ Owner cần kiểm tra loại repo (public/private), plan, GitHub Login Connecti
 Hobby không hỗ trợ cộng tác private repositories; không thể hứa chỉ mời collaborator là giải quyết được. Với plan hỗ trợ cộng tác, owner cấp/duyệt quyền phù hợp rồi triển khai lại. Không yêu cầu mua gói hoặc đổi repo public. Nếu nhóm giữ cấu hình hiện tại, owner cần review PR và thực hiện triển khai theo phương thức Vercel cho phép; không tự merge PR khi checks còn lỗi.
 
 Tin nhắn bàn giao gợi ý: “Laravel CI thiếu APP_KEY đã có bản sửa trên feature branch. Vercel đang chặn tác giả commit của mình vì chưa có quyền deployment. Nhờ bạn kiểm tra plan/project permissions và cách approve/deploy hợp lệ cho PR này. Mình giữ nguyên tác giả commit, không đổi main hoặc cấu hình production.”
+
+## Cập nhật React + Capacitor 02/12/2026
+
+CI hiện kiểm tra React/TypeScript/browser, Laravel/MySQL và Android JDK 21; job Flutter đã bỏ sau parity. Build frontend production preflight API JSON, không tự coi HTTPS frontend là Laravel. Render URL bổ sung trả lỗi Vite preview.allowedHosts; bản sửa source allowlist chính xác host đã thử local 200, host khác 403. Cần owner deploy Web và xác định Laravel API riêng. Toàn bộ code được đẩy Hoang-Lam; không sửa main hoặc project/domain.
+
+## Vercel Preview 606c860: thiếu VITE_API_URL
+
+Log do người dùng cung cấp đã chạy qua cài dependencies và dừng ở production guard. Đây là cấu hình thiếu API, không phải lỗi npm warnings hay lỗi quyền Git author ở lần triển khai này. Đã đổi buildCommand sang build:vercel: VERCEL_ENV=preview được biên dịch để review UI dù chưa có API; production hoặc môi trường không xác định vẫn kiểm tra HTTPS và hợp đồng JSON. Không tự nhập link Render Vite làm Laravel API. Đã chạy local Preview với API rỗng: build đạt; Production với API rỗng: bị chặn đúng. CI React dùng chính tình huống Preview này thay cho một lần build chung trùng lặp.
+
+Trước bản sửa Preview, CI commit 606c860 đã đạt cả React/Laravel/Android: https://github.com/mtthuyling/DineFlow/actions/runs/46782675014 .

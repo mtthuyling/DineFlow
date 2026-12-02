@@ -5,6 +5,10 @@ on: [push, pull_request]
 permissions:
   contents: read
 
+concurrency:
+  group: dineflow-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: true
+
 jobs:
   react:
     runs-on: ubuntu-latest
@@ -21,25 +25,47 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run lint
-      - run: npm run build
+      - name: Build Vercel Preview without production API settings
+        run: npm run build:vercel
+        env:
+          VERCEL_ENV: preview
+          VITE_API_URL: ''
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: pdo_sqlite, sodium
+          coverage: none
+      - run: composer install --no-interaction --prefer-dist
+        working-directory: backend
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:browser
 
-  flutter:
+  android:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: mobile
+        working-directory: frontend
     steps:
       - uses: actions/checkout@v6
-      - uses: subosito/flutter-action@v2
+      - uses: actions/setup-node@v6
         with:
-          flutter-version: '3.47.5'
-          channel: stable
-          cache: true
-      - run: flutter pub get
-      - run: flutter gen-l10n
-      - run: flutter analyze --no-pub
-      - run: flutter test --no-pub
-      - run: flutter build web --no-pub
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+          cache-dependency-path: frontend/android/**/*.gradle*
+      - name: Install Android SDK packages
+        run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;35.0.0"'
+      - run: npm ci
+      - run: npm run android:build
+        env:
+          # This CI artifact is explicitly a development APK for Android Emulator.
+          VITE_API_URL: http://10.0.2.2:8000/api/v1
+          VITE_ORDER_WEB_URL: http://10.0.2.2:5173
 
   laravel:
     runs-on: ubuntu-latest
@@ -84,3 +110,29 @@ jobs:
           DB_DATABASE: dineflow_ci
           DB_USERNAME: dineflow_ci
           DB_PASSWORD: dineflow_ci
+      - name: Build Render PHP image
+        run: docker build -t dineflow-api:ci .
+      - name: Smoke test Apache and MySQL in the Render image
+        shell: bash
+        run: |
+          set -euo pipefail
+          if docker run --rm dineflow-api:ci; then
+            echo 'Image incorrectly accepted missing APP_KEY'; exit 1
+          fi
+          key="$(php artisan key:generate --show)"
+          docker run -d --name dineflow-api-ci --network host \
+            -e PORT=18000 -e APP_KEY="$key" -e APP_ENV=production \
+            -e APP_URL=http://127.0.0.1:18000 \
+            -e APP_DEBUG=false -e LOG_CHANNEL=stderr \
+            -e DB_CONNECTION=mysql -e DB_HOST=127.0.0.1 \
+            -e DB_DATABASE=dineflow_ci -e DB_USERNAME=dineflow_ci -e DB_PASSWORD=dineflow_ci \
+            -e CACHE_STORE=database -e SESSION_DRIVER=array \
+            -e DINEFLOW_RUN_MIGRATIONS=true dineflow-api:ci
+          trap 'docker logs dineflow-api-ci; docker rm -f dineflow-api-ci' EXIT
+          curl --fail --retry 20 --retry-connrefused --retry-delay 2 http://127.0.0.1:18000/up
+          curl --fail http://127.0.0.1:18000/api/v1/branches -o /tmp/branches.json
+          php -r '$data=json_decode(file_get_contents("/tmp/branches.json"),true,512,JSON_THROW_ON_ERROR); if (!is_array($data)) exit(1);'
+          status="$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:18000/.env)"
+          test "$status" = 404
+          status="$(curl -s -o /dev/null -w '%{http_code}' -H 'Host: unrelated.example' http://127.0.0.1:18000/api/v1/branches)"
+          test "$status" = 404

@@ -58,7 +58,7 @@ class MenuAvailabilityTest extends TestCase
         $this->getJson($path.'?search=Trà', $headers)->assertOk()->assertJsonPath('data.0.can_sell', false);
         $this->patchJson("$path/demo-tra-dao", ['is_available' => true], $headers)->assertOk();
         $this->getJson('/api/v1/menu-items/demo-tra-dao?branch_id=demo-q1')->assertNotFound();
-        $this->getJson($path, ['Authorization' => 'Bearer admin'])->assertOk();
+        $this->getJson($path, ['Authorization' => 'Bearer admin'])->assertForbidden();
         DB::table('users')->where('firebase_uid', 'kitchen')->update(['status' => 'locked']);
         $this->patchJson("$path/demo-tra-dao", ['is_available' => true], $headers)->assertForbidden();
     }

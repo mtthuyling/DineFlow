@@ -6,6 +6,7 @@ use Kreait\Firebase\Contract\Auth;
 use Kreait\Firebase\Exception\Auth\FailedToVerifyToken;
 use Kreait\Firebase\Exception\Auth\UserNotFound;
 use Kreait\Firebase\Exception\FirebaseException;
+use Illuminate\Support\Facades\DB;
 
 class FirebaseTokenVerifier
 {
@@ -38,7 +39,13 @@ class FirebaseTokenVerifier
         $authTime = $claims->get('auth_time');
         abort_unless(is_int($authTime), 401, 'Invalid Firebase session.');
         abort_if($authTime < ($user->tokensValidAfterTime?->getTimestamp() ?? 0), 401, 'Firebase session revoked.');
-        if (! $user->emailVerified || $user->email === null || $user->email === '') {
+        if ($user->email === null || $user->email === '') {
+            AccountDenial::EmailUnverified->reject();
+        }
+        // Existing accounts were provisioned/imported by Firebase UID. Do not add a
+        // new email-verification barrier to their established login flow.
+        // A matching email, requested role or client flag never provisions access.
+        if (! $user->emailVerified && ! DB::table('users')->where('firebase_uid', $uid)->exists()) {
             AccountDenial::EmailUnverified->reject();
         }
 

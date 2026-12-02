@@ -35,8 +35,9 @@ class TableParticipation
             $participant = (clone $query)->first();
             if ($participant === null) {
                 $roles = EmployeeRoles::forUser($user);
-                $staff = in_array('admin', $roles, true) || (in_array('staff', $roles, true) &&
-                    in_array($branch, EmployeeRoles::scopes($user)['staff'] ?? [], true));
+                $scopes = EmployeeRoles::scopes($user);
+                $staff = (in_array('staff', $roles, true) && in_array($branch, $scopes['staff'] ?? [], true)) ||
+                    (in_array('manager', $roles, true) && in_array($branch, $scopes['manager'] ?? [], true));
                 $id = DB::table('session_participants')->insertGetId([
                     'user_id' => $user->id, 'table_session_id' => $session->id,
                     'status' => $staff ? 'approved' : 'pending',

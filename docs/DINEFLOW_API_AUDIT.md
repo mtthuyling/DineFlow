@@ -1,3 +1,5 @@
+> Hồ sơ lịch sử trước migration React + Capacitor (02/12/2026). Hướng dẫn chạy và trạng thái hiện tại ở [README](../README.md); các đường dẫn Flutter bên dưới không còn dùng cho bản đang phát triển.
+
 # Audit và bàn giao Backend API DineFlow
 
 Ngày 14/11/2026. Nhánh `feature/dineflow-v2-mobile-rebuild`, HEAD `a4538c4`. Kiểm tra working tree trước khi sửa. Snapshot các thư mục code backend, route, migration, test và tài liệu rebuild ở `.rebuild-check/backend-api-before` trong workspace. Có thể đối chiếu từng tệp hoặc sao chép có chọn lọc từ snapshot khi cần khôi phục. Snapshot nằm trong Git ignore và không chứa `.env`, token hay ADC. Giữ các chỉnh sửa React/Flutter đã có từ đợt trước.
@@ -46,4 +48,4 @@ Các đường dẫn dưới đây tương đối với `/api/v1`. Trước đ�
 - Flutter và React chưa nối các API mới. React vẫn có các thao tác demo trên localStorage. Reverb, FCM, VietQR/đối soát, hoàn tiền, chuyển/gộp bàn, voucher, đánh giá, hội viên, gọi phục vụ và báo cáo nâng cao thuộc các đợt sau. Doanh thu mới chỉ phản ánh tiền mặt xác nhận, theo ngày Việt Nam.
 - Nghiệp vụ đóng bàn từ chối khi còn đơn đang xử lý. Phiên đóng hoặc hết hạn thì khách mất quyền đọc đơn từ mã phiên. Đơn đã phục vụ có thể được xác nhận tiền mặt sau khi đóng bàn.
 
-[Hợp đồng API Flutter](DINEFLOW_FLUTTER_API_CONTRACT.md) · [Ma trận kiến trúc](rebuild/02-architecture.md)
+[Hợp đồng API Flutter](../backend/README.md) · [Ma trận kiến trúc](rebuild/02-architecture.md)
