@@ -28,18 +28,35 @@ class AppServiceProvider extends ServiceProvider
         ]);
     }
 
+    private function firebaseFactory(string $projectId): Factory
+    {
+        $factory = (new Factory)->withProjectId($projectId);
+        $raw = (string) (env('FIREBASE_CREDENTIALS_JSON') ?: env('FIREBASE_CREDENTIALS') ?: '');
+        $trimmed = trim($raw);
+        if ($trimmed !== '') {
+            if (str_starts_with($trimmed, '{')) {
+                $decoded = json_decode($trimmed, true);
+                if (is_array($decoded)) {
+                    return $factory->withServiceAccount($decoded);
+                }
+            } elseif (is_file($trimmed)) {
+                return $factory->withServiceAccount($trimmed);
+            }
+        }
+
+        return $factory;
+    }
+
     public function register(): void
     {
-        $this->app->singleton(AppCheck::class, fn () => (new Factory)
-            ->withProjectId(config('dineflow.firebase_project'))->createAppCheck());
-        $this->app->singleton(Messaging::class, fn () => (new Factory)
-            ->withProjectId(config('dineflow.firebase_project'))->createMessaging());
+        $this->app->singleton(AppCheck::class, fn () => $this->firebaseFactory((string) config('dineflow.firebase_project'))->createAppCheck());
+        $this->app->singleton(Messaging::class, fn () => $this->firebaseFactory((string) config('dineflow.firebase_project'))->createMessaging());
         $this->app->singleton(Auth::class, function (): Auth {
             $projectId = config('dineflow.firebase_project');
             abort_unless(is_string($projectId) && $projectId !== '', 503, 'Firebase identity is not configured.');
 
             try {
-                return (new Factory)->withProjectId($projectId)->createAuth();
+                return $this->firebaseFactory($projectId)->createAuth();
             } catch (Throwable) {
                 abort(503, 'Firebase identity is unavailable.');
             }

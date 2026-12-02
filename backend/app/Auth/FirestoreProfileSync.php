@@ -3,6 +3,7 @@
 namespace App\Auth;
 
 use Google\Auth\ApplicationDefaultCredentials;
+use Google\Auth\Credentials\ServiceAccountCredentials;
 use GuzzleHttp\Client;
 use Throwable;
 
@@ -29,9 +30,16 @@ class FirestoreProfileSync
         }
 
         try {
-            $credentials = ApplicationDefaultCredentials::getCredentials([
-                'https://www.googleapis.com/auth/datastore',
-            ]);
+            $scopes = ['https://www.googleapis.com/auth/datastore'];
+            $raw = trim((string) (env('FIREBASE_CREDENTIALS_JSON') ?: env('FIREBASE_CREDENTIALS') ?: ''));
+            if ($raw !== '' && str_starts_with($raw, '{')) {
+                $decoded = json_decode($raw, true);
+                $credentials = is_array($decoded)
+                    ? new ServiceAccountCredentials($scopes, $decoded)
+                    : ApplicationDefaultCredentials::getCredentials($scopes);
+            } else {
+                $credentials = ApplicationDefaultCredentials::getCredentials($scopes);
+            }
             $token = $credentials->fetchAuthToken();
             $accessToken = $token['access_token'] ?? null;
             if (! is_string($accessToken) || $accessToken === '') {
