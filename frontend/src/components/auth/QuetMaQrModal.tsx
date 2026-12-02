@@ -1,5 +1,14 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { Camera, Link2, QrCode, X } from 'lucide-react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  AlertTriangle,
+  Camera,
+  CheckCircle2,
+  Link2,
+  QrCode,
+  RefreshCw,
+  ShieldAlert,
+  X,
+} from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { initialBranches, initialTables } from '../../data/duLieuKhoiTao';
 import type { Branch, Table } from '../../types';
@@ -36,8 +45,12 @@ export const QuetMaQrModal: React.FC<QuetMaQrModalProps> = ({
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const rafRef = useRef<number | null>(null);
+  const openSessionRef = useRef(0);
 
-  const [cameraState, setCameraState] = useState<'idle' | 'active' | 'unsupported' | 'denied'>('idle');
+  const [cameraState, setCameraState] = useState<
+    'idle' | 'prompt' | 'requesting' | 'active' | 'unsupported' | 'denied'
+  >('idle');
+  const [showPermissionNotice, setShowPermissionNotice] = useState(true);
   const [manualInput, setManualInput] = useState('');
   const [selectedBranchId, setSelectedBranchId] = useState(branches[0]?.id || 'b-q1');
   const [selectedTableId, setSelectedTableId] = useState('');
@@ -51,7 +64,7 @@ export const QuetMaQrModal: React.FC<QuetMaQrModalProps> = ({
     }
   }, [selectedBranchId, branchTables, selectedTableId]);
 
-  const stopCamera = () => {
+  const stopCamera = useCallback(() => {
     if (rafRef.current !== null) {
       cancelAnimationFrame(rafRef.current);
       rafRef.current = null;
@@ -60,79 +73,150 @@ export const QuetMaQrModal: React.FC<QuetMaQrModalProps> = ({
       for (const track of streamRef.current.getTracks()) track.stop();
       streamRef.current = null;
     }
-  };
+  }, []);
 
-  const applyQrPayload = (rawValue: string): boolean => {
-    const trimmed = rawValue.trim();
-    if (!trimmed) {
-      setError('Vui lòng quét mã QR hoặc nhập đường dẫn/mã bàn.');
-      return false;
-    }
-
-    let branchId: string | null = null;
-    let tableId: string | null = null;
-
-    try {
-      const url = new URL(trimmed, window.location.origin);
-      branchId = url.searchParams.get('branch');
-      tableId = url.searchParams.get('table');
-    } catch {
-      // Nếu không phải URL đầy đủ, thử khớp trực tiếp với ID bàn hoặc tên bàn
-      const matched = tables.find(
-        t =>
-          t.id.toLowerCase() === trimmed.toLowerCase() ||
-          t.name.toLowerCase() === trimmed.toLowerCase(),
-      );
-      if (matched) {
-        branchId = matched.branchId;
-        tableId = matched.id;
+  const applyQrPayload = useCallback(
+    (rawValue: string): boolean => {
+      const trimmed = rawValue.trim();
+      if (!trimmed) {
+        setError('Vui lòng quét mã QR hoặc nhập đường dẫn/mã bàn.');
+        return false;
       }
-    }
 
-    if (!branchId && tableId) {
-      const matched = tables.find(t => t.id === tableId);
-      if (matched) branchId = matched.branchId;
-    }
+      let branchId: string | null = null;
+      let tableId: string | null = null;
 
-    if (!branchId && !tableId) {
-      setError('Mã QR không thuộc bàn ăn DineFlow. Hãy thử quét lại mã QR đặt trên bàn.');
-      return false;
-    }
+      try {
+        const url = new URL(trimmed, window.location.origin);
+        branchId = url.searchParams.get('branch');
+        tableId = url.searchParams.get('table');
+      } catch {
+        // Nếu không phải URL đầy đủ, thử khớp trực tiếp với ID bàn hoặc tên bàn
+        const matched = tables.find(
+          t =>
+            t.id.toLowerCase() === trimmed.toLowerCase() ||
+            t.name.toLowerCase() === trimmed.toLowerCase(),
+        );
+        if (matched) {
+          branchId = matched.branchId;
+          tableId = matched.id;
+        }
+      }
 
-    if (branchId && branches.some(b => b.id === branchId)) {
-      setActiveBranchId(branchId);
-    }
-    if (tableId && tables.some(t => t.id === tableId)) {
-      onSelectTable?.(tableId);
-    }
+      if (!branchId && tableId) {
+        const matched = tables.find(t => t.id === tableId);
+        if (matched) branchId = matched.branchId;
+      }
 
-    const params = new URLSearchParams(window.location.search);
-    if (branchId) params.set('branch', branchId);
-    if (tableId) params.set('table', tableId);
-    window.history.replaceState(null, '', `/?${params.toString()}`);
+      if (!branchId && !tableId) {
+        setError('Mã QR không thuộc bàn ăn DineFlow. Hãy thử quét lại mã QR đặt trên bàn.');
+        return false;
+      }
 
-    try {
-      sessionStorage.setItem('df_qr_table_bound', 'true');
-      sessionStorage.removeItem('df_show_qr_nudge');
-    } catch {
-      // ignore storage errors
+      if (branchId && branches.some(b => b.id === branchId)) {
+        setActiveBranchId(branchId);
+      }
+      if (tableId && tables.some(t => t.id === tableId)) {
+        onSelectTable?.(tableId);
+      }
+
+      const params = new URLSearchParams(window.location.search);
+      if (branchId) params.set('branch', branchId);
+      if (tableId) params.set('table', tableId);
+      window.history.replaceState(null, '', `/?${params.toString()}`);
+
+      try {
+        sessionStorage.setItem('df_qr_table_bound', 'true');
+        sessionStorage.removeItem('df_show_qr_nudge');
+      } catch {
+        // ignore storage errors
+      }
+      window.dispatchEvent(new Event('df:qr-table-updated'));
+
+      stopCamera();
+      onSuccess();
+      return true;
+    },
+    [branches, onSelectTable, onSuccess, setActiveBranchId, stopCamera, tables],
+  );
+
+  const requestCameraPermission = useCallback(async () => {
+    const sessionId = openSessionRef.current;
+
+    if (!navigator.mediaDevices?.getUserMedia) {
+      setCameraState('unsupported');
+      setShowPermissionNotice(true);
+      return;
     }
-    window.dispatchEvent(new Event('df:qr-table-updated'));
 
     stopCamera();
-    onSuccess();
-    return true;
-  };
+    setError('');
+    setCameraState('requesting');
+    setShowPermissionNotice(true);
+
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: { ideal: 'environment' } },
+        audio: false,
+      });
+
+      if (openSessionRef.current !== sessionId) {
+        for (const track of stream.getTracks()) track.stop();
+        return;
+      }
+
+      streamRef.current = stream;
+      if (videoRef.current) {
+        videoRef.current.srcObject = stream;
+        await videoRef.current.play().catch(() => undefined);
+      }
+      setCameraState('active');
+      setShowPermissionNotice(true);
+
+      if (window.BarcodeDetector) {
+        const detector = new window.BarcodeDetector({ formats: ['qr_code'] });
+        const scanLoop = async () => {
+          if (openSessionRef.current !== sessionId || !videoRef.current) return;
+          if (videoRef.current.readyState >= 2) {
+            try {
+              const codes = await detector.detect(videoRef.current);
+              const first = codes.find(c => typeof c.rawValue === 'string' && c.rawValue.trim());
+              if (first?.rawValue && applyQrPayload(first.rawValue)) {
+                return;
+              }
+            } catch {
+              // Bỏ qua lỗi frame tạm thời
+            }
+          }
+          rafRef.current = requestAnimationFrame(() => {
+            void scanLoop();
+          });
+        };
+        rafRef.current = requestAnimationFrame(() => {
+          void scanLoop();
+        });
+      }
+    } catch {
+      if (openSessionRef.current === sessionId) {
+        setCameraState('denied');
+        setShowPermissionNotice(true);
+      }
+    }
+  }, [applyQrPayload, stopCamera]);
 
   useEffect(() => {
+    openSessionRef.current += 1;
+    const sessionId = openSessionRef.current;
+
     if (!isOpen) {
       stopCamera();
       setError('');
       setCameraState('idle');
+      setShowPermissionNotice(true);
       return;
     }
 
-    let cancelled = false;
+    setShowPermissionNotice(true);
 
     (async () => {
       if (!navigator.mediaDevices?.getUserMedia) {
@@ -140,55 +224,34 @@ export const QuetMaQrModal: React.FC<QuetMaQrModalProps> = ({
         return;
       }
 
+      // Kiểm tra trạng thái quyền camera hiện tại (nếu trình duyệt hỗ trợ Permissions API)
       try {
-        const stream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: { ideal: 'environment' } },
-          audio: false,
-        });
-        if (cancelled) {
-          for (const track of stream.getTracks()) track.stop();
-          return;
-        }
-        streamRef.current = stream;
-        if (videoRef.current) {
-          videoRef.current.srcObject = stream;
-          await videoRef.current.play().catch(() => undefined);
-        }
-        setCameraState('active');
-
-        if (window.BarcodeDetector) {
-          const detector = new window.BarcodeDetector({ formats: ['qr_code'] });
-          const scanLoop = async () => {
-            if (cancelled || !videoRef.current) return;
-            if (videoRef.current.readyState >= 2) {
-              try {
-                const codes = await detector.detect(videoRef.current);
-                const first = codes.find(c => typeof c.rawValue === 'string' && c.rawValue.trim());
-                if (first?.rawValue && applyQrPayload(first.rawValue)) {
-                  return;
-                }
-              } catch {
-                // Bỏ qua lỗi frame tạm thời
-              }
-            }
-            rafRef.current = requestAnimationFrame(() => {
-              void scanLoop();
-            });
-          };
-          rafRef.current = requestAnimationFrame(() => {
-            void scanLoop();
-          });
+        if (navigator.permissions?.query) {
+          const status = await navigator.permissions.query({ name: 'camera' as PermissionName });
+          if (openSessionRef.current !== sessionId) return;
+          if (status.state === 'granted') {
+            void requestCameraPermission();
+            return;
+          }
+          if (status.state === 'denied') {
+            setCameraState('denied');
+            return;
+          }
         }
       } catch {
-        if (!cancelled) setCameraState('denied');
+        // Safari hoặc một số trình duyệt không hỗ trợ permissions.query('camera') -> hiện thông báo yêu cầu cấp quyền
+      }
+
+      if (openSessionRef.current === sessionId) {
+        setCameraState('prompt');
       }
     })();
 
     return () => {
-      cancelled = true;
+      openSessionRef.current += 1;
       stopCamera();
     };
-  }, [isOpen]);
+  }, [isOpen, requestCameraPermission, stopCamera]);
 
   if (!isOpen) return null;
 
@@ -261,6 +324,150 @@ export const QuetMaQrModal: React.FC<QuetMaQrModalProps> = ({
         </div>
 
         <div style={{ padding: '18px 20px', display: 'flex', flexDirection: 'column', gap: 14 }}>
+          {/* Notification yêu cầu / trạng thái cấp quyền truy cập Camera */}
+          {showPermissionNotice && cameraState !== 'idle' && (
+            <div
+              role={cameraState === 'denied' ? 'alert' : 'status'}
+              aria-live="polite"
+              style={{
+                display: 'flex',
+                alignItems: 'flex-start',
+                gap: 10,
+                padding: '12px 13px',
+                borderRadius: 12,
+                border:
+                  cameraState === 'denied'
+                    ? '1px solid #f0b6a8'
+                    : cameraState === 'active'
+                      ? '1px solid #c5d6b5'
+                      : '1px solid #ecd2b4',
+                background:
+                  cameraState === 'denied'
+                    ? '#fff5f2'
+                    : cameraState === 'active'
+                      ? '#f4f8ef'
+                      : '#fdf6eb',
+                color: '#3d2c1e',
+              }}
+            >
+              <span
+                style={{
+                  width: 32,
+                  height: 32,
+                  borderRadius: 9,
+                  flexShrink: 0,
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  background:
+                    cameraState === 'denied'
+                      ? 'rgba(217, 83, 79, 0.14)'
+                      : cameraState === 'active'
+                        ? 'rgba(151, 168, 122, 0.22)'
+                        : 'rgba(219, 149, 88, 0.2)',
+                  color:
+                    cameraState === 'denied'
+                      ? '#c0392b'
+                      : cameraState === 'active'
+                        ? '#556b38'
+                        : '#b46a2c',
+                }}
+              >
+                {cameraState === 'denied' ? (
+                  <AlertTriangle size={17} />
+                ) : cameraState === 'active' ? (
+                  <CheckCircle2 size={17} />
+                ) : (
+                  <ShieldAlert size={17} />
+                )}
+              </span>
+
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <div style={{ fontSize: 13, fontWeight: 800, marginBottom: 3, color: '#3d2c1e' }}>
+                  {cameraState === 'prompt' && 'Yêu cầu cấp quyền truy cập Camera'}
+                  {cameraState === 'requesting' && 'Đang chờ bạn xác nhận quyền Camera…'}
+                  {cameraState === 'denied' && 'Chưa được cấp quyền truy cập Camera'}
+                  {cameraState === 'unsupported' && 'Thiết bị chưa hỗ trợ mở Camera trực tiếp'}
+                  {cameraState === 'active' && 'Đã cấp quyền truy cập Camera'}
+                </div>
+
+                <div style={{ fontSize: 12, lineHeight: 1.45, color: '#6b6356' }}>
+                  {cameraState === 'prompt' &&
+                    'DineFlow cần quyền truy cập Camera để quét mã QR tại bàn và tự động mở thực đơn cho bạn.'}
+                  {cameraState === 'requesting' &&
+                    'Vui lòng nhấn "Cho phép" (Allow) trên thông báo của trình duyệt để bắt đầu quét mã QR.'}
+                  {cameraState === 'denied' &&
+                    'Bạn đã từ chối hoặc trình duyệt đang chặn Camera. Hãy bấm biểu tượng ổ khóa trên thanh địa chỉ để cho phép Camera, sau đó nhấn thử lại.'}
+                  {cameraState === 'unsupported' &&
+                    'Trình duyệt hiện chưa hỗ trợ truy cập Camera trực tiếp (hoặc kết nối chưa dùng HTTPS). Bạn có thể dán link QR hoặc chọn bàn bên dưới.'}
+                  {cameraState === 'active' &&
+                    'Camera đã sẵn sàng. Hãy đưa mã QR đặt trên bàn vào chính giữa khung quét.'}
+                </div>
+
+                {(cameraState === 'prompt' || cameraState === 'denied') && (
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 9 }}>
+                    <button
+                      type="button"
+                      onClick={() => void requestCameraPermission()}
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: 6,
+                        padding: '7px 12px',
+                        borderRadius: 8,
+                        border: 'none',
+                        background: '#DB9558',
+                        color: '#ffffff',
+                        fontSize: 12,
+                        fontWeight: 700,
+                        cursor: 'pointer',
+                      }}
+                    >
+                      {cameraState === 'denied' ? <RefreshCw size={13} /> : <Camera size={13} />}
+                      {cameraState === 'denied' ? 'Thử cấp quyền lại' : 'Cho phép truy cập Camera'}
+                    </button>
+                    {cameraState === 'prompt' && (
+                      <button
+                        type="button"
+                        onClick={() => setShowPermissionNotice(false)}
+                        style={{
+                          padding: '7px 10px',
+                          borderRadius: 8,
+                          border: '1px solid #ddd8c9',
+                          background: '#ffffff',
+                          color: '#6b6356',
+                          fontSize: 12,
+                          fontWeight: 600,
+                          cursor: 'pointer',
+                        }}
+                      >
+                        Để sau
+                      </button>
+                    )}
+                  </div>
+                )}
+              </div>
+
+              {cameraState !== 'requesting' && (
+                <button
+                  type="button"
+                  onClick={() => setShowPermissionNotice(false)}
+                  aria-label="Đóng thông báo quyền camera"
+                  style={{
+                    border: 'none',
+                    background: 'transparent',
+                    color: '#8f887a',
+                    cursor: 'pointer',
+                    padding: 2,
+                    flexShrink: 0,
+                  }}
+                >
+                  <X size={15} />
+                </button>
+              )}
+            </div>
+          )}
+
           {/* Khung Camera */}
           <div
             style={{
@@ -306,12 +513,39 @@ export const QuetMaQrModal: React.FC<QuetMaQrModalProps> = ({
               <div style={{ textAlign: 'center', padding: 18, color: '#e5dfd2', fontSize: 13 }}>
                 <Camera size={28} style={{ marginBottom: 8, color: '#DB9558' }} />
                 <div>
-                  {cameraState === 'denied'
-                    ? 'Trình duyệt chưa được cấp quyền Camera. Bạn có thể dán mã QR hoặc chọn bàn bên dưới.'
-                    : cameraState === 'unsupported'
-                      ? 'Thiết bị chưa hỗ trợ mở Camera trực tiếp. Hãy dán mã QR hoặc chọn bàn bên dưới.'
-                      : 'Đang khởi động Camera…'}
+                  {cameraState === 'prompt'
+                    ? 'Cần cấp quyền truy cập Camera để bắt đầu quét mã QR tại bàn.'
+                    : cameraState === 'requesting'
+                      ? 'Đang mở yêu cầu cấp quyền Camera từ trình duyệt…'
+                      : cameraState === 'denied'
+                        ? 'Trình duyệt chưa được cấp quyền Camera. Bạn có thể cấp quyền lại hoặc chọn bàn bên dưới.'
+                        : cameraState === 'unsupported'
+                          ? 'Thiết bị chưa hỗ trợ mở Camera trực tiếp. Hãy dán mã QR hoặc chọn bàn bên dưới.'
+                          : 'Đang kiểm tra quyền Camera…'}
                 </div>
+                {(cameraState === 'prompt' || cameraState === 'denied') && (
+                  <button
+                    type="button"
+                    onClick={() => void requestCameraPermission()}
+                    style={{
+                      marginTop: 12,
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: 6,
+                      padding: '8px 14px',
+                      borderRadius: 999,
+                      border: 'none',
+                      background: '#DB9558',
+                      color: '#ffffff',
+                      fontSize: 12.5,
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    <Camera size={14} />
+                    {cameraState === 'denied' ? 'Cấp quyền Camera lại' : 'Bật Camera quét QR'}
+                  </button>
+                )}
               </div>
             )}
           </div>
