@@ -16,7 +16,6 @@ export const TuyChonMonAnModal: React.FC<TuyChonMonAnModalProps> = ({ item, onCl
 const MonAnForm: React.FC<Omit<TuyChonMonAnModalProps, 'item'> & { item: MenuItem }> = ({ item, onClose, onAddToCart }) => {
   const [selectedSize, setSelectedSize] = useState<SizeOption | undefined>(item.sizes[0]);
   const [selectedToppings, setSelectedToppings] = useState<ToppingOption[]>([]);
-  const [removedIngredients, setRemovedIngredients] = useState<string[]>([]);
   const [note, setNote] = useState<string>('');
   const [quantity, setQuantity] = useState<number>(1);
 
@@ -34,12 +33,6 @@ const MonAnForm: React.FC<Omit<TuyChonMonAnModalProps, 'item'> & { item: MenuIte
     );
   };
 
-  const handleToggleRemovedIngredient = (ing: string) => {
-    setRemovedIngredients(prev =>
-      prev.includes(ing) ? prev.filter(i => i !== ing) : [...prev, ing]
-    );
-  };
-
   const handleSubmit = () => {
     onAddToCart({
       menuItemId: item.id,
@@ -48,7 +41,7 @@ const MonAnForm: React.FC<Omit<TuyChonMonAnModalProps, 'item'> & { item: MenuIte
       quantity,
       selectedSize,
       selectedToppings,
-      removedIngredients,
+      removedIngredients: [],
       note,
     });
     onClose();
@@ -291,40 +284,6 @@ const MonAnForm: React.FC<Omit<TuyChonMonAnModalProps, 'item'> & { item: MenuIte
                         +{formatVND(top.price)}
                       </span>
                     </label>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-
-          {/* Bỏ nguyên liệu */}
-          {item.ingredients.length > 0 && (
-            <div style={{ marginBottom: '20px' }}>
-              <div style={{ fontSize: '0.85rem', fontWeight: 700, marginBottom: '8px', color: '#0f172a' }}>
-                TÙY CHỈNH NGUYÊN LIỆU (Bấm để bỏ bớt)
-              </div>
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
-                {item.ingredients.map((ing) => {
-                  const isRemoved = removedIngredients.includes(ing);
-                  return (
-                    <button
-                      key={ing}
-                      type="button"
-                      onClick={() => handleToggleRemovedIngredient(ing)}
-                      style={{
-                        padding: '6px 12px',
-                        borderRadius: 'var(--radius-full)',
-                        fontSize: '0.78rem',
-                        fontWeight: 600,
-                        border: isRemoved ? '1.5px solid #ef4444' : '1px solid var(--border-light)',
-                        background: isRemoved ? '#fef2f2' : '#f8fafc',
-                        color: isRemoved ? '#ef4444' : 'var(--text-main)',
-                        textDecoration: isRemoved ? 'line-through' : 'none',
-                        transition: 'all 0.15s ease',
-                      }}
-                    >
-                      {isRemoved ? `✕ Bỏ ${ing}` : ing}
-                    </button>
                   );
                 })}
               </div>
