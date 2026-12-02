@@ -76,7 +76,7 @@ export const DanhGiaDichVuModal: React.FC<DanhGiaDichVuModalProps> = ({ isOpen, 
               Đơn {formatSTT(order.sequenceNumber)} • {order.tableName}
             </p>
           </div>
-          <button onClick={onClose} style={{ padding: '6px' }}>
+          <button type="button" onClick={onClose} aria-label="Đóng cửa sổ đánh giá" style={{ padding: '8px' }}>
             <X size={18} />
           </button>
         </div>
@@ -115,8 +115,9 @@ export const DanhGiaDichVuModal: React.FC<DanhGiaDichVuModalProps> = ({ isOpen, 
                 </label>
                 <input
                   type="text"
+                  maxLength={80}
                   value={customerName}
-                  onChange={(e) => setCustomerName(e.target.value)}
+                  onChange={(e) => setCustomerName(e.target.value.slice(0, 80))}
                   className="form-input"
                   style={{ fontSize: '0.85rem' }}
                 />
@@ -149,8 +150,9 @@ export const DanhGiaDichVuModal: React.FC<DanhGiaDichVuModalProps> = ({ isOpen, 
                 </label>
                 <textarea
                   rows={3}
+                  maxLength={400}
                   value={comment}
-                  onChange={(e) => setComment(e.target.value)}
+                  onChange={(e) => setComment(e.target.value.slice(0, 400))}
                   placeholder="Món ăn rất vừa vị, lên món nhanh, không gian sạch sẽ..."
                   className="form-textarea"
                   style={{ fontSize: '0.85rem' }}

@@ -1,10 +1,10 @@
 import React, { useMemo, useState } from 'react';
 import {
   ArrowRight, Award, Check, Clock, Copy, MapPin,
-  Phone, QrCode, Sparkles, UtensilsCrossed,
+  MessageSquareHeart, Phone, QrCode, Sparkles, Star, UtensilsCrossed, X,
 } from 'lucide-react';
-import type { Branch, MenuItem, Table, Voucher } from '../../types';
-import { formatVND } from '../../utils/dinhDang';
+import type { Branch, MenuItem, Review, Table, Voucher } from '../../types';
+import { formatDateTime, formatVND } from '../../utils/dinhDang';
 import { DineFlowLogo } from '../common/DineFlowLogo';
 
 interface TrangChuKhachHangProps {
@@ -14,6 +14,9 @@ interface TrangChuKhachHangProps {
   hasBoundTable: boolean;
   menuItems: MenuItem[];
   vouchers: Voucher[];
+  reviews: Review[];
+  canWriteReview?: boolean;
+  onOpenWriteReview?: () => void;
   onExploreMenu: () => void;
   onOpenQr: () => void;
   onOpenNearestBranch: () => void;
@@ -70,6 +73,9 @@ export const TrangChuKhachHang: React.FC<TrangChuKhachHangProps> = ({
   hasBoundTable,
   menuItems,
   vouchers,
+  reviews,
+  canWriteReview = false,
+  onOpenWriteReview,
   onExploreMenu,
   onOpenQr,
   onOpenNearestBranch,
@@ -78,6 +84,22 @@ export const TrangChuKhachHang: React.FC<TrangChuKhachHangProps> = ({
 }) => {
   const [activeStoryId, setActiveStoryId] = useState<(typeof CULINARY_STORIES)[number]['id']>('broth');
   const [copiedCode, setCopiedCode] = useState<string | null>(null);
+  const [isReviewsModalOpen, setIsReviewsModalOpen] = useState(false);
+
+  const avgRating = useMemo(() => {
+    if (reviews.length === 0) return '5.0';
+    return (reviews.reduce((acc, r) => acc + r.overallRating, 0) / reviews.length).toFixed(1);
+  }, [reviews]);
+
+  const avgFoodRating = useMemo(() => {
+    if (reviews.length === 0) return '5.0';
+    return (reviews.reduce((acc, r) => acc + r.foodRating, 0) / reviews.length).toFixed(1);
+  }, [reviews]);
+
+  const avgServiceRating = useMemo(() => {
+    if (reviews.length === 0) return '5.0';
+    return (reviews.reduce((acc, r) => acc + r.serviceRating, 0) / reviews.length).toFixed(1);
+  }, [reviews]);
 
   const activeStory = CULINARY_STORIES.find(s => s.id === activeStoryId) ?? CULINARY_STORIES[0];
 
@@ -141,6 +163,17 @@ export const TrangChuKhachHang: React.FC<TrangChuKhachHangProps> = ({
             <button type="button" className="df-hero-btn-ghost" onClick={onOpenNearestBranch}>
               <MapPin size={15} />
               <span>Chọn chi nhánh</span>
+            </button>
+
+            <button
+              type="button"
+              className="df-hero-btn-ghost"
+              onClick={() => setIsReviewsModalOpen(true)}
+            >
+              <Star size={15} fill="#f59e0b" color="#f59e0b" />
+              <span>
+                Đánh giá nhà hàng{reviews.length > 0 ? ` (${avgRating}★ • ${reviews.length})` : ''}
+              </span>
             </button>
           </div>
 
@@ -467,6 +500,172 @@ export const TrangChuKhachHang: React.FC<TrangChuKhachHangProps> = ({
           </div>
         </div>
       </footer>
+
+      {/* Modal Đánh Giá Nhà Hàng cho khách hàng đọc & viết đánh giá sau thanh toán */}
+      {isReviewsModalOpen && (
+        <div
+          className="modal-overlay"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="restaurant-reviews-title"
+          onClick={() => setIsReviewsModalOpen(false)}
+        >
+          <div
+            className="modal-content"
+            onClick={e => e.stopPropagation()}
+            style={{
+              maxWidth: '540px',
+              width: 'calc(100vw - 24px)',
+              maxHeight: '88dvh',
+              borderRadius: '20px',
+              overflow: 'hidden',
+              display: 'flex',
+              flexDirection: 'column',
+              background: '#ffffff',
+            }}
+          >
+            <div
+              className="modal-header"
+              style={{
+                background: '#fdfbf4',
+                borderBottom: '1px solid #ece6d8',
+                padding: '16px 20px',
+                flexShrink: 0,
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                <span
+                  style={{
+                    width: '36px',
+                    height: '36px',
+                    borderRadius: '11px',
+                    background: 'rgba(219, 149, 88, 0.16)',
+                    color: '#b46a2c',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
+                >
+                  <MessageSquareHeart size={19} />
+                </span>
+                <div>
+                  <h3 id="restaurant-reviews-title" style={{ margin: 0, fontSize: '1.08rem', fontWeight: 800, color: '#3d2c1e' }}>
+                    Đánh Giá Nhà Hàng DineFlow
+                  </h3>
+                  <p style={{ margin: 0, fontSize: '0.78rem', color: '#6b6356' }}>
+                    Cảm nhận thực tế từ thực khách đã dùng bữa
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                aria-label="Đóng cửa sổ đánh giá nhà hàng"
+                onClick={() => setIsReviewsModalOpen(false)}
+                style={{ padding: '6px', color: '#8f887a' }}
+              >
+                <X size={19} />
+              </button>
+            </div>
+
+            <div style={{ padding: '16px 20px', overflowY: 'auto', flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', gap: '14px' }}>
+              {/* Tổng hợp điểm số */}
+              <div
+                style={{
+                  background: '#FCF9EA',
+                  border: '1px solid #e6dec8',
+                  borderRadius: '14px',
+                  padding: '14px 16px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: '12px',
+                  flexWrap: 'wrap',
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                  <div style={{ fontSize: '2rem', fontWeight: 900, color: '#b46a2c', lineHeight: 1 }}>
+                    {avgRating}
+                  </div>
+                  <div>
+                    <div style={{ display: 'flex', gap: '2px', marginBottom: '3px' }}>
+                      {[1, 2, 3, 4, 5].map(s => (
+                        <Star key={s} size={15} fill={s <= Math.round(Number(avgRating)) ? '#f59e0b' : 'none'} color="#f59e0b" />
+                      ))}
+                    </div>
+                    <div style={{ fontSize: '0.76rem', color: '#6b6356', fontWeight: 600 }}>
+                      {reviews.length} lượt đánh giá • Món ăn {avgFoodRating}★ • Phục vụ {avgServiceRating}★
+                    </div>
+                  </div>
+                </div>
+
+                {canWriteReview && onOpenWriteReview && (
+                  <button
+                    type="button"
+                    className="btn btn-primary btn-sm"
+                    style={{ borderRadius: '999px', padding: '8px 14px' }}
+                    onClick={() => {
+                      setIsReviewsModalOpen(false);
+                      onOpenWriteReview();
+                    }}
+                  >
+                    <Star size={14} fill="#ffffff" />
+                    <span>Viết đánh giá của bạn</span>
+                  </button>
+                )}
+              </div>
+
+              {/* Danh sách nhận xét */}
+              {reviews.length === 0 ? (
+                <div style={{ textAlign: 'center', padding: '28px 14px', color: '#6b6356', fontSize: '0.86rem' }}>
+                  Chưa có đánh giá nào. Hãy dùng bữa và để lại cảm nhận đầu tiên cho DineFlow sau khi thanh toán nhé!
+                </div>
+              ) : (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                  {reviews.map(review => (
+                    <div
+                      key={review.id}
+                      style={{
+                        border: '1px solid #ece6d8',
+                        borderRadius: '14px',
+                        padding: '13px 15px',
+                        background: '#ffffff',
+                      }}
+                    >
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '8px', marginBottom: '6px' }}>
+                        <div>
+                          <div style={{ fontWeight: 800, fontSize: '0.9rem', color: '#3d2c1e' }}>
+                            {review.customerName || 'Khách tại bàn'}
+                          </div>
+                          <div style={{ fontSize: '0.74rem', color: '#8f887a' }}>
+                            {review.tableName} • {formatDateTime(review.createdAt)}
+                          </div>
+                        </div>
+                        <div style={{ display: 'inline-flex', alignItems: 'center', gap: '2px', flexShrink: 0 }}>
+                          {[1, 2, 3, 4, 5].map(s => (
+                            <Star
+                              key={s}
+                              size={14}
+                              fill={s <= review.overallRating ? '#f59e0b' : 'none'}
+                              color={s <= review.overallRating ? '#f59e0b' : '#cbd5e1'}
+                            />
+                          ))}
+                        </div>
+                      </div>
+                      <p style={{ margin: '0 0 8px', fontSize: '0.84rem', color: '#4a3d31', lineHeight: 1.5 }}>
+                        {review.comment}
+                      </p>
+                      <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', fontSize: '0.73rem', color: '#6b6356', fontWeight: 600 }}>
+                        <span>🍲 Món ăn: {review.foodRating}/5★</span>
+                        <span>🛎️ Phục vụ: {review.serviceRating}/5★</span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
