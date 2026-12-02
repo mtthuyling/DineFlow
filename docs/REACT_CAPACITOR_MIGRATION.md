@@ -68,3 +68,7 @@ Các mốc đã có: 7c05553 audit; 4d1dfb3 API client; 6ae31d1 REST personnel n
 Main remote kiểm tra gần nhất: 10a3c01. Hoang-Lam cũ 87ef0ce là ancestor của toàn bộ phần đang làm; có thể đẩy fast-forward, không cần force push. Git identity Lâm Trần Nguyễn Hoàng được giữ nguyên.
 
 Hướng dẫn chạy/build/deploy: [React + Capacitor](RUN_REACT_CAPACITOR.md), [production readiness](release/PRODUCTION_READINESS.md), [API backend](../backend/README.md). PR là bản review/bàn giao, không tự merge hoặc tuyên bố đã deploy production.
+
+## Bản sửa bổ sung cho Preview
+
+Theo log Vercel của commit 606c860, Preview trước đây bị production guard chặn do chưa có VITE_API_URL. Đã tách build:vercel theo VERCEL_ENV: Preview build để review UI; Production/unknown và APK phát hành tiếp tục kiểm tra HTTPS/JSON. Hai tình huống API rỗng đã thử local: Preview đạt, Production bị chặn. Lỗi quyền Git author là lịch sử; lần Preview mới do người dùng cung cấp đã chạy tới bước build.

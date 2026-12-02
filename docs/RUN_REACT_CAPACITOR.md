@@ -59,3 +59,9 @@ FCM iOS chưa được nghiệm thu và không gửi nhầm APNs token vào endp
 - `npm run build`: kiểm tra TypeScript và gói Web. `npm run build:production`: thêm kiểm tra URL cho phát hành.
 
 Không dùng kết quả fixture để khẳng định tài khoản Firebase thật, camera thiết bị thật, FCM hoặc ngân hàng thật đã nghiệm thu.
+
+## Vercel Preview và Production
+
+Vercel dùng npm run build:vercel. Khi VERCEL_ENV=preview, build phục vụ review giao diện và không bắt buộc backend production đã cấu hình. UI vẫn báo thiếu kết nối/API, không tạo dữ liệu mẫu hay mở quyền Admin. Với production hoặc môi trường không xác định, script gọi kiểm tra HTTPS/JSON nghiêm ngặt trước build. npm run build:production và android:release vẫn luôn kiểm tra.
+
+Nếu project tắt system environment variables, owner cần kiểm tra Enable access to System Environment Variables để VERCEL_ENV phản ánh đúng môi trường: https://vercel.com/docs/environment-variables/system-environment-variables . Không gán một URL frontend vào VITE_API_URL để qua build.

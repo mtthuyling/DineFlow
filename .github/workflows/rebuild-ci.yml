@@ -25,7 +25,11 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run lint
-      - run: npm run build
+      - name: Build Vercel Preview without production API settings
+        run: npm run build:vercel
+        env:
+          VERCEL_ENV: preview
+          VITE_API_URL: ''
       - uses: shivammathur/setup-php@v2
         with:
           php-version: '8.3'
