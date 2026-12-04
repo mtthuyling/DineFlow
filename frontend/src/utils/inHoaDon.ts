@@ -7,6 +7,10 @@ export interface PrintReceiptOptions {
   receiptType?: 'paid' | 'provisional';
 }
 
+const BANK_BIN = 'BIDV';
+const BANK_ACCOUNT_NO = '7610601622';
+const BANK_ACCOUNT_NAME = "DineFlow's Restaurant";
+
 const PAYMENT_METHOD_LABEL: Record<PaymentMethod, string> = {
   vietqr: 'Chuyển khoản VietQR',
   momo: 'Ví điện tử MoMo (QR)',
@@ -92,6 +96,25 @@ export function buildOrderReceiptHtml(order: Order, options: PrintReceiptOptions
   const branchName = branch?.name || 'DineFlow Restaurant';
   const branchAddress = branch?.address || '';
   const branchPhone = branch?.phone || '';
+
+  const roundedTotal = Math.max(0, Math.round(order.total));
+  const transferNote = `DINEFLOW ${formatSTT(order.sequenceNumber)} ${order.tableName}`.replace(/#/g, '');
+  const vietQrUrl = `https://img.vietqr.io/image/${BANK_BIN}-${BANK_ACCOUNT_NO}-qr_only.png?amount=${roundedTotal}&addInfo=${encodeURIComponent(transferNote)}&accountName=${encodeURIComponent(BANK_ACCOUNT_NAME)}`;
+
+  const qrPaymentSection =
+    roundedTotal > 0
+      ? `
+    <div class="qr-box">
+      <div class="qr-title">QUÉT MÃ QR THANH TOÁN (VIETQR)</div>
+      <img class="qr-img" src="${escapeHtml(vietQrUrl)}" alt="Mã QR thanh toán VietQR" />
+      <div class="qr-info">
+        <div><strong>${escapeHtml(BANK_BIN)}</strong> • STK: <strong>${escapeHtml(BANK_ACCOUNT_NO)}</strong></div>
+        <div>Chủ TK: ${escapeHtml(BANK_ACCOUNT_NAME)}</div>
+        <div>Nội dung: <strong>${escapeHtml(transferNote)}</strong></div>
+      </div>
+    </div>
+      `
+      : '';
 
   return `<!doctype html>
 <html lang="vi">
@@ -208,6 +231,35 @@ export function buildOrderReceiptHtml(order: Order, options: PrintReceiptOptions
         font-size: 11px;
         color: #554c43;
       }
+      .qr-box {
+        margin-top: 10px;
+        padding: 10px 6px 8px;
+        border-top: 1px dashed #8a7f73;
+        text-align: center;
+      }
+      .qr-title {
+        font-size: 11px;
+        font-weight: 800;
+        letter-spacing: 0.03em;
+        margin-bottom: 6px;
+        color: #1f1914;
+      }
+      .qr-img {
+        width: 148px;
+        height: 148px;
+        display: block;
+        margin: 0 auto 6px;
+        padding: 4px;
+        border: 1px solid #d4ccc2;
+        border-radius: 6px;
+        background: #ffffff;
+        object-fit: contain;
+      }
+      .qr-info {
+        font-size: 10.5px;
+        color: #3f3730;
+        line-height: 1.4;
+      }
     </style>
   </head>
   <body>
@@ -252,6 +304,8 @@ export function buildOrderReceiptHtml(order: Order, options: PrintReceiptOptions
         <span>${escapeHtml(formatVND(order.total))}</span>
       </div>
     </div>
+
+    ${qrPaymentSection}
 
     <div class="footer">
       <div><strong>${isProvisional ? 'Vui lòng kiểm tra hóa đơn trước khi thanh toán.' : 'Cảm ơn quý khách đã dùng bữa tại DineFlow!'}</strong></div>
@@ -298,7 +352,10 @@ export function printOrderReceipt(order: Order, options: PrintReceiptOptions = {
       }, 1000);
     };
 
+    let printed = false;
     const triggerPrint = () => {
+      if (printed) return;
+      printed = true;
       try {
         iframe.contentWindow?.focus();
         iframe.contentWindow?.print();
@@ -309,7 +366,25 @@ export function printOrderReceipt(order: Order, options: PrintReceiptOptions = {
       }
     };
 
-    window.setTimeout(triggerPrint, 180);
+    // Chờ ảnh mã QR thanh toán trong hóa đơn tải xong trước khi gọi lệnh in (tối đa 1.8 giây)
+    const images = Array.from(frameDoc.querySelectorAll('img'));
+    const pendingImages = images.filter(img => !img.complete);
+    if (pendingImages.length === 0) {
+      window.setTimeout(triggerPrint, 180);
+    } else {
+      let remaining = pendingImages.length;
+      const onImgDone = () => {
+        remaining -= 1;
+        if (remaining <= 0) {
+          window.setTimeout(triggerPrint, 120);
+        }
+      };
+      pendingImages.forEach(img => {
+        img.addEventListener('load', onImgDone, { once: true });
+        img.addEventListener('error', onImgDone, { once: true });
+      });
+      window.setTimeout(triggerPrint, 1800);
+    }
     return true;
   } catch {
     return false;
