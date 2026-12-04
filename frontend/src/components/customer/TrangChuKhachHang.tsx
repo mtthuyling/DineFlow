@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import {
-  ArrowRight, Award, Bookmark, BookmarkCheck, Check, Clock, MapPin,
+  ArrowRight, Award, Bell, Bookmark, BookmarkCheck, Check, Clock, MapPin,
   MessageSquareHeart, Phone, QrCode, Sparkles, Star, UserPlus, UtensilsCrossed, X,
 } from 'lucide-react';
 import type { Branch, MenuItem, Review, Table, Voucher } from '../../types';
@@ -21,6 +21,7 @@ interface TrangChuKhachHangProps {
   onOpenWriteReview?: () => void;
   onExploreMenu: () => void;
   onOpenQr: () => void;
+  onOpenCallStaff: () => void;
   onOpenNearestBranch: () => void;
   onOpenMember: () => void;
   onSelectItem: (item: MenuItem) => void;
@@ -80,6 +81,7 @@ export const TrangChuKhachHang: React.FC<TrangChuKhachHangProps> = ({
   onOpenWriteReview,
   onExploreMenu,
   onOpenQr,
+  onOpenCallStaff,
   onOpenNearestBranch,
   onOpenMember,
   onSelectItem,
@@ -175,6 +177,11 @@ export const TrangChuKhachHang: React.FC<TrangChuKhachHangProps> = ({
                 <span>Quét mã QR tại bàn</span>
               </button>
             )}
+
+            <button type="button" className="df-hero-btn-ghost" onClick={onOpenCallStaff}>
+              <Bell size={15} />
+              <span>Gọi nhân viên</span>
+            </button>
 
             <button type="button" className="df-hero-btn-ghost" onClick={onOpenNearestBranch}>
               <MapPin size={15} />
