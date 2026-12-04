@@ -176,6 +176,17 @@ service cloud.firestore {
         && (!('createdAt' in data) || (data.createdAt is number && data.createdAt >= 0));
     }
 
+    function isValidCustomerSelfUpdate(data) {
+      return data.keys().hasAll(['name', 'role', 'status'])
+        && data.role == 'customer'
+        && data.status == 'active'
+        && data.name is string
+        && data.name.size() >= 2
+        && data.name.size() <= 80
+        && (!('phone' in data) || (data.phone is string && data.phone.size() <= 30))
+        && (!('updatedAt' in data) || ((data.updatedAt is number && data.updatedAt >= 0) || data.updatedAt is timestamp));
+    }
+
     function isValidAdminCustomerUpdate(data) {
       return data.keys().hasAll(['name', 'role', 'status'])
         && data.keys().hasOnly([
@@ -500,12 +511,22 @@ service cloud.firestore {
         && isValidCustomerSelfCreate(request.resource.data);
 
       // Admin/manager đang hoạt động được chỉnh sửa thông tin, điểm, hạng hoặc khóa/mở khóa tài khoản khách hàng.
+      // Khách hàng đang hoạt động được tự cập nhật các trường hồ sơ an toàn của chính mình (name, phone, updatedAt).
       // Tuyệt đối không cho thay đổi vai trò hoặc chỉnh sửa tài khoản nhân sự/quản trị qua quy tắc này.
-      allow update: if isActiveAdminOrManager()
-        && resource.data.role == 'customer'
-        && request.resource.data.role == 'customer'
-        && isValidAdminCustomerUpdate(request.resource.data)
-        && (!('createdAt' in resource.data) || ('createdAt' in request.resource.data && request.resource.data.createdAt == resource.data.createdAt));
+      allow update: if (
+          isActiveAdminOrManager()
+          && resource.data.role == 'customer'
+          && request.resource.data.role == 'customer'
+          && isValidAdminCustomerUpdate(request.resource.data)
+          && (!('createdAt' in resource.data) || ('createdAt' in request.resource.data && request.resource.data.createdAt == resource.data.createdAt))
+        )
+        || (
+          isOwner(uid)
+          && resource.data.role == 'customer'
+          && resource.data.status == 'active'
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'phone', 'updatedAt'])
+          && isValidCustomerSelfUpdate(request.resource.data)
+        );
 
       // Admin/manager đang hoạt động chỉ được xóa hồ sơ khách hàng.
       allow delete: if isActiveAdminOrManager()

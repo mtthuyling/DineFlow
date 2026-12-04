@@ -11,7 +11,7 @@ import {
   sendPasswordResetEmail,
   signInAnonymously,
 } from 'firebase/auth';
-import { doc, getDocFromServer, setDoc } from 'firebase/firestore';
+import { doc, getDocFromServer, setDoc, updateDoc } from 'firebase/firestore';
 import type { User as FirebaseUser } from 'firebase/auth';
 import type { User, UserRole, CustomerMember } from '../types';
 import { firebaseAuth, firebaseDb, isFirebaseConfigured } from '../lib/firebase';
@@ -38,6 +38,7 @@ interface AuthContextType {
   enterGuest: () => void;
   openLogin: (audience?: 'customer' | 'restaurant') => void;
   resetPassword: (email: string) => Promise<void>;
+  updateMemberProfile: (data: { name: string; phone?: string }) => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -474,7 +475,75 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     catch (error) { throw new Error(authErrorMessage(error)); }
   };
 
-  const currentMember: CustomerMember | null = currentUser && currentRole === 'customer' && loginWorkspace(currentUser, 'customer') ? {
+  const updateMemberProfile = async (data: { name: string; phone?: string }) => {
+    if (!firebaseAuth?.currentUser || !firebaseDb || !currentUser) {
+      throw new Error('Vui lòng đăng nhập tài khoản thành viên để cập nhật thông tin.');
+    }
+    if (firebaseAuth.currentUser.isAnonymous) {
+      throw new Error('Tài khoản khách vãng lai không thể cập nhật hồ sơ. Vui lòng đăng ký hoặc đăng nhập Thành viên.');
+    }
+    const cleanName = data.name.trim().slice(0, 80);
+    if (cleanName.length < 2) {
+      throw new Error('Họ và tên phải có ít nhất 2 ký tự.');
+    }
+    const cleanPhone = (data.phone ?? '').trim().slice(0, 30);
+    if (cleanPhone && !/^[0-9+\-\s().]{7,20}$/.test(cleanPhone)) {
+      throw new Error('Số điện thoại không hợp lệ (chỉ gồm 7–20 chữ số).');
+    }
+
+    const identity = firebaseAuth.currentUser;
+    const profileRef = doc(firebaseDb, 'users', identity.uid);
+
+    await updateProfile(identity, { displayName: cleanName }).catch(() => undefined);
+
+    try {
+      const existingSnap = await getDocFromServer(profileRef).catch(() => null);
+      if (existingSnap && existingSnap.exists()) {
+        await updateDoc(profileRef, {
+          name: cleanName,
+          phone: cleanPhone,
+          updatedAt: Date.now(),
+        });
+      } else {
+        const provider: 'email' | 'google' = identity.providerData.some(p => p.providerId === 'google.com')
+          ? 'google'
+          : 'email';
+        await setDoc(profileRef, {
+          name: cleanName,
+          email: (identity.email || currentUser.email || '').trim().toLowerCase(),
+          phone: cleanPhone,
+          role: 'customer',
+          status: 'active',
+          authProvider: provider,
+          points: 0,
+          tier: 'Bronze',
+          createdAt: Date.now(),
+        });
+      }
+    } catch (error) {
+      const code = (error as { code?: string })?.code;
+      if (code === 'permission-denied') {
+        throw new Error('Không thể lưu lên hệ thống. Hãy kiểm tra Firestore Rules mới nhất đã được Publish.');
+      }
+      throw new Error(authErrorMessage(error));
+    }
+
+    setCurrentUser(prev => (prev ? { ...prev, name: cleanName, phone: cleanPhone } : prev));
+    const provider: 'email' | 'google' = identity.providerData.some(p => p.providerId === 'google.com')
+      ? 'google'
+      : 'email';
+    syncCustomerToLocalCrm({
+      id: identity.uid,
+      name: cleanName,
+      email: (identity.email || currentUser.email || '').trim().toLowerCase(),
+      phone: cleanPhone,
+      authProvider: provider,
+    });
+  };
+
+  const isAnonymousGuest = Boolean(firebaseAuth?.currentUser?.isAnonymous);
+  const currentMember: CustomerMember | null =
+    currentUser && !isAnonymousGuest && currentRole === 'customer' && loginWorkspace(currentUser, 'customer') ? {
     id: currentUser.id,
     name: currentUser.name,
     email: currentUser.email,
@@ -489,7 +558,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       currentUser, currentRole, activeBranchId, currentMember,
       loading, authError, isLoginPage, loginAudience,
       login, registerCustomer, loginWithGoogle, linkGoogleAccount, logout, switchRole, setActiveBranchId,
-      memberLogout: logout, enterGuest, openLogin, resetPassword,
+      memberLogout: logout, enterGuest, openLogin, resetPassword, updateMemberProfile,
     }}>
       {children}
     </AuthContext.Provider>
