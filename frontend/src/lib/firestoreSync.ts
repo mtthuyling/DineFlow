@@ -18,6 +18,32 @@ export function isFirebaseSignedIn(): boolean {
   return Boolean(firebaseAuth?.currentUser);
 }
 
+let pendingAnonSignIn: Promise<boolean> | null = null;
+
+/**
+ * Đảm bảo phiên khách vãng lai quét QR có Firebase Auth (ẩn danh) trước khi đọc/ghi Firestore.
+ * Cần bật phương thức "Anonymous" trong Firebase Console -> Authentication -> Sign-in method.
+ */
+export async function ensureFirebaseAuthForGuest(): Promise<boolean> {
+  if (!firebaseAuth) return false;
+  if (firebaseAuth.currentUser) return true;
+  if (!pendingAnonSignIn) {
+    pendingAnonSignIn = signInAnonymously(firebaseAuth)
+      .then(() => true)
+      .catch(err => {
+        console.error(
+          '[FirestoreSync] Không thể đăng nhập ẩn danh Firebase. Hãy bật "Anonymous" trong Firebase Console -> Authentication -> Sign-in method.',
+          err,
+        );
+        return false;
+      })
+      .finally(() => {
+        pendingAnonSignIn = null;
+      });
+  }
+  return pendingAnonSignIn;
+}
+
 /**
  * Chuẩn hóa đối tượng MenuItem đúng schema được phép trong firestore.rules
  * (loại bỏ các trường lạ từ localStorage cũ và đảm bảo đúng kiểu dữ liệu).
@@ -233,6 +259,14 @@ export function sanitizeOrderForCloud(order: Order): Record<string, unknown> {
   if (typeof order.voucherCode === 'string' && order.voucherCode) payload.voucherCode = order.voucherCode.slice(0, 64);
   if (typeof order.paymentMethod === 'string' && order.paymentMethod) payload.paymentMethod = order.paymentMethod;
   if (typeof order.completedAt === 'number') payload.completedAt = order.completedAt;
+  if (Array.isArray(order.mergedTableIds) && order.mergedTableIds.length > 0) {
+    payload.mergedTableIds = order.mergedTableIds.slice(0, 20);
+  }
+  if (typeof order.cancelReason === 'string') payload.cancelReason = order.cancelReason.slice(0, 300);
+  if (typeof order.cancelType === 'string') payload.cancelType = order.cancelType;
+  if (typeof order.lossAmount === 'number' && !Number.isNaN(order.lossAmount)) {
+    payload.lossAmount = Math.max(0, Math.min(1000000000, order.lossAmount));
+  }
   return stripUndefined(payload);
 }
 
@@ -244,10 +278,14 @@ export function sanitizeTableForCloud(table: Table): Record<string, unknown> {
     zone: String(table.zone || 'Tầng 1').slice(0, 128),
     capacity: Math.max(1, Math.min(100, Number(table.capacity) || 4)),
     status: table.status || 'available',
+    currentOrderId: typeof table.currentOrderId === 'string' ? table.currentOrderId.slice(0, 128) : '',
+    mergedWithTableIds: Array.isArray(table.mergedWithTableIds)
+      ? table.mergedWithTableIds.filter((id): id is string => typeof id === 'string' && id.length > 0).slice(0, 20)
+      : [],
     updatedAt: Date.now(),
   };
-  if (typeof table.currentOrderId === 'string' && table.currentOrderId) {
-    payload.currentOrderId = table.currentOrderId.slice(0, 128);
+  if (typeof table.qrCodeUrl === 'string') {
+    payload.qrCodeUrl = table.qrCodeUrl.slice(0, 512);
   }
   return stripUndefined(payload);
 }
@@ -307,6 +345,7 @@ async function withRetry<T>(fn: () => Promise<T>, label: string): Promise<T> {
 
 export async function saveOrderCloud(order: Order): Promise<void> {
   if (!firebaseDb) return;
+  await ensureFirebaseAuthForGuest();
   const clean = sanitizeOrderForCloud(order);
   await withRetry(
     () => setDoc(doc(firebaseDb!, 'orders', String(clean.id)), clean),
@@ -351,6 +390,7 @@ export function subscribeTablesCloud(
 
 export async function saveTableCloud(table: Table): Promise<void> {
   if (!firebaseDb) return;
+  await ensureFirebaseAuthForGuest();
   const clean = sanitizeTableForCloud(table);
   await withRetry(
     () => setDoc(doc(firebaseDb!, 'tables', String(clean.id)), clean, { merge: true }),
@@ -368,13 +408,8 @@ export async function updateTableStatusCloud(
   currentOrderId?: string,
 ): Promise<boolean> {
   if (!firebaseDb || !tableId) return false;
-  if (firebaseAuth && !firebaseAuth.currentUser) {
-    try {
-      await signInAnonymously(firebaseAuth);
-    } catch {
-      return false;
-    }
-  }
+  const authed = await ensureFirebaseAuthForGuest();
+  if (!authed) return false;
   const payload: Record<string, unknown> = {
     status,
     updatedAt: Date.now(),
@@ -437,6 +472,7 @@ export function subscribeStaffCallsCloud(
 
 export async function saveStaffCallCloud(call: StaffCallRequest): Promise<void> {
   if (!firebaseDb) return;
+  await ensureFirebaseAuthForGuest();
   const clean = sanitizeStaffCallForCloud(call);
   await withRetry(
     () => setDoc(doc(firebaseDb!, 'staffCalls', String(clean.id)), clean),

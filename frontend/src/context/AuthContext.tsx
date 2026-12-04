@@ -158,7 +158,19 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           setIsLoginPage(window.location.pathname === '/login');
           setAuthError('');
         } else {
-          setIsLoginPage(window.location.pathname === '/login' || sessionStorage.getItem('dineflow_guest') !== 'true');
+          const params = new URLSearchParams(window.location.search);
+          const hasQrParam = Boolean(params.get('table'));
+          const isGuestSession = sessionStorage.getItem('dineflow_guest') === 'true';
+          if (hasQrParam) {
+            sessionStorage.setItem('dineflow_guest', 'true');
+          }
+          if (firebaseAuth && (hasQrParam || isGuestSession)) {
+            // Tự động đăng nhập ẩn danh để khách quét QR có thể đồng bộ đơn hàng & trạng thái bàn lên Firestore
+            signInAnonymously(firebaseAuth).catch(err =>
+              console.warn('[AuthContext] Anonymous sign-in failed (hãy kiểm tra Anonymous Auth trên Firebase Console):', err),
+            );
+          }
+          setIsLoginPage(window.location.pathname === '/login' || (!hasQrParam && !isGuestSession));
         }
       } catch (error) {
         if (!alive || version !== generation.current) return;
