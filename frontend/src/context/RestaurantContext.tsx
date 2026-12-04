@@ -71,6 +71,7 @@ interface RestaurantContextType {
   updateTableStatus: (tableId: string, status: TableStatus) => void;
   transferTable: (fromTableId: string, toTableId: string) => boolean;
   mergeTables: (sourceTableId: string, targetTableId: string, reason?: string) => boolean;
+  unmergeTable: (tableId: string) => boolean;
   addTable: (table: Omit<Table, 'id'>) => void;
   updateTable: (id: string, table: Partial<Table>) => void;
   deleteTable: (id: string) => void;
@@ -1188,6 +1189,79 @@ export const RestaurantProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     return true;
   };
 
+  const unmergeTable = (tableId: string): boolean => {
+    const targetTable = tables.find(t => t.id === tableId);
+    if (!targetTable) return false;
+
+    const activeOrder = findActiveOrderForTable(tableId);
+    const groupIds = activeOrder?.mergedTableIds && activeOrder.mergedTableIds.length > 1
+      ? Array.from(new Set(activeOrder.mergedTableIds))
+      : targetTable.mergedWithTableIds && targetTable.mergedWithTableIds.length > 1
+        ? Array.from(new Set(targetTable.mergedWithTableIds))
+        : [];
+
+    if (groupIds.length < 2 || !groupIds.includes(tableId)) return false;
+
+    const remainingIds = groupIds.filter(id => id !== tableId);
+    if (remainingIds.length === 0) return false;
+
+    const now = Date.now();
+    const nextMergedIds = remainingIds.length > 1 ? remainingIds : undefined;
+    const nextPrimaryTableId = activeOrder && activeOrder.tableId !== tableId ? activeOrder.tableId : remainingIds[0];
+    const nextTableName = nextMergedIds
+      ? formatMergedTableNames(nextMergedIds)
+      : tables.find(t => t.id === nextPrimaryTableId)?.name || 'Bàn khách';
+
+    if (activeOrder) {
+      const updatedOrder: Order = {
+        ...activeOrder,
+        tableId: nextPrimaryTableId,
+        tableName: nextTableName,
+        mergedTableIds: nextMergedIds,
+        updatedAt: now,
+      };
+      setOrders(prev => prev.map(o => (o.id === activeOrder.id ? updatedOrder : o)));
+      saveOrderCloud(updatedOrder).catch(() => { });
+    }
+
+    const updatedTablesToSave: Table[] = [];
+    setTables(prev =>
+      prev.map(t => {
+        if (t.id === tableId) {
+          const freed: Table = {
+            ...t,
+            status: 'available',
+            currentOrderId: undefined,
+            mergedWithTableIds: undefined,
+          };
+          updatedTablesToSave.push(freed);
+          return freed;
+        }
+        if (remainingIds.includes(t.id)) {
+          const synced: Table = {
+            ...t,
+            currentOrderId: activeOrder ? activeOrder.id : t.currentOrderId,
+            mergedWithTableIds: nextMergedIds,
+          };
+          updatedTablesToSave.push(synced);
+          return synced;
+        }
+        return t;
+      }),
+    );
+
+    updatedTablesToSave.forEach(t => {
+      saveTableCloud(t).catch(() => { });
+    });
+
+    addAuditLog(
+      'Hủy gộp bàn',
+      `Đã tách ${targetTable.name} khỏi nhóm gộp (trả về Trống) — Hóa đơn giữ lại tại ${nextTableName}`,
+    );
+    broadcastSync(`🔓 [Real-time] Đã hủy gộp ${targetTable.name} — Hóa đơn giữ tại ${nextTableName}`);
+    return true;
+  };
+
   const addTable = (tableData: Omit<Table, 'id'>) => {
     const newT: Table = {
       ...tableData,
@@ -2027,6 +2101,7 @@ export const RestaurantProvider: React.FC<{ children: React.ReactNode }> = ({ ch
         updateTableStatus,
         transferTable,
         mergeTables,
+        unmergeTable,
         addTable,
         updateTable,
         deleteTable,

@@ -7,6 +7,7 @@ import {
   Users,
   ArrowRightLeft,
   Merge,
+  Unlink,
   Eye,
   Receipt,
   Utensils,
@@ -36,6 +37,7 @@ export const SoDoBanAn: React.FC<SoDoBanAnProps> = ({
     updateOrderItemStatus,
     transferTable,
     mergeTables,
+    unmergeTable,
   } = useRestaurant();
 
   const { activeBranchId, switchRole } = useAuth();
@@ -564,6 +566,34 @@ export const SoDoBanAn: React.FC<SoDoBanAnProps> = ({
                       <Merge size={15} color="#2563eb" />
                       <span>Gộp bàn</span>
                     </button>
+
+                    {((currentTableOrder.mergedTableIds?.length || 0) > 1 ||
+                      (selectedTable.mergedWithTableIds?.length || 0) > 1) && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (
+                            window.confirm(
+                              `Hủy gộp ${selectedTable.name} khỏi nhóm "${currentTableOrder.tableName}"?\n\n• ${selectedTable.name} sẽ trả về trạng thái TRỐNG.\n• Hóa đơn hiện tại sẽ được giữ lại ở bàn còn lại trong nhóm.`
+                            )
+                          ) {
+                            unmergeTable(selectedTable.id);
+                          }
+                        }}
+                        className="btn btn-secondary btn-sm"
+                        style={{
+                          width: '100%',
+                          justifyContent: 'flex-start',
+                          color: '#b91c1c',
+                          borderColor: '#fecaca',
+                          background: '#fef2f2',
+                          fontWeight: 700,
+                        }}
+                      >
+                        <Unlink size={15} color="#dc2626" />
+                        <span>Hủy gộp bàn ({selectedTable.name})</span>
+                      </button>
+                    )}
                   </>
                 )}
               </div>

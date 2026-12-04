@@ -9,13 +9,14 @@ import {
   Trash2,
   ExternalLink,
   ArrowRightLeft,
+  Unlink,
   X,
 } from 'lucide-react';
 import { formatSTT, formatVND } from '../../utils/dinhDang';
 import { MaQRBanModal, printAllTablesQrSheet } from '../common/MaQRBanModal';
 
 export const QuanLyBanVaMaQR: React.FC = () => {
-  const { branches, tables, orders, addTable, deleteTable, setActiveTableId, transferTable } = useRestaurant();
+  const { branches, tables, orders, addTable, deleteTable, setActiveTableId, transferTable, unmergeTable } = useRestaurant();
   const { activeBranchId, switchRole } = useAuth();
   const activeBranch = branches.find(b => b.id === activeBranchId) || branches[0];
 
@@ -142,20 +143,47 @@ export const QuanLyBanVaMaQR: React.FC = () => {
                   </td>
                   <td style={{ padding: '14px 18px', textAlign: 'right' }}>
                     <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', flexWrap: 'wrap' }}>
-                      {getActiveOrderForTable(table) && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setTransferSourceTable(table);
-                            setTransferTargetId('');
-                          }}
-                          className="btn btn-secondary btn-sm"
-                          style={{ padding: '5px 8px', fontSize: '0.78rem', color: '#b45309', borderColor: '#f5d0a9', background: '#FCF9EA' }}
-                          title="Chuyển bàn kèm toàn bộ hóa đơn chưa thanh toán sang bàn trống khác"
-                        >
-                          <ArrowRightLeft size={14} /> Chuyển bàn
-                        </button>
-                      )}
+                      {(() => {
+                        const ord = getActiveOrderForTable(table);
+                        const isMerged = (ord?.mergedTableIds?.length || 0) > 1 || (table.mergedWithTableIds?.length || 0) > 1;
+                        return (
+                          <>
+                            {ord && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setTransferSourceTable(table);
+                                  setTransferTargetId('');
+                                }}
+                                className="btn btn-secondary btn-sm"
+                                style={{ padding: '5px 8px', fontSize: '0.78rem', color: '#b45309', borderColor: '#f5d0a9', background: '#FCF9EA' }}
+                                title="Chuyển bàn kèm toàn bộ hóa đơn chưa thanh toán sang bàn trống khác"
+                              >
+                                <ArrowRightLeft size={14} /> Chuyển bàn
+                              </button>
+                            )}
+                            {isMerged && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  if (
+                                    window.confirm(
+                                      `Hủy gộp ${table.name} khỏi nhóm gộp? ${table.name} sẽ về trạng thái Trống, hóa đơn giữ lại ở bàn còn lại.`
+                                    )
+                                  ) {
+                                    unmergeTable(table.id);
+                                  }
+                                }}
+                                className="btn btn-secondary btn-sm"
+                                style={{ padding: '5px 8px', fontSize: '0.78rem', color: '#b91c1c', borderColor: '#fecaca', background: '#fef2f2' }}
+                                title="Hủy gộp bàn này khỏi nhóm bàn gộp"
+                              >
+                                <Unlink size={14} /> Hủy gộp
+                              </button>
+                            )}
+                          </>
+                        );
+                      })()}
                       <button
                         onClick={() => handleTestScan(table)}
                         className="btn btn-secondary btn-sm"
