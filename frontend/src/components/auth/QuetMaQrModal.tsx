@@ -42,17 +42,7 @@ export const QuetMaQrModal: React.FC<QuetMaQrModalProps> = ({
     'idle' | 'prompt' | 'requesting' | 'active' | 'unsupported' | 'denied'
   >('idle');
   const [manualInput, setManualInput] = useState('');
-  const [selectedBranchId, setSelectedBranchId] = useState(branches[0]?.id || 'b-q1');
-  const [selectedTableId, setSelectedTableId] = useState('');
   const [error, setError] = useState('');
-
-  const branchTables = tables.filter(t => t.branchId === selectedBranchId);
-
-  useEffect(() => {
-    if (branchTables.length > 0 && !branchTables.some(t => t.id === selectedTableId)) {
-      setSelectedTableId(branchTables[0].id);
-    }
-  }, [selectedBranchId, branchTables, selectedTableId]);
 
   const stopCamera = useCallback(() => {
     if (rafRef.current !== null) {
@@ -216,11 +206,6 @@ export const QuetMaQrModal: React.FC<QuetMaQrModalProps> = ({
     applyQrPayload(manualInput);
   };
 
-  const handleQuickEnterTable = () => {
-    if (!selectedBranchId || !selectedTableId) return;
-    applyQrPayload(`/?branch=${encodeURIComponent(selectedBranchId)}&table=${encodeURIComponent(selectedTableId)}`);
-  };
-
   return (
     <div className="modal-overlay" onClick={onClose} role="dialog" aria-modal="true" aria-labelledby="qr-modal-title">
       <div
@@ -345,9 +330,9 @@ export const QuetMaQrModal: React.FC<QuetMaQrModalProps> = ({
                     : cameraState === 'requesting'
                       ? 'Đang mở yêu cầu cấp quyền Camera từ trình duyệt…'
                       : cameraState === 'denied'
-                        ? 'Trình duyệt chưa được cấp quyền Camera. Bạn có thể cấp quyền lại hoặc chọn bàn bên dưới.'
+                        ? 'Trình duyệt chưa được cấp quyền Camera. Hãy cấp quyền lại để quét mã QR đặt trên bàn hoặc dán link QR bên dưới.'
                         : cameraState === 'unsupported'
-                          ? 'Thiết bị chưa hỗ trợ mở Camera trực tiếp. Hãy dán mã QR hoặc chọn bàn bên dưới.'
+                          ? 'Thiết bị chưa hỗ trợ mở Camera trực tiếp. Hãy dùng camera điện thoại quét mã QR trên bàn hoặc dán link QR bên dưới.'
                           : 'Đang kiểm tra quyền Camera…'}
                 </div>
                 {(cameraState === 'prompt' || cameraState === 'denied') && (
@@ -394,7 +379,7 @@ export const QuetMaQrModal: React.FC<QuetMaQrModalProps> = ({
                 type="text"
                 value={manualInput}
                 onChange={e => setManualInput(e.target.value)}
-                placeholder="Hoặc dán link QR / mã bàn (vd: t-q1-01)"
+                placeholder="Hoặc dán đường dẫn từ mã QR trên bàn"
                 style={{
                   width: '100%',
                   padding: '9px 12px 9px 32px',
@@ -419,89 +404,9 @@ export const QuetMaQrModal: React.FC<QuetMaQrModalProps> = ({
                 whiteSpace: 'nowrap',
               }}
             >
-              Mở bàn
+              Xác nhận QR
             </button>
           </form>
-
-          {/* Chọn nhanh Chi nhánh & Bàn */}
-          <div
-            style={{
-              padding: '12px 14px',
-              borderRadius: 12,
-              background: '#FCF9EA',
-              border: '1px solid #e6e0cc',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: 10,
-            }}
-          >
-            <div style={{ fontSize: 12, fontWeight: 700, color: '#6b6356' }}>
-              Hoặc chọn nhanh chi nhánh &amp; số bàn của bạn:
-            </div>
-            <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', gap: 8, width: '100%' }}>
-              <select
-                value={selectedBranchId}
-                onChange={e => setSelectedBranchId(e.target.value)}
-                style={{
-                  width: '100%',
-                  minWidth: 0,
-                  maxWidth: '100%',
-                  boxSizing: 'border-box',
-                  padding: '8px 10px',
-                  borderRadius: 9,
-                  border: '1px solid #ddd8c9',
-                  background: '#ffffff',
-                  fontSize: 12.5,
-                  color: '#3d2c1e',
-                  overflow: 'hidden',
-                  textOverflow: 'ellipsis',
-                }}
-              >
-                {branches.map(b => (
-                  <option key={b.id} value={b.id}>{b.name.split(' (')[0]}</option>
-                ))}
-              </select>
-              <select
-                value={selectedTableId}
-                onChange={e => setSelectedTableId(e.target.value)}
-                style={{
-                  width: '100%',
-                  minWidth: 0,
-                  maxWidth: '100%',
-                  boxSizing: 'border-box',
-                  padding: '8px 10px',
-                  borderRadius: 9,
-                  border: '1px solid #ddd8c9',
-                  background: '#ffffff',
-                  fontSize: 12.5,
-                  color: '#3d2c1e',
-                  overflow: 'hidden',
-                  textOverflow: 'ellipsis',
-                }}
-              >
-                {branchTables.map(t => (
-                  <option key={t.id} value={t.id}>{t.name}</option>
-                ))}
-              </select>
-            </div>
-            <button
-              type="button"
-              onClick={handleQuickEnterTable}
-              style={{
-                width: '100%',
-                padding: '9px 14px',
-                borderRadius: 10,
-                border: '1.5px solid #DB9558',
-                background: '#ffffff',
-                color: '#b46a2c',
-                fontWeight: 700,
-                fontSize: 13,
-                cursor: 'pointer',
-              }}
-            >
-              Vào thực đơn tại bàn đã chọn
-            </button>
-          </div>
         </div>
       </div>
     </div>
