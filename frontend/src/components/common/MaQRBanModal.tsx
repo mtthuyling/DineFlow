@@ -253,9 +253,17 @@ export const MaQRBanModal: React.FC<MaQRBanModalProps> = ({
       <div
         className="modal-content"
         onClick={e => e.stopPropagation()}
-        style={{ maxWidth: '470px', width: '100%', borderRadius: '22px', overflow: 'hidden' }}
+        style={{
+          maxWidth: '470px',
+          width: 'calc(100vw - 24px)',
+          maxHeight: '90dvh',
+          borderRadius: '22px',
+          overflow: 'hidden',
+          display: 'flex',
+          flexDirection: 'column',
+        }}
       >
-        <div className="modal-header" style={{ background: '#FCF9EA' }}>
+        <div className="modal-header" style={{ background: '#FCF9EA', flexShrink: 0 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
             <div
               style={{
@@ -285,7 +293,17 @@ export const MaQRBanModal: React.FC<MaQRBanModalProps> = ({
           </button>
         </div>
 
-        <div className="modal-body" style={{ padding: '20px', textAlign: 'center' }}>
+        <div
+          className="modal-body"
+          style={{
+            padding: '20px',
+            textAlign: 'center',
+            overflowY: 'auto',
+            flex: 1,
+            minHeight: 0,
+            WebkitOverflowScrolling: 'touch',
+          }}
+        >
           {/* Khung xem trước Thẻ QR đặt bàn */}
           <div
             style={{
