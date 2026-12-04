@@ -52,12 +52,12 @@ export const ThanhToanDonHangModal: React.FC<ThanhToanDonHangModalProps> = ({
   const { currentRole, currentMember, openLogin } = useAuth();
   const canPrintReceipt = currentRole === 'staff' || currentRole === 'admin' || currentRole === 'manager';
   const [method, setMethod] = useState<PaymentMethod>('vietqr');
-  const isCustomerCashPending = !canPrintReceipt && method === 'cash';
+  const isCustomerView = !canPrintReceipt;
   const [useStaticQrFallback, setUseStaticQrFallback] = useState(false);
   const [momoQrDataUrl, setMomoQrDataUrl] = useState<string>('');
   const [isProcessing, setIsProcessing] = useState(false);
   const [isCompleted, setIsCompleted] = useState(false);
-  const [isCashRequestSent, setIsCashRequestSent] = useState(false);
+  const [isPaymentRequestSent, setIsPaymentRequestSent] = useState(false);
   const [completedOrder, setCompletedOrder] = useState<Order | null>(null);
 
   // Quản lý thẻ ngân hàng liên kết dành cho khách đã đăng ký thành viên
@@ -155,19 +155,27 @@ export const ThanhToanDonHangModal: React.FC<ThanhToanDonHangModalProps> = ({
   const handleConfirmPayment = () => {
     setIsProcessing(true);
 
-    // Khách hàng chọn Tiền mặt: TUYỆT ĐỐI KHÔNG tự đánh dấu đã thanh toán (tránh tăng doanh thu ảo khi chưa thu tiền).
-    // Chỉ chuyển đơn sang Chờ thanh toán và gọi nhân viên đến bàn thu tiền & xác nhận.
-    if (!canPrintReceipt && method === 'cash') {
+    // Khách hàng TUYỆT ĐỐI KHÔNG tự đánh dấu đã thanh toán cho bất kỳ phương thức nào (chống gian lận doanh thu ảo).
+    // Chỉ chuyển đơn sang Chờ thanh toán và gọi nhân viên kiểm tra tiền mặt / biến động số dư rồi xác nhận.
+    if (isCustomerView) {
+      const methodLabel =
+        method === 'cash'
+          ? 'Tiền mặt tại bàn'
+          : method === 'vietqr'
+            ? 'Chuyển khoản VietQR'
+            : method === 'momo'
+              ? 'Ví MoMo QR'
+              : 'Thẻ ngân hàng';
       setTimeout(() => {
         updateOrderStatus(order.id, 'pending_payment');
         callStaff(
           order.branchId,
           order.tableId,
           'request_bill',
-          `Khách yêu cầu thanh toán tiền mặt tại bàn (${formatVND(order.total)})`,
+          `Khách báo thanh toán (${methodLabel}) — Tổng ${formatVND(order.total)}`,
         );
         setIsProcessing(false);
-        setIsCashRequestSent(true);
+        setIsPaymentRequestSent(true);
       }, 450);
       return;
     }
@@ -215,7 +223,7 @@ export const ThanhToanDonHangModal: React.FC<ThanhToanDonHangModalProps> = ({
           </button>
         </div>
 
-        {isCashRequestSent ? (
+        {isPaymentRequestSent ? (
           <div style={{ padding: '32px 20px', textAlign: 'center' }}>
             <div
               style={{
@@ -230,24 +238,29 @@ export const ThanhToanDonHangModal: React.FC<ThanhToanDonHangModalProps> = ({
                 margin: '0 auto 16px auto',
               }}
             >
-              <Banknote size={38} />
+              {method === 'cash' ? <Banknote size={38} /> : <QrCode size={36} />}
             </div>
             <h4 style={{ fontSize: '1.2rem', fontWeight: 800, color: '#92400e', marginBottom: '8px' }}>
-              Đã gửi yêu cầu thanh toán tiền mặt!
+              {method === 'cash'
+                ? 'Đã gửi yêu cầu thanh toán tiền mặt!'
+                : 'Đã gửi yêu cầu xác nhận thanh toán!'}
             </h4>
             <p style={{ fontSize: '0.88rem', color: 'var(--text-muted)', lineHeight: 1.55, marginBottom: '18px' }}>
-              Đơn hàng <strong>{formatSTT(order.sequenceNumber)}</strong> ({formatVND(order.total)}) đã chuyển sang trạng thái <strong>Chờ tính tiền</strong>. Nhân viên phục vụ đang đến bàn <strong>{order.tableName}</strong> để thu tiền mặt và xác nhận hóa đơn cho quý khách.
+              Đơn hàng <strong>{formatSTT(order.sequenceNumber)}</strong> ({formatVND(order.total)}) đã chuyển sang trạng thái <strong>Chờ tính tiền</strong>.{' '}
+              {method === 'cash'
+                ? `Nhân viên phục vụ đang đến bàn ${order.tableName} để thu tiền mặt và xác nhận hóa đơn.`
+                : `Nhân viên thu ngân sẽ kiểm tra giao dịch và xác nhận hoàn tất hóa đơn cho bàn ${order.tableName}.`}
             </p>
             <button
               type="button"
               onClick={() => {
-                setIsCashRequestSent(false);
+                setIsPaymentRequestSent(false);
                 onClose();
               }}
               className="btn btn-primary"
               style={{ borderRadius: '999px', padding: '10px 24px' }}
             >
-              Đã hiểu, chờ nhân viên
+              Đã hiểu, chờ nhân viên xác nhận
             </button>
           </div>
         ) : isCompleted ? (
@@ -777,7 +790,7 @@ export const ThanhToanDonHangModal: React.FC<ThanhToanDonHangModalProps> = ({
           </div>
         )}
 
-        {!isCompleted && !isCashRequestSent && (
+        {!isCompleted && !isPaymentRequestSent && (
           <div
             className="modal-footer"
             style={{
@@ -810,9 +823,11 @@ export const ThanhToanDonHangModal: React.FC<ThanhToanDonHangModalProps> = ({
               }}
             >
               {isProcessing
-                ? 'Đang xử lý...'
-                : isCustomerCashPending
-                  ? 'Gửi yêu cầu thanh toán tiền mặt'
+                ? 'Đang gửi yêu cầu...'
+                : isCustomerView
+                  ? method === 'cash'
+                    ? 'Gửi yêu cầu thu tiền mặt'
+                    : 'Báo đã thanh toán — Chờ xác nhận'
                   : 'Xác nhận Đã Thanh Toán'}
             </button>
           </div>
