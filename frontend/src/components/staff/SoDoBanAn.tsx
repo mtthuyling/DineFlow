@@ -580,11 +580,28 @@ export const SoDoBanAn: React.FC<SoDoBanAnProps> = ({
                 <button onClick={() => setIsTransferModalOpen(false)}><X size={18} /></button>
               </div>
               <div className="modal-body">
-                <p style={{ margin: '0 0 12px', fontSize: '0.8rem', color: 'var(--text-muted)', lineHeight: 1.5 }}>
-                  Hóa đơn chưa thanh toán của <strong>{selectedTable.name}</strong> sẽ được chuyển toàn bộ sang bàn mới đang trống.
-                </p>
+                {currentTableOrder && (
+                  <div
+                    style={{
+                      padding: '10px 12px',
+                      borderRadius: '10px',
+                      background: '#FCF9EA',
+                      border: '1px solid #e7c8a4',
+                      marginBottom: '12px',
+                      fontSize: '0.8rem',
+                      color: '#533416',
+                    }}
+                  >
+                    <div style={{ fontWeight: 800, marginBottom: '2px' }}>
+                      Hóa đơn sẽ chuyển theo: {formatSTT(currentTableOrder.sequenceNumber)} ({currentTableOrder.items.length} món • {formatVND(currentTableOrder.total)})
+                    </div>
+                    <div style={{ fontSize: '0.75rem', color: '#7b5b3c' }}>
+                      Bàn hiện tại: <strong>{selectedTable.name}</strong> ({selectedTable.capacity} chỗ) → sẽ tự động về <strong>Trống</strong> sau khi chuyển.
+                    </div>
+                  </div>
+                )}
                 <label style={{ fontSize: '0.85rem', fontWeight: 700, display: 'block', marginBottom: '8px' }}>
-                  Chọn bàn đích chuyển sang (chỉ chọn bàn TRỐNG):
+                  Chọn bàn trống muốn chuyển sang (ưu tiên bàn rộng hơn lên đầu):
                 </label>
                 <select
                   value={transferTargetId}
@@ -592,10 +609,17 @@ export const SoDoBanAn: React.FC<SoDoBanAnProps> = ({
                   className="form-select"
                 >
                   <option value="">-- Chọn bàn trống --</option>
-                  {branchTables
+                  {[...branchTables]
                     .filter(t => t.id !== selectedTable.id && t.status === 'available')
+                    .sort((a, b) => {
+                      const aLarger = a.capacity > selectedTable.capacity ? 1 : 0;
+                      const bLarger = b.capacity > selectedTable.capacity ? 1 : 0;
+                      if (aLarger !== bLarger) return bLarger - aLarger;
+                      return b.capacity - a.capacity;
+                    })
                     .map(t => (
                       <option key={t.id} value={t.id}>
+                        {t.capacity > selectedTable.capacity ? '★ Rộng hơn • ' : ''}
                         {t.name} ({t.zone} - {t.capacity} chỗ)
                       </option>
                     ))}
@@ -603,7 +627,7 @@ export const SoDoBanAn: React.FC<SoDoBanAnProps> = ({
               </div>
               <div className="modal-footer">
                 <button onClick={() => setIsTransferModalOpen(false)} className="btn btn-secondary">Hủy</button>
-                <button onClick={handleTransfer} disabled={!transferTargetId || !currentTableOrder} className="btn btn-primary">Xác nhận chuyển</button>
+                <button onClick={handleTransfer} disabled={!transferTargetId || !currentTableOrder} className="btn btn-primary">Xác nhận chuyển bàn</button>
               </div>
             </div>
           </div>

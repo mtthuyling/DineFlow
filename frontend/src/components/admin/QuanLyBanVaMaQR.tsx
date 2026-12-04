@@ -8,22 +8,46 @@ import {
   Printer,
   Trash2,
   ExternalLink,
+  ArrowRightLeft,
   X,
 } from 'lucide-react';
+import { formatSTT, formatVND } from '../../utils/dinhDang';
 import { MaQRBanModal, printAllTablesQrSheet } from '../common/MaQRBanModal';
 
 export const QuanLyBanVaMaQR: React.FC = () => {
-  const { branches, tables, addTable, deleteTable, setActiveTableId } = useRestaurant();
+  const { branches, tables, orders, addTable, deleteTable, setActiveTableId, transferTable } = useRestaurant();
   const { activeBranchId, switchRole } = useAuth();
   const activeBranch = branches.find(b => b.id === activeBranchId) || branches[0];
 
   const [selectedTableForQr, setSelectedTableForQr] = useState<Table | null>(null);
+  const [transferSourceTable, setTransferSourceTable] = useState<Table | null>(null);
+  const [transferTargetId, setTransferTargetId] = useState('');
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [tableName, setTableName] = useState('');
   const [tableCapacity, setTableCapacity] = useState(4);
   const [tableZone, setTableZone] = useState<'Tầng 1 - Sảnh chính' | 'Tầng 2 - Ban công' | 'Phòng VIP'>('Tầng 1 - Sảnh chính');
 
   const branchTables = tables.filter(t => t.branchId === activeBranchId);
+
+  const getActiveOrderForTable = (table: Table) =>
+    orders.find(
+      o =>
+        o.status !== 'paid' &&
+        o.status !== 'cancelled' &&
+        o.paymentStatus !== 'paid' &&
+        ((table.currentOrderId && o.id === table.currentOrderId) ||
+          o.tableId === table.id ||
+          Boolean(o.mergedTableIds?.includes(table.id))),
+    );
+
+  const handleConfirmAdminTransfer = () => {
+    if (!transferSourceTable || !transferTargetId) return;
+    const ok = transferTable(transferSourceTable.id, transferTargetId);
+    if (ok) {
+      setTransferSourceTable(null);
+      setTransferTargetId('');
+    }
+  };
 
   const handleAddTable = (e: React.FormEvent) => {
     e.preventDefault();
@@ -117,7 +141,21 @@ export const QuanLyBanVaMaQR: React.FC = () => {
                     </button>
                   </td>
                   <td style={{ padding: '14px 18px', textAlign: 'right' }}>
-                    <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
+                    <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', flexWrap: 'wrap' }}>
+                      {getActiveOrderForTable(table) && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setTransferSourceTable(table);
+                            setTransferTargetId('');
+                          }}
+                          className="btn btn-secondary btn-sm"
+                          style={{ padding: '5px 8px', fontSize: '0.78rem', color: '#b45309', borderColor: '#f5d0a9', background: '#FCF9EA' }}
+                          title="Chuyển bàn kèm toàn bộ hóa đơn chưa thanh toán sang bàn trống khác"
+                        >
+                          <ArrowRightLeft size={14} /> Chuyển bàn
+                        </button>
+                      )}
                       <button
                         onClick={() => handleTestScan(table)}
                         className="btn btn-secondary btn-sm"
@@ -150,6 +188,78 @@ export const QuanLyBanVaMaQR: React.FC = () => {
         onClose={() => setSelectedTableForQr(null)}
         onTestScan={handleTestScan}
       />
+
+      {/* Modal Chuyển bàn kèm hóa đơn cho Admin */}
+      {transferSourceTable && (() => {
+        const activeOrd = getActiveOrderForTable(transferSourceTable);
+        return (
+          <div className="modal-overlay" onClick={() => setTransferSourceTable(null)}>
+            <div className="modal-content" onClick={e => e.stopPropagation()} style={{ maxWidth: '440px' }}>
+              <div className="modal-header">
+                <h3 style={{ margin: 0, fontWeight: 800 }}>Chuyển Bàn — {transferSourceTable.name}</h3>
+                <button type="button" onClick={() => setTransferSourceTable(null)}><X size={18} /></button>
+              </div>
+              <div className="modal-body" style={{ padding: '20px' }}>
+                {activeOrd && (
+                  <div
+                    style={{
+                      padding: '10px 12px',
+                      borderRadius: '10px',
+                      background: '#FCF9EA',
+                      border: '1px solid #e7c8a4',
+                      marginBottom: '14px',
+                      fontSize: '0.82rem',
+                      color: '#533416',
+                    }}
+                  >
+                    <div style={{ fontWeight: 800 }}>
+                      Hóa đơn chuyển theo: {formatSTT(activeOrd.sequenceNumber)} ({activeOrd.items.length} món • {formatVND(activeOrd.total)})
+                    </div>
+                    <div style={{ fontSize: '0.76rem', color: '#7b5b3c', marginTop: '3px' }}>
+                      Bàn hiện tại: <strong>{transferSourceTable.name}</strong> ({transferSourceTable.capacity} chỗ) → sẽ tự chuyển về <strong>Trống</strong> sau khi đổi.
+                    </div>
+                  </div>
+                )}
+                <label className="form-label">Chọn bàn trống muốn chuyển sang (ưu tiên bàn rộng hơn):</label>
+                <select
+                  value={transferTargetId}
+                  onChange={e => setTransferTargetId(e.target.value)}
+                  className="form-select"
+                >
+                  <option value="">-- Chọn bàn trống --</option>
+                  {[...branchTables]
+                    .filter(t => t.id !== transferSourceTable.id && t.status === 'available')
+                    .sort((a, b) => {
+                      const aLarger = a.capacity > transferSourceTable.capacity ? 1 : 0;
+                      const bLarger = b.capacity > transferSourceTable.capacity ? 1 : 0;
+                      if (aLarger !== bLarger) return bLarger - aLarger;
+                      return b.capacity - a.capacity;
+                    })
+                    .map(t => (
+                      <option key={t.id} value={t.id}>
+                        {t.capacity > transferSourceTable.capacity ? '★ Rộng hơn • ' : ''}
+                        {t.name} ({t.zone} - {t.capacity} chỗ)
+                      </option>
+                    ))}
+                </select>
+              </div>
+              <div className="modal-footer">
+                <button type="button" onClick={() => setTransferSourceTable(null)} className="btn btn-secondary">
+                  Hủy
+                </button>
+                <button
+                  type="button"
+                  onClick={handleConfirmAdminTransfer}
+                  disabled={!transferTargetId || !activeOrd}
+                  className="btn btn-primary"
+                >
+                  Xác nhận chuyển bàn
+                </button>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
 
       {/* Modal Thêm Bàn mới */}
       {isAddModalOpen && (

@@ -983,26 +983,43 @@ export const RestaurantProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     const toTable = tables.find(t => t.id === toTableId);
     if (!fromTable || !toTable || fromTableId === toTableId || toTable.status !== 'available') return false;
 
-    // Chỉ chuyển bàn khi bàn cũ đang có hóa đơn chưa thanh toán
-    const activeOrder = findActiveOrderForTable(fromTableId);
-    if (!activeOrder || activeOrder.paymentStatus === 'paid') return false;
+    // Chuyển toàn bộ các hóa đơn chưa thanh toán đang gắn với bàn cũ sang bàn mới (vd: khách đông hơn muốn đổi sang bàn rộng hơn)
+    const activeOrdersForFromTable = orders.filter(
+      o =>
+        o.status !== 'paid' &&
+        o.status !== 'cancelled' &&
+        o.paymentStatus !== 'paid' &&
+        ((fromTable.currentOrderId && o.id === fromTable.currentOrderId) ||
+          o.tableId === fromTableId ||
+          Boolean(o.mergedTableIds?.includes(fromTableId))),
+    );
+    if (activeOrdersForFromTable.length === 0) return false;
 
+    const primaryOrder = activeOrdersForFromTable[0];
     const now = Date.now();
-    const isMergedGroup = Boolean(activeOrder.mergedTableIds && activeOrder.mergedTableIds.length > 1);
-    const nextMergedIds = isMergedGroup
-      ? Array.from(new Set(activeOrder.mergedTableIds!.map(id => (id === fromTableId ? toTableId : id))))
-      : undefined;
-    const nextTableId = activeOrder.tableId === fromTableId ? toTableId : activeOrder.tableId;
-    const nextTableName = nextMergedIds ? formatMergedTableNames(nextMergedIds) : toTable.name;
     const nextStatus: TableStatus = fromTable.status === 'available' ? 'occupied' : fromTable.status;
 
-    const updatedOrder: Order = {
-      ...activeOrder,
-      tableId: nextTableId,
-      tableName: nextTableName,
-      mergedTableIds: nextMergedIds,
-      updatedAt: now,
-    };
+    const updatedOrdersMap = new Map<string, Order>();
+    let primaryNextMergedIds: string[] | undefined = undefined;
+
+    for (const ord of activeOrdersForFromTable) {
+      const isMergedGroup = Boolean(ord.mergedTableIds && ord.mergedTableIds.length > 1);
+      const nextMergedIds = isMergedGroup
+        ? Array.from(new Set(ord.mergedTableIds!.map(id => (id === fromTableId ? toTableId : id))))
+        : undefined;
+      if (ord.id === primaryOrder.id) {
+        primaryNextMergedIds = nextMergedIds;
+      }
+      const nextTableId = ord.tableId === fromTableId ? toTableId : ord.tableId;
+      const nextTableName = nextMergedIds ? formatMergedTableNames(nextMergedIds) : toTable.name;
+      updatedOrdersMap.set(ord.id, {
+        ...ord,
+        tableId: nextTableId,
+        tableName: nextTableName,
+        mergedTableIds: nextMergedIds,
+        updatedAt: now,
+      });
+    }
 
     const updatedTablesToSave: Table[] = [];
     setTables(prev =>
@@ -1016,14 +1033,14 @@ export const RestaurantProvider: React.FC<{ children: React.ReactNode }> = ({ ch
           const moved: Table = {
             ...t,
             status: nextStatus,
-            currentOrderId: activeOrder.id,
-            mergedWithTableIds: nextMergedIds,
+            currentOrderId: primaryOrder.id,
+            mergedWithTableIds: primaryNextMergedIds,
           };
           updatedTablesToSave.push(moved);
           return moved;
         }
-        if (nextMergedIds?.includes(t.id)) {
-          const synced: Table = { ...t, currentOrderId: activeOrder.id, mergedWithTableIds: nextMergedIds };
+        if (primaryNextMergedIds?.includes(t.id)) {
+          const synced: Table = { ...t, currentOrderId: primaryOrder.id, mergedWithTableIds: primaryNextMergedIds };
           updatedTablesToSave.push(synced);
           return synced;
         }
@@ -1034,14 +1051,31 @@ export const RestaurantProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       saveTableCloud(t).catch(() => { });
     });
 
-    setOrders(prev => prev.map(ord => (ord.id === activeOrder.id ? updatedOrder : ord)));
-    saveOrderCloud(updatedOrder).catch(() => { });
+    setOrders(prev => prev.map(ord => updatedOrdersMap.get(ord.id) || ord));
+    updatedOrdersMap.forEach(updatedOrd => {
+      saveOrderCloud(updatedOrd).catch(() => { });
+    });
+
+    // Chuyển luôn các yêu cầu gọi phục vụ đang chờ của bàn cũ sang bàn mới để nhân viên phục vụ đúng bàn
+    const pendingCallsToMove = staffCalls.filter(c => c.status === 'pending' && c.tableId === fromTableId);
+    if (pendingCallsToMove.length > 0) {
+      setStaffCalls(prev =>
+        prev.map(c =>
+          c.status === 'pending' && c.tableId === fromTableId
+            ? { ...c, tableId: toTableId, tableName: toTable.name }
+            : c,
+        ),
+      );
+      pendingCallsToMove.forEach(c => {
+        saveStaffCallCloud({ ...c, tableId: toTableId, tableName: toTable.name }).catch(() => { });
+      });
+    }
 
     addAuditLog(
-      'Chuyển bàn',
-      `Chuyển hóa đơn #${activeOrder.sequenceNumber.toString().padStart(3, '0')} từ ${fromTable.name} sang ${toTable.name}`
+      'Chuyển bàn kèm hóa đơn',
+      `Chuyển ${activeOrdersForFromTable.length} hóa đơn (#${primaryOrder.sequenceNumber.toString().padStart(3, '0')}) từ ${fromTable.name} (${fromTable.capacity} chỗ) sang ${toTable.name} (${toTable.capacity} chỗ)`
     );
-    broadcastSync(`🔄 [Real-time] Đã chuyển hóa đơn từ ${fromTable.name} sang ${toTable.name}`);
+    broadcastSync(`🔄 [Real-time] Đã chuyển bàn & hóa đơn từ ${fromTable.name} sang ${toTable.name}`);
     return true;
   };
 
