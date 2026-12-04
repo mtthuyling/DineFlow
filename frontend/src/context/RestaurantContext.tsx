@@ -66,6 +66,7 @@ interface RestaurantContextType {
   // Quản lý Bàn
   activeTableId: string;
   setActiveTableId: (id: string) => void;
+  syncTransferredTableId: (id: string) => void;
   updateTableStatus: (tableId: string, status: TableStatus) => void;
   transferTable: (fromTableId: string, toTableId: string) => boolean;
   mergeTables: (sourceTableId: string, targetTableId: string, reason?: string) => boolean;
@@ -892,6 +893,12 @@ export const RestaurantProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   // Lưu mã bàn đã đồng bộ thành công trạng thái 'occupied' lên Firestore trong phiên quét QR hiện tại
   const syncedOccupiedTableRef = useRef<string | null>(null);
 
+  const syncTransferredTableId = useCallback((nextTableId: string) => {
+    if (!nextTableId || !tablesRef.current.some(t => t.id === nextTableId)) return;
+    syncedOccupiedTableRef.current = nextTableId;
+    setActiveTableIdState(nextTableId);
+  }, []);
+
   const setActiveTableId = useCallback(
     (nextTableId: string) => {
       // Nếu khách hàng đã scan QR cố định một bàn thì không cho tự đổi sang bàn khác (chỉ team nhà hàng mới được chuyển/gộp bàn)
@@ -1520,9 +1527,9 @@ export const RestaurantProvider: React.FC<{ children: React.ReactNode }> = ({ ch
           return t;
         })
       );
-      saveOrderCloud(updatedOrder).catch(() => { });
+      saveOrderCloud(updatedOrder).catch(err => console.warn('[placeOrder] saveOrderCloud (merge) error:', err));
       tablesToSave.forEach(t => {
-        saveTableCloud(t).catch(() => { });
+        updateTableStatusCloud(t.id, 'occupied', existingActiveOrder.id);
       });
       soundEffects.playOrderPlaced();
       const billLabel = existingActiveOrder.mergedTableIds && existingActiveOrder.mergedTableIds.length > 1
@@ -1598,9 +1605,9 @@ export const RestaurantProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     );
 
     // Ghi trực tiếp từng document riêng lẻ lên Cloud Firestore (an toàn 100% khi 10+ bàn đặt đồng thời)
-    saveOrderCloud(newOrder).catch(() => { });
+    saveOrderCloud(newOrder).catch(err => console.warn('[placeOrder] saveOrderCloud error:', err));
     if (table) {
-      saveTableCloud({ ...table, status: 'occupied', currentOrderId: orderId }).catch(() => { });
+      updateTableStatusCloud(table.id, 'occupied', orderId);
     }
 
     // Phát âm thanh báo đặt món
@@ -1788,6 +1795,21 @@ export const RestaurantProvider: React.FC<{ children: React.ReactNode }> = ({ ch
 
     const currentOrder = currentOrdersList.find(o => o.id === orderId);
     const resolvedTableId = explicitTableId || currentOrder?.tableId;
+
+    // Bảo vệ doanh thu: khách hàng tuyệt đối không được tự xác nhận đã thu tiền mặt ('cash') -> chỉ chuyển sang Chờ thanh toán & gọi nhân viên
+    if (currentRole === 'customer' && paymentMethod === 'cash' && currentOrder) {
+      updateOrderStatus(orderId, 'pending_payment');
+      if (resolvedTableId) {
+        updateTableStatusCloud(resolvedTableId, 'pending_payment', orderId);
+      }
+      callStaff(
+        currentOrder.branchId,
+        resolvedTableId || currentOrder.tableId,
+        'request_bill',
+        `Khách yêu cầu thanh toán tiền mặt (${currentOrder.total.toLocaleString('vi-VN')}₫)`,
+      );
+      return;
+    }
     const orderTableName = currentOrder?.tableName || currentTablesList.find(t => t.id === resolvedTableId)?.name || 'Bàn khách';
     const orderTotal = currentOrder?.total || 0;
 
@@ -1950,6 +1972,7 @@ export const RestaurantProvider: React.FC<{ children: React.ReactNode }> = ({ ch
         auditLogs,
         activeTableId,
         setActiveTableId,
+        syncTransferredTableId,
         updateTableStatus,
         transferTable,
         mergeTables,

@@ -47,6 +47,7 @@ export const GiaoDienKhachHang: React.FC = () => {
     reviews,
     activeTableId,
     setActiveTableId,
+    syncTransferredTableId,
     placeOrder,
     cancelOrder,
     updateMenuItem,
@@ -139,6 +140,13 @@ export const GiaoDienKhachHang: React.FC = () => {
       return false;
     }
   });
+  const [trackedOrderId, setTrackedOrderId] = useState<string>(() => {
+    try {
+      return sessionStorage.getItem('df_tracked_order_id') || '';
+    } catch {
+      return '';
+    }
+  });
   const menuSectionRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -216,18 +224,68 @@ export const GiaoDienKhachHang: React.FC = () => {
   const displayTableName = hasBoundTable && matchedTable ? matchedTable.name : 'Chưa xác nhận bàn';
   const currentBranch = branches.find(b => b.id === activeBranchId) || branches[0];
 
-  // Tìm đơn hàng đang hoạt động của bàn này (bao gồm hóa đơn tổng nếu bàn đã được gộp)
+  // Tìm đơn hàng đang hoạt động của bàn này (bao gồm hóa đơn tổng khi gộp bàn VÀ đơn khách vừa đặt dù nhân viên đã chuyển bàn)
   const activeOrder = useMemo(() => {
-    if (!hasBoundTable || !matchedTable) return undefined;
-    return orders.find(
-      o =>
-        o.status !== 'paid' &&
-        o.status !== 'cancelled' &&
-        ((matchedTable.currentOrderId && o.id === matchedTable.currentOrderId) ||
-          o.tableId === matchedTable.id ||
-          Boolean(o.mergedTableIds?.includes(matchedTable.id)))
-    );
-  }, [orders, hasBoundTable, matchedTable]);
+    if (hasBoundTable && matchedTable) {
+      const byTable = orders.find(
+        o =>
+          o.status !== 'paid' &&
+          o.status !== 'cancelled' &&
+          ((matchedTable.currentOrderId && o.id === matchedTable.currentOrderId) ||
+            o.tableId === matchedTable.id ||
+            Boolean(o.mergedTableIds?.includes(matchedTable.id))),
+      );
+      if (byTable) return byTable;
+    }
+    if (trackedOrderId) {
+      return orders.find(
+        o => o.id === trackedOrderId && o.status !== 'paid' && o.status !== 'cancelled',
+      );
+    }
+    return undefined;
+  }, [orders, hasBoundTable, matchedTable, trackedOrderId]);
+
+  // Đồng bộ tự động trackedOrderId và cập nhật bàn hiển thị khi nhân viên chuyển bàn cho khách
+  useEffect(() => {
+    if (activeOrder) {
+      if (activeOrder.id !== trackedOrderId) {
+        setTrackedOrderId(activeOrder.id);
+        try {
+          sessionStorage.setItem('df_tracked_order_id', activeOrder.id);
+        } catch {
+          // ignore storage errors
+        }
+      }
+      const isSameTableOrMerged =
+        activeOrder.tableId === activeTableId ||
+        Boolean(activeTableId && activeOrder.mergedTableIds?.includes(activeTableId));
+      if (!isSameTableOrMerged && activeOrder.tableId) {
+        syncTransferredTableId(activeOrder.tableId);
+        setHasBoundTable(true);
+        try {
+          sessionStorage.setItem('df_qr_table_bound', 'true');
+          const url = new URL(window.location.href);
+          url.searchParams.set('branch', activeOrder.branchId);
+          url.searchParams.set('table', activeOrder.tableId);
+          window.history.replaceState(null, '', `${url.pathname}${url.search}`);
+        } catch {
+          // ignore URL errors
+        }
+      }
+    } else if (trackedOrderId) {
+      const finished = orders.find(
+        o => o.id === trackedOrderId && (o.status === 'paid' || o.status === 'cancelled'),
+      );
+      if (finished) {
+        setTrackedOrderId('');
+        try {
+          sessionStorage.removeItem('df_tracked_order_id');
+        } catch {
+          // ignore storage errors
+        }
+      }
+    }
+  }, [activeOrder, activeTableId, orders, trackedOrderId, syncTransferredTableId]);
 
 // Lọc món ăn theo danh mục, tìm kiếm, mức giá
 const filteredMenuItems = useMemo(() => {
@@ -287,13 +345,19 @@ const handleCheckout = (voucherCode?: string, customerName?: string): string | v
     return 'Vui lòng quét mã QR tại bàn trước khi đặt món.';
   }
   try {
-    placeOrder(
+    const createdOrder = placeOrder(
       currentBranch.id,
       matchedTable.id,
       cartItems,
       voucherCode,
       customerName || (currentMember ? currentMember.name : undefined)
     );
+    setTrackedOrderId(createdOrder.id);
+    try {
+      sessionStorage.setItem('df_tracked_order_id', createdOrder.id);
+    } catch {
+      // ignore storage errors
+    }
     setCartItems([]);
     setIsCartOpen(false);
     setViewMode('tracking');
