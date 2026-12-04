@@ -67,7 +67,15 @@ export const GiaoDienKhachHang: React.FC = () => {
   const [isCallStaffOpen, setIsCallStaffOpen] = useState(false);
   const [isPaymentOpen, setIsPaymentOpen] = useState(false);
   const [isReviewOpen, setIsReviewOpen] = useState(false);
-  const [paidOrderForReview, setPaidOrderForReview] = useState<Order | null>(null);
+  const [paidOrderForReview, setPaidOrderForReview] = useState<Order | null>(() => {
+    try {
+      const raw = sessionStorage.getItem('df_paid_order_for_review');
+      return raw ? (JSON.parse(raw) as Order) : null;
+    } catch {
+      return null;
+    }
+  });
+  const promptedReviewOrderIdRef = useRef<string | null>(null);
   const [paymentModalOrder, setPaymentModalOrder] = useState<Order | null>(null);
   const [isMemberAuthOpen, setIsMemberAuthOpen] = useState(false);
   const [isLocationModalOpen, setIsLocationModalOpen] = useState(false);
@@ -277,6 +285,21 @@ export const GiaoDienKhachHang: React.FC = () => {
         o => o.id === trackedOrderId && (o.status === 'paid' || o.status === 'cancelled'),
       );
       if (finished) {
+        // Nếu đơn vừa được nhân viên xác nhận ĐÃ THANH TOÁN -> lưu lại để khách đánh giá ngay và tự mở popup đánh giá 1 lần
+        if (finished.status === 'paid') {
+          setPaidOrderForReview(finished);
+          try {
+            sessionStorage.setItem('df_paid_order_for_review', JSON.stringify(finished));
+          } catch {
+            // ignore storage errors
+          }
+          if (promptedReviewOrderIdRef.current !== finished.id) {
+            promptedReviewOrderIdRef.current = finished.id;
+            setIsPaymentOpen(false);
+            setPaymentModalOrder(null);
+            setIsReviewOpen(true);
+          }
+        }
         setTrackedOrderId('');
         try {
           sessionStorage.removeItem('df_tracked_order_id');
@@ -533,6 +556,7 @@ return (
           window.scrollTo({ top: 0, behavior: 'smooth' });
         }}
         onOpenQr={() => setIsQrScannerOpen(true)}
+        onOpenCallStaff={() => setIsCallStaffOpen(true)}
         onOpenNearestBranch={() => handleOpenNearestBranch(true)}
         onOpenMember={() => setIsMemberAuthOpen(true)}
         onSelectItem={setSelectedItemForDetail}

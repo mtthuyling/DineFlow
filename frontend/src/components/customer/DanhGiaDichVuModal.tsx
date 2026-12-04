@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Order } from '../../types';
 import { formatSTT } from '../../utils/dinhDang';
 import { X, Star, CheckCircle2 } from 'lucide-react';
@@ -18,6 +18,13 @@ export const DanhGiaDichVuModal: React.FC<DanhGiaDichVuModalProps> = ({ isOpen, 
   const [comment, setComment] = useState('');
   const [customerName, setCustomerName] = useState(order.customerName || 'Khách tại bàn');
   const [isSuccess, setIsSuccess] = useState(false);
+
+  useEffect(() => {
+    if (isOpen) {
+      setCustomerName(order.customerName || 'Khách tại bàn');
+      setIsSuccess(false);
+    }
+  }, [isOpen, order.id, order.customerName]);
 
   if (!isOpen) return null;
 
