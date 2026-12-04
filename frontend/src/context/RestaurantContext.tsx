@@ -33,6 +33,7 @@ import {
   deleteAllStaffCallsCloud,
   deleteMenuItemCloud,
   deleteTableCloud,
+  ensureFirebaseAuthForGuest,
   fetchAllCloudDataOnce,
   isCloudSyncAvailable,
   isFirebaseSignedIn,
@@ -434,6 +435,14 @@ export const RestaurantProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       return;
     }
 
+    // Nếu khách vãng lai chưa có phiên Firebase Auth -> tự động đăng nhập ẩn danh trước khi mở listener
+    // (tránh việc Firestore hủy onSnapshot do permission-denied lúc trang vừa tải)
+    if (!isFirebaseSignedIn()) {
+      ensureFirebaseAuthForGuest().then(ok => {
+        if (!ok) setCloudSyncStatus('permission_denied');
+      });
+    }
+
     const handleCloudErr = (err: unknown) => {
       const code = typeof err === 'object' && err !== null && 'code' in err ? String((err as { code?: unknown }).code) : '';
       if (code.includes('permission-denied')) {
@@ -509,78 +518,80 @@ export const RestaurantProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     }
 
     // 3. Lắng nghe theo từng document riêng lẻ cho `orders`, `tables`, `staffCalls`
-    // -> Cho phép 10+ bàn đặt món, cập nhật bàn và gọi phục vụ CÙNG LÚC mà không bao giờ ghi đè nhau!
-    unsubs.push(
-      subscribeOrdersCloud(
-        (cloudOrders) => {
-          setCloudSyncStatus('connected');
-          setLastSyncedAt(Date.now());
-          // Phát thông báo realtime nếu có đơn hàng mới từ thiết bị/bàn khác gửi tới Bếp hoặc Phục vụ
-          if (cloudReadyRef.current) {
-            const newlyArrived = cloudOrders.filter(
-              o => !knownOrderIdsRef.current.has(o.id) && o.status !== 'paid' && o.status !== 'cancelled'
-            );
-            if (newlyArrived.length > 0 && isRestaurantStaffUser) {
-              soundEffects.playOrderPlaced();
-              const first = newlyArrived[0];
-              showRealtimeBanner(
-                newlyArrived.length === 1
-                  ? `🔔 [Realtime] Đơn mới từ ${first.tableName} (${first.items.length} món)`
-                  : `🔔 [Realtime] Có ${newlyArrived.length} đơn mới từ các bàn vừa gửi tới!`
+    // -> Chỉ mở listener khi đã có phiên Firebase Auth (thành viên, nhân sự, hoặc ẩn danh QR) để không bị Firestore hủy listener vì permission-denied!
+    if (isFirebaseSignedIn()) {
+      unsubs.push(
+        subscribeOrdersCloud(
+          (cloudOrders) => {
+            setCloudSyncStatus('connected');
+            setLastSyncedAt(Date.now());
+            // Phát thông báo realtime nếu có đơn hàng mới từ thiết bị/bàn khác gửi tới Bếp hoặc Phục vụ
+            if (cloudReadyRef.current) {
+              const newlyArrived = cloudOrders.filter(
+                o => !knownOrderIdsRef.current.has(o.id) && o.status !== 'paid' && o.status !== 'cancelled'
               );
+              if (newlyArrived.length > 0 && isRestaurantStaffUser) {
+                soundEffects.playOrderPlaced();
+                const first = newlyArrived[0];
+                showRealtimeBanner(
+                  newlyArrived.length === 1
+                    ? `🔔 [Realtime] Đơn mới từ ${first.tableName} (${first.items.length} món)`
+                    : `🔔 [Realtime] Có ${newlyArrived.length} đơn mới từ các bàn vừa gửi tới!`
+                );
+              }
             }
-          }
-          knownOrderIdsRef.current = new Set(cloudOrders.map(o => o.id));
-          setOrders(prev => {
-            if (JSON.stringify(prev) === JSON.stringify(cloudOrders)) return prev;
-            isRemoteSyncRef.current = true;
-            return cloudOrders;
-          });
-        },
-        handleCloudErr,
-      ),
-    );
+            knownOrderIdsRef.current = new Set(cloudOrders.map(o => o.id));
+            setOrders(prev => {
+              if (JSON.stringify(prev) === JSON.stringify(cloudOrders)) return prev;
+              isRemoteSyncRef.current = true;
+              return cloudOrders;
+            });
+          },
+          handleCloudErr,
+        ),
+      );
 
-    unsubs.push(
-      subscribeTablesCloud(
-        (cloudTables, isEmpty) => {
-          setCloudSyncStatus('connected');
-          setLastSyncedAt(Date.now());
-          if (isEmpty) {
-            if (tablesRef.current.length > 0) {
-              syncAllTablesCloud(tablesRef.current).catch(handleCloudErr);
+      unsubs.push(
+        subscribeTablesCloud(
+          (cloudTables, isEmpty) => {
+            setCloudSyncStatus('connected');
+            setLastSyncedAt(Date.now());
+            if (isEmpty) {
+              if (tablesRef.current.length > 0 && isAdminOrManagerUser) {
+                syncAllTablesCloud(tablesRef.current).catch(handleCloudErr);
+              }
+              return;
             }
-            return;
-          }
-          setTables(prev => {
-            if (JSON.stringify(prev) === JSON.stringify(cloudTables)) return prev;
-            isRemoteSyncRef.current = true;
-            return cloudTables;
-          });
-        },
-        handleCloudErr,
-      ),
-    );
+            setTables(prev => {
+              if (JSON.stringify(prev) === JSON.stringify(cloudTables)) return prev;
+              isRemoteSyncRef.current = true;
+              return cloudTables;
+            });
+          },
+          handleCloudErr,
+        ),
+      );
 
-    unsubs.push(
-      subscribeStaffCallsCloud(
-        (cloudCalls) => {
-          setCloudSyncStatus('connected');
-          setLastSyncedAt(Date.now());
-          setStaffCalls(prev => {
-            if (JSON.stringify(prev) === JSON.stringify(cloudCalls)) return prev;
-            isRemoteSyncRef.current = true;
-            return cloudCalls;
-          });
-        },
-        handleCloudErr,
-      ),
-    );
+      unsubs.push(
+        subscribeStaffCallsCloud(
+          (cloudCalls) => {
+            setCloudSyncStatus('connected');
+            setLastSyncedAt(Date.now());
+            setStaffCalls(prev => {
+              if (JSON.stringify(prev) === JSON.stringify(cloudCalls)) return prev;
+              isRemoteSyncRef.current = true;
+              return cloudCalls;
+            });
+          },
+          handleCloudErr,
+        ),
+      );
+    }
 
     return () => {
       unsubs.forEach(u => u());
     };
-  }, [tabClientId, isAdminOrManagerUser, isRestaurantStaffUser]);
+  }, [tabClientId, currentUser?.id, isAdminOrManagerUser, isRestaurantStaffUser]);
 
   // Đẩy thay đổi của các state cấu hình nhẹ lên Firestore khi người dùng thao tác cục bộ
   // (LƯU Ý: `orders`, `tables`, `staffCalls` được ghi riêng từng document trong từng action để 10+ bàn đặt cùng lúc không ghi đè nhau)
@@ -1527,7 +1538,10 @@ export const RestaurantProvider: React.FC<{ children: React.ReactNode }> = ({ ch
           return t;
         })
       );
-      saveOrderCloud(updatedOrder).catch(err => console.warn('[placeOrder] saveOrderCloud (merge) error:', err));
+      saveOrderCloud(updatedOrder).catch(err => {
+        console.error('[placeOrder] Lỗi đồng bộ đơn hàng gộp lên Firestore:', err);
+        setCloudSyncStatus('permission_denied');
+      });
       tablesToSave.forEach(t => {
         updateTableStatusCloud(t.id, 'occupied', existingActiveOrder.id);
       });
@@ -1605,7 +1619,10 @@ export const RestaurantProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     );
 
     // Ghi trực tiếp từng document riêng lẻ lên Cloud Firestore (an toàn 100% khi 10+ bàn đặt đồng thời)
-    saveOrderCloud(newOrder).catch(err => console.warn('[placeOrder] saveOrderCloud error:', err));
+    saveOrderCloud(newOrder).catch(err => {
+      console.error('[placeOrder] Lỗi đồng bộ đơn hàng mới lên Firestore:', err);
+      setCloudSyncStatus('permission_denied');
+    });
     if (table) {
       updateTableStatusCloud(table.id, 'occupied', orderId);
     }
@@ -1796,8 +1813,8 @@ export const RestaurantProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     const currentOrder = currentOrdersList.find(o => o.id === orderId);
     const resolvedTableId = explicitTableId || currentOrder?.tableId;
 
-    // Bảo vệ doanh thu: khách hàng tuyệt đối không được tự xác nhận đã thu tiền mặt ('cash') -> chỉ chuyển sang Chờ thanh toán & gọi nhân viên
-    if (currentRole === 'customer' && paymentMethod === 'cash' && currentOrder) {
+    // Bảo vệ doanh thu: khách hàng tuyệt đối không được tự xác nhận đã thanh toán ('paid') -> chỉ chuyển sang Chờ thanh toán & gọi nhân viên xác nhận
+    if (currentRole === 'customer' && currentOrder) {
       updateOrderStatus(orderId, 'pending_payment');
       if (resolvedTableId) {
         updateTableStatusCloud(resolvedTableId, 'pending_payment', orderId);
@@ -1806,7 +1823,7 @@ export const RestaurantProvider: React.FC<{ children: React.ReactNode }> = ({ ch
         currentOrder.branchId,
         resolvedTableId || currentOrder.tableId,
         'request_bill',
-        `Khách yêu cầu thanh toán tiền mặt (${currentOrder.total.toLocaleString('vi-VN')}₫)`,
+        `Khách báo thanh toán (${paymentMethod}) — Tổng ${currentOrder.total.toLocaleString('vi-VN')}₫`,
       );
       return;
     }

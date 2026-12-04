@@ -345,7 +345,10 @@ async function withRetry<T>(fn: () => Promise<T>, label: string): Promise<T> {
 
 export async function saveOrderCloud(order: Order): Promise<void> {
   if (!firebaseDb) return;
-  await ensureFirebaseAuthForGuest();
+  const authed = await ensureFirebaseAuthForGuest();
+  if (!authed) {
+    throw new Error('auth/anonymous-disabled');
+  }
   const clean = sanitizeOrderForCloud(order);
   await withRetry(
     () => setDoc(doc(firebaseDb!, 'orders', String(clean.id)), clean),
