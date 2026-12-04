@@ -49,6 +49,7 @@ import {
   syncAllMenuItemsCloud,
   syncAllTablesCloud,
   updateMenuItemAvailabilityCloud,
+  updateTableStatusCloud,
 } from '../lib/firestoreSync';
 
 interface RestaurantContextType {
@@ -105,6 +106,9 @@ interface RestaurantContextType {
 
   // Voucher & Khuyến mãi
   validateVoucher: (code: string, subtotal: number) => { valid: boolean; discount: number; message: string; voucher?: Voucher };
+  savedVoucherCodes: string[];
+  saveMemberVoucher: (code: string) => void;
+  isVoucherUsedByMember: (code: string) => boolean;
   addVoucher: (voucher: Omit<Voucher, 'id' | 'usedCount'>) => void;
   toggleVoucherStatus: (id: string) => void;
 
@@ -179,6 +183,22 @@ export const RestaurantProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     const s = localStorage.getItem('df_vouchers');
     return s ? JSON.parse(s) : initialVouchers;
   });
+
+  const [savedVoucherCodes, setSavedVoucherCodes] = useState<string[]>([]);
+
+  useEffect(() => {
+    if (!currentMember?.id) {
+      setSavedVoucherCodes([]);
+      return;
+    }
+    try {
+      const raw = localStorage.getItem(`df_member_saved_vouchers:${currentMember.id}`);
+      const parsed = raw ? JSON.parse(raw) : [];
+      setSavedVoucherCodes(Array.isArray(parsed) ? parsed.map(c => String(c).toUpperCase()) : []);
+    } catch {
+      setSavedVoucherCodes([]);
+    }
+  }, [currentMember?.id]);
 
   const [reviews, setReviews] = useState<Review[]>(() => {
     const s = localStorage.getItem('df_reviews');
@@ -854,7 +874,11 @@ export const RestaurantProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       }
       setTables(updatedTables);
       changedTables.forEach(t => {
-        saveTableCloud(t).catch(() => { });
+        updateTableStatusCloud(t.id, t.status, t.currentOrderId).then(ok => {
+          if (ok && shouldOccupyNext && t.id === nextTableId) {
+            syncedOccupiedTableRef.current = nextTableId;
+          }
+        });
       });
 
       if (shouldOccupyNext) {
@@ -864,6 +888,9 @@ export const RestaurantProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     },
     [addAuditLog],
   );
+
+  // Lưu mã bàn đã đồng bộ thành công trạng thái 'occupied' lên Firestore trong phiên quét QR hiện tại
+  const syncedOccupiedTableRef = useRef<string | null>(null);
 
   const setActiveTableId = useCallback(
     (nextTableId: string) => {
@@ -884,11 +911,24 @@ export const RestaurantProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     [activeTableId, currentRole, occupyTableForCustomer],
   );
 
-  // Tự động cập nhật trạng thái bàn khi khách mở trực tiếp link QR (?table=...) hoặc quét QR từ màn hình đăng nhập
+  // Tự động cập nhật & đồng bộ cloud trạng thái bàn 'occupied' khi khách mở trực tiếp link QR (?table=...) hoặc sau khi cloud vừa kết nối xong
+  const activeTableStatus = activeTableId ? tables.find(t => t.id === activeTableId)?.status : undefined;
   useEffect(() => {
     if (currentRole !== 'customer' || !activeTableId) return;
-    occupyTableForCustomer(activeTableId);
-  }, [activeTableId, currentRole, occupyTableForCustomer]);
+    if (syncedOccupiedTableRef.current === activeTableId) return;
+
+    const targetTable = tablesRef.current.find(t => t.id === activeTableId);
+    if (!targetTable) return;
+
+    if (targetTable.status === 'available') {
+      occupyTableForCustomer(activeTableId);
+    } else if (targetTable.status === 'occupied') {
+      // Local đã là 'occupied' nhưng cloud có thể chưa nhận được (ví dụ khi mở trực tiếp link QR trước khi signInAnonymously xong) -> đẩy lên Firestore ngay
+      updateTableStatusCloud(activeTableId, 'occupied', targetTable.currentOrderId).then(ok => {
+        if (ok) syncedOccupiedTableRef.current = activeTableId;
+      });
+    }
+  }, [activeTableId, activeTableStatus, currentRole, cloudSyncStatus, currentUser?.id, occupyTableForCustomer]);
 
   const findActiveOrderForTable = (
     tableId: string,
@@ -1257,6 +1297,26 @@ export const RestaurantProvider: React.FC<{ children: React.ReactNode }> = ({ ch
         o.status !== 'cancelled' &&
         o.voucherCode?.toUpperCase() === cleanCode,
     );
+  };
+
+  const saveMemberVoucher = (code: string) => {
+    if (!currentMember?.id || !code.trim()) return;
+    const clean = code.trim().toUpperCase();
+    setSavedVoucherCodes(prev => {
+      if (prev.includes(clean)) return prev;
+      const next = [clean, ...prev];
+      try {
+        localStorage.setItem(`df_member_saved_vouchers:${currentMember.id}`, JSON.stringify(next));
+      } catch {
+        // ignore storage errors
+      }
+      return next;
+    });
+  };
+
+  const isVoucherUsedByMember = (code: string): boolean => {
+    if (!currentMember?.id || !code.trim()) return false;
+    return hasMemberUsedVoucher(currentMember.id, code.trim().toUpperCase());
   };
 
   const validateVoucher = (code: string, subtotal: number) => {
@@ -1914,6 +1974,9 @@ export const RestaurantProvider: React.FC<{ children: React.ReactNode }> = ({ ch
         callStaff,
         fulfillStaffCall,
         validateVoucher,
+        savedVoucherCodes,
+        saveMemberVoucher,
+        isVoucherUsedByMember,
         addVoucher,
         toggleVoucherStatus,
         addReview,

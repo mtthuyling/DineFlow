@@ -1,7 +1,7 @@
-import React, { useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { OrderItem } from '../../types';
 import { formatVND } from '../../utils/dinhDang';
-import { X, Trash2, Plus, Minus, CheckCircle2, AlertCircle, ShoppingBag, UserPlus } from 'lucide-react';
+import { X, Trash2, Plus, Minus, CheckCircle2, AlertCircle, ShoppingBag, UserPlus, Ticket, BookmarkCheck } from 'lucide-react';
 import { useRestaurant } from '../../context/RestaurantContext';
 import { useAuth } from '../../context/AuthContext';
 
@@ -24,7 +24,7 @@ export const GioHangModal: React.FC<GioHangModalProps> = ({
   onCheckout,
   tableName,
 }) => {
-  const { validateVoucher } = useRestaurant();
+  const { vouchers, validateVoucher, savedVoucherCodes, saveMemberVoucher, isVoucherUsedByMember } = useRestaurant();
   const { currentMember, openLogin } = useAuth();
   const [voucherInput, setVoucherInput] = useState('');
   const [appliedVoucher, setAppliedVoucher] = useState<{ code: string; discount: number; message: string } | null>(null);
@@ -32,26 +32,84 @@ export const GioHangModal: React.FC<GioHangModalProps> = ({
   const [checkoutError, setCheckoutError] = useState<string | null>(null);
   const [customerName, setCustomerName] = useState(currentMember ? currentMember.name : '');
 
+  const subtotal = cartItems.reduce((sum, item) => sum + item.price * item.quantity, 0);
+
+  // Đồng bộ tên khách khi đăng nhập thành viên
+  useEffect(() => {
+    if (currentMember?.name && !customerName) {
+      setCustomerName(currentMember.name);
+    }
+  }, [currentMember?.name]);
+
+  // Tự tính lại mức giảm hoặc gỡ voucher khi tổng giỏ hàng thay đổi
+  useEffect(() => {
+    if (!appliedVoucher) return;
+    const res = validateVoucher(appliedVoucher.code, subtotal);
+    if (res.valid) {
+      if (res.discount !== appliedVoucher.discount) {
+        setAppliedVoucher({ code: appliedVoucher.code, discount: res.discount, message: res.message });
+      }
+    } else {
+      setAppliedVoucher(null);
+      setVoucherError(res.message);
+    }
+  }, [subtotal, currentMember?.id]);
+
+  // Chuẩn bị danh sách voucher hiển thị cho thành viên trong giỏ thanh toán (ưu tiên mã đủ điều kiện & đã lưu lên đầu)
+  const memberVoucherOptions = useMemo(() => {
+    if (!currentMember) return [];
+    const active = vouchers.filter(v => v.isActive);
+    return active
+      .map(v => {
+        const cleanCode = v.code.toUpperCase();
+        const isSaved = savedVoucherCodes.includes(cleanCode);
+        const isUsed = isVoucherUsedByMember(cleanCode);
+        const check = validateVoucher(cleanCode, subtotal);
+        const shortfall = Math.max(0, v.minOrderValue - subtotal);
+        const priority = check.valid
+          ? isSaved ? 0 : 1
+          : !isUsed && shortfall > 0 ? 2 : 3;
+        return {
+          voucher: v,
+          cleanCode,
+          isSaved,
+          isUsed,
+          eligible: check.valid,
+          discount: check.discount,
+          reason: check.valid ? '' : check.message,
+          shortfall,
+          priority,
+        };
+      })
+      .sort((a, b) => a.priority - b.priority || b.discount - a.discount);
+  }, [currentMember, vouchers, savedVoucherCodes, subtotal]);
+
   if (!isOpen) return null;
 
-  const subtotal = cartItems.reduce((sum, item) => sum + item.price * item.quantity, 0);
   const discountAmount = appliedVoucher ? appliedVoucher.discount : 0;
   const total = Math.max(0, subtotal - discountAmount);
 
-  const handleApplyVoucher = () => {
-    if (!voucherInput.trim()) {
+  const applyCodeDirectly = (code: string) => {
+    const clean = code.trim().toUpperCase();
+    if (!clean) {
       setVoucherError('Vui lòng nhập mã giảm giá trước khi áp dụng.');
       setAppliedVoucher(null);
       return;
     }
-    const res = validateVoucher(voucherInput, subtotal);
+    const res = validateVoucher(clean, subtotal);
     if (res.valid) {
-      setAppliedVoucher({ code: voucherInput.trim().toUpperCase(), discount: res.discount, message: res.message });
+      saveMemberVoucher(clean);
+      setVoucherInput(clean);
+      setAppliedVoucher({ code: clean, discount: res.discount, message: res.message });
       setVoucherError(null);
     } else {
       setVoucherError(res.message);
       setAppliedVoucher(null);
     }
+  };
+
+  const handleApplyVoucher = () => {
+    applyCodeDirectly(voucherInput);
   };
 
   const handleRemoveVoucher = () => {
@@ -268,6 +326,179 @@ export const GioHangModal: React.FC<GioHangModalProps> = ({
                       <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: '#ef4444', fontSize: '0.8rem', marginTop: '6px' }}>
                         <AlertCircle size={14} />
                         <span>{voucherError}</span>
+                      </div>
+                    )}
+
+                    {/* Danh sách mã ưu đãi đã lưu & voucher đủ điều kiện cho thành viên chọn nhanh */}
+                    {memberVoucherOptions.length > 0 && (
+                      <div style={{ marginTop: '10px' }}>
+                        <div
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'space-between',
+                            marginBottom: '6px',
+                          }}
+                        >
+                          <span
+                            style={{
+                              fontSize: '0.76rem',
+                              fontWeight: 700,
+                              color: '#533416',
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: '5px',
+                            }}
+                          >
+                            <Ticket size={13} color="var(--primary)" />
+                            Mã ưu đãi khách hàng ({memberVoucherOptions.filter(o => o.eligible).length} mã đủ điều kiện)
+                          </span>
+                          {savedVoucherCodes.length > 0 && (
+                            <span style={{ fontSize: '0.7rem', color: 'var(--primary)', fontWeight: 700 }}>
+                              Đã lưu {savedVoucherCodes.length} mã
+                            </span>
+                          )}
+                        </div>
+
+                        <div
+                          style={{
+                            display: 'flex',
+                            flexDirection: 'column',
+                            gap: '7px',
+                            maxHeight: '210px',
+                            overflowY: 'auto',
+                            paddingRight: '2px',
+                          }}
+                        >
+                          {memberVoucherOptions.map(opt => {
+                            const isSelected = appliedVoucher?.code === opt.cleanCode;
+                            return (
+                              <div
+                                key={opt.voucher.id}
+                                style={{
+                                  padding: '9px 11px',
+                                  borderRadius: '10px',
+                                  border: isSelected
+                                    ? '1.5px solid #16a34a'
+                                    : opt.eligible
+                                      ? '1px solid #e7c8a4'
+                                      : '1px solid #e5e7eb',
+                                  background: isSelected
+                                    ? '#f0fdf4'
+                                    : opt.eligible
+                                      ? '#FCF9EA'
+                                      : '#f8fafc',
+                                  opacity: opt.eligible ? 1 : 0.68,
+                                  display: 'flex',
+                                  alignItems: 'center',
+                                  justifyContent: 'space-between',
+                                  gap: '10px',
+                                }}
+                              >
+                                <div style={{ minWidth: 0, flex: 1 }}>
+                                  <div style={{ display: 'flex', alignItems: 'center', gap: '5px', flexWrap: 'wrap' }}>
+                                    <span
+                                      style={{
+                                        fontSize: '0.78rem',
+                                        fontWeight: 800,
+                                        color: '#533416',
+                                        letterSpacing: '0.02em',
+                                      }}
+                                    >
+                                      {opt.voucher.code}
+                                    </span>
+                                    <span
+                                      style={{
+                                        fontSize: '0.7rem',
+                                        fontWeight: 700,
+                                        padding: '1px 6px',
+                                        borderRadius: '999px',
+                                        background: '#fff',
+                                        color: 'var(--primary)',
+                                        border: '1px solid #edd4b6',
+                                      }}
+                                    >
+                                      {opt.voucher.discountType === 'percent'
+                                        ? `Giảm ${opt.voucher.discountValue}%`
+                                        : `Giảm ${formatVND(opt.voucher.discountValue)}`}
+                                    </span>
+                                    {opt.isSaved && (
+                                      <span
+                                        style={{
+                                          fontSize: '0.66rem',
+                                          fontWeight: 700,
+                                          padding: '1px 6px',
+                                          borderRadius: '999px',
+                                          background: '#eef6ea',
+                                          color: '#4c6b3f',
+                                          display: 'inline-flex',
+                                          alignItems: 'center',
+                                          gap: '2px',
+                                        }}
+                                      >
+                                        <BookmarkCheck size={10} />
+                                        Đã lưu
+                                      </span>
+                                    )}
+                                  </div>
+
+                                  <div
+                                    style={{
+                                      fontSize: '0.72rem',
+                                      color: 'var(--text-muted)',
+                                      marginTop: '3px',
+                                      lineHeight: 1.35,
+                                    }}
+                                  >
+                                    {opt.eligible ? (
+                                      <span style={{ color: '#15803d', fontWeight: 600 }}>
+                                        Đủ điều kiện • Tiết kiệm {formatVND(opt.discount)}
+                                      </span>
+                                    ) : opt.isUsed ? (
+                                      <span style={{ color: '#64748b' }}>Đã sử dụng (giới hạn 1 lần/thành viên)</span>
+                                    ) : opt.shortfall > 0 ? (
+                                      <span style={{ color: '#b45309' }}>
+                                        Mua thêm {formatVND(opt.shortfall)} để đủ đơn tối thiểu {formatVND(opt.voucher.minOrderValue)}
+                                      </span>
+                                    ) : (
+                                      <span style={{ color: '#64748b' }}>{opt.reason}</span>
+                                    )}
+                                  </div>
+                                </div>
+
+                                {opt.eligible ? (
+                                  <button
+                                    type="button"
+                                    onClick={() => (isSelected ? handleRemoveVoucher() : applyCodeDirectly(opt.cleanCode))}
+                                    className={`btn btn-sm ${isSelected ? 'btn-danger' : 'btn-primary'}`}
+                                    style={{
+                                      borderRadius: '999px',
+                                      padding: '5px 11px',
+                                      fontSize: '0.73rem',
+                                      whiteSpace: 'nowrap',
+                                    }}
+                                  >
+                                    {isSelected ? 'Bỏ chọn' : 'Chọn mã'}
+                                  </button>
+                                ) : (
+                                  <span
+                                    style={{
+                                      fontSize: '0.69rem',
+                                      fontWeight: 700,
+                                      padding: '4px 9px',
+                                      borderRadius: '999px',
+                                      background: '#e2e8f0',
+                                      color: '#64748b',
+                                      whiteSpace: 'nowrap',
+                                    }}
+                                  >
+                                    {opt.isUsed ? 'Đã dùng' : 'Chưa đủ ĐK'}
+                                  </span>
+                                )}
+                              </div>
+                            );
+                          })}
+                        </div>
                       </div>
                     )}
                   </>

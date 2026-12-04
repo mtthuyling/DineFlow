@@ -42,6 +42,49 @@ class HieuUngAmThanh {
     }
   }
 
+  // Mở khóa AudioContext sau tương tác đầu tiên của người dùng (tránh trình duyệt chặn autoplay)
+  unlock() {
+    try {
+      this.getContext();
+    } catch {
+      // ignore
+    }
+  }
+
+  // Tiếng chuông quầy bếp "*ting*" trong trẻo khi nhân viên phục vụ bấm "Báo bếp nấu"
+  playKitchenTing() {
+    try {
+      const ctx = this.getContext();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+
+      // Kết hợp âm cơ bản + họa âm chuông kim loại để tạo tiếng "TING!" ngân vang
+      const partials: Array<{ freq: number; peak: number; decay: number }> = [
+        { freq: 1567.98, peak: 0.34, decay: 1.05 }, // G6 (âm chính)
+        { freq: 3135.96, peak: 0.16, decay: 0.65 }, // G7 (họa âm 2)
+        { freq: 4698.63, peak: 0.08, decay: 0.35 }, // D8 (độ sáng kim loại)
+      ];
+
+      partials.forEach(({ freq, peak, decay }) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, now);
+
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.linearRampToValueAtTime(peak, now + 0.006);
+        gain.gain.exponentialRampToValueAtTime(0.0008, now + decay);
+
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + decay + 0.02);
+      });
+    } catch {
+      // ignore
+    }
+  }
+
   // Âm thanh bếp nhận đơn / xong món
   playKitchenAlert() {
     try {

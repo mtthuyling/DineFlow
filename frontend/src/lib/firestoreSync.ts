@@ -10,6 +10,7 @@ import {
   writeBatch,
   type Unsubscribe,
 } from 'firebase/firestore';
+import { signInAnonymously } from 'firebase/auth';
 import { firebaseAuth, firebaseDb, isFirebaseConfigured } from './firebase';
 import type { AuditLog, Branch, Category, MenuItem, Order, Review, StaffCallRequest, Table, Voucher } from '../types';
 
@@ -352,9 +353,45 @@ export async function saveTableCloud(table: Table): Promise<void> {
   if (!firebaseDb) return;
   const clean = sanitizeTableForCloud(table);
   await withRetry(
-    () => setDoc(doc(firebaseDb!, 'tables', String(clean.id)), clean),
+    () => setDoc(doc(firebaseDb!, 'tables', String(clean.id)), clean, { merge: true }),
     `saveTable(${clean.id})`,
   );
+}
+
+/**
+ * Cập nhật riêng trạng thái bàn (khớp tuyệt đối firestore.rules cho cả khách quét QR ẩn danh lẫn nhân sự).
+ * Tự động đăng nhập ẩn danh Firebase Auth nếu khách mở trực tiếp link QR chưa đăng nhập.
+ */
+export async function updateTableStatusCloud(
+  tableId: string,
+  status: Table['status'],
+  currentOrderId?: string,
+): Promise<boolean> {
+  if (!firebaseDb || !tableId) return false;
+  if (firebaseAuth && !firebaseAuth.currentUser) {
+    try {
+      await signInAnonymously(firebaseAuth);
+    } catch {
+      return false;
+    }
+  }
+  const payload: Record<string, unknown> = {
+    status,
+    updatedAt: Date.now(),
+  };
+  if (typeof currentOrderId === 'string') {
+    payload.currentOrderId = currentOrderId.slice(0, 128);
+  }
+  try {
+    await withRetry(
+      () => updateDoc(doc(firebaseDb!, 'tables', tableId), payload),
+      `updateTableStatus(${tableId})`,
+    );
+    return true;
+  } catch (err) {
+    console.warn(`[updateTableStatusCloud] Không thể cập nhật bàn ${tableId}:`, err);
+    return false;
+  }
 }
 
 export async function deleteTableCloud(tableId: string): Promise<void> {

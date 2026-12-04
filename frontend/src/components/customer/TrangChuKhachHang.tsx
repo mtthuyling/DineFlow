@@ -1,10 +1,12 @@
 import React, { useMemo, useState } from 'react';
 import {
-  ArrowRight, Award, Check, Clock, Copy, MapPin,
-  MessageSquareHeart, Phone, QrCode, Sparkles, Star, UtensilsCrossed, X,
+  ArrowRight, Award, Bookmark, BookmarkCheck, Check, Clock, MapPin,
+  MessageSquareHeart, Phone, QrCode, Sparkles, Star, UserPlus, UtensilsCrossed, X,
 } from 'lucide-react';
 import type { Branch, MenuItem, Review, Table, Voucher } from '../../types';
 import { formatDateTime, formatVND } from '../../utils/dinhDang';
+import { useAuth } from '../../context/AuthContext';
+import { useRestaurant } from '../../context/RestaurantContext';
 import { DineFlowLogo } from '../common/DineFlowLogo';
 
 interface TrangChuKhachHangProps {
@@ -82,8 +84,10 @@ export const TrangChuKhachHang: React.FC<TrangChuKhachHangProps> = ({
   onOpenMember,
   onSelectItem,
 }) => {
+  const { currentMember, openLogin } = useAuth();
+  const { savedVoucherCodes, saveMemberVoucher, isVoucherUsedByMember } = useRestaurant();
   const [activeStoryId, setActiveStoryId] = useState<(typeof CULINARY_STORIES)[number]['id']>('broth');
-  const [copiedCode, setCopiedCode] = useState<string | null>(null);
+  const [justSavedCode, setJustSavedCode] = useState<string | null>(null);
   const [isReviewsModalOpen, setIsReviewsModalOpen] = useState(false);
 
   const avgRating = useMemo(() => {
@@ -111,14 +115,15 @@ export const TrangChuKhachHang: React.FC<TrangChuKhachHangProps> = ({
   }, [menuItems]);
 
   const activeVouchers = useMemo(
-    () => vouchers.filter(v => v.isActive).slice(0, 3),
+    () => vouchers.filter(v => v.isActive),
     [vouchers],
   );
 
-  const handleCopyVoucher = (code: string) => {
+  const handleSaveVoucher = (code: string) => {
+    saveMemberVoucher(code);
     navigator.clipboard?.writeText(code).catch(() => undefined);
-    setCopiedCode(code);
-    window.setTimeout(() => setCopiedCode(prev => (prev === code ? null : prev)), 2000);
+    setJustSavedCode(code);
+    window.setTimeout(() => setJustSavedCode(prev => (prev === code ? null : prev)), 2000);
   };
 
   return (
@@ -382,53 +387,113 @@ export const TrangChuKhachHang: React.FC<TrangChuKhachHangProps> = ({
         </div>
       </section>
 
-      {/* 5. Ưu đãi & Mã giảm giá hấp dẫn */}
+      {/* 5. Ưu đãi & Mã giảm giá (chỉ hiển thị sau khi khách hàng đăng nhập thành viên) */}
       {activeVouchers.length > 0 && (
         <section className="df-home-section df-home-section-alt">
           <div className="container">
             <div className="df-section-head">
-              <span className="df-section-eyebrow">ƯU ĐÃI DÀNH RIÊNG CHO BẠN</span>
+              <span className="df-section-eyebrow">ƯU ĐÃI DÀNH RIÊNG CHO THÀNH VIÊN</span>
               <h2 className="df-section-title">Mã Khuyến Mãi Đang Áp Dụng</h2>
               <p className="df-section-desc">
-                Sao chép mã ưu đãi và nhập trực tiếp trong giỏ hàng khi đặt món tại bàn.
+                {currentMember
+                  ? 'Bấm "Lưu mã" để cất vào mục Mã ưu đãi trong giỏ thanh toán và chọn nhanh khi đặt món.'
+                  : 'Đăng nhập hoặc đăng ký Thành viên DineFlow Club để mở khóa và lưu các mã voucher ưu đãi.'}
               </p>
             </div>
 
-            <div className="df-voucher-grid">
-              {activeVouchers.map(v => {
-                const isCopied = copiedCode === v.code;
-                return (
-                  <div key={v.id} className="df-voucher-card">
-                    <div>
-                      <div className="df-voucher-top">
-                        <span className="df-voucher-code">{v.code}</span>
-                        <span className="df-voucher-value">
-                          {v.discountType === 'percent' ? `Giảm ${v.discountValue}%` : `Giảm ${formatVND(v.discountValue)}`}
-                        </span>
+            {currentMember ? (
+              <div className="df-voucher-grid">
+                {activeVouchers.map(v => {
+                  const cleanCode = v.code.toUpperCase();
+                  const isUsed = isVoucherUsedByMember(cleanCode);
+                  const isSaved = savedVoucherCodes.includes(cleanCode);
+                  const isJustSaved = justSavedCode === v.code;
+                  return (
+                    <div
+                      key={v.id}
+                      className="df-voucher-card"
+                      style={isUsed ? { opacity: 0.62 } : undefined}
+                    >
+                      <div>
+                        <div className="df-voucher-top">
+                          <span className="df-voucher-code">{v.code}</span>
+                          <span className="df-voucher-value">
+                            {v.discountType === 'percent' ? `Giảm ${v.discountValue}%` : `Giảm ${formatVND(v.discountValue)}`}
+                          </span>
+                        </div>
+                        <p style={{ margin: '10px 0 0', fontSize: 13, color: 'var(--text-muted)', lineHeight: 1.55 }}>
+                          {v.description}
+                        </p>
                       </div>
-                      <p style={{ margin: '10px 0 0', fontSize: 13, color: 'var(--text-muted)', lineHeight: 1.55 }}>
-                        {v.description}
-                      </p>
-                    </div>
 
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingTop: 10, borderTop: '1px solid #f2efe5' }}>
-                      <span style={{ fontSize: 11.5, color: 'var(--text-subtle)' }}>
-                        Đơn tối thiểu {formatVND(v.minOrderValue)}
-                      </span>
-                      <button
-                        type="button"
-                        className="btn btn-primary btn-sm"
-                        style={{ borderRadius: '999px', padding: '5px 12px' }}
-                        onClick={() => handleCopyVoucher(v.code)}
-                      >
-                        {isCopied ? <Check size={13} /> : <Copy size={13} />}
-                        <span>{isCopied ? 'Đã sao chép' : 'Sao chép mã'}</span>
-                      </button>
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingTop: 10, borderTop: '1px solid #f2efe5', gap: 8 }}>
+                        <span style={{ fontSize: 11.5, color: 'var(--text-subtle)' }}>
+                          Đơn tối thiểu {formatVND(v.minOrderValue)} • 1 lần/thành viên
+                        </span>
+                        {isUsed ? (
+                          <span
+                            style={{
+                              fontSize: 11.5,
+                              fontWeight: 700,
+                              padding: '5px 11px',
+                              borderRadius: '999px',
+                              background: '#f1f5f9',
+                              color: '#64748b',
+                              whiteSpace: 'nowrap',
+                            }}
+                          >
+                            Đã sử dụng
+                          </span>
+                        ) : (
+                          <button
+                            type="button"
+                            className={`btn btn-sm ${isSaved ? 'btn-secondary' : 'btn-primary'}`}
+                            style={{ borderRadius: '999px', padding: '5px 12px', whiteSpace: 'nowrap' }}
+                            onClick={() => handleSaveVoucher(v.code)}
+                          >
+                            {isJustSaved ? <Check size={13} /> : isSaved ? <BookmarkCheck size={13} /> : <Bookmark size={13} />}
+                            <span>{isJustSaved ? 'Đã lưu vào giỏ' : isSaved ? 'Đã lưu' : 'Lưu mã'}</span>
+                          </button>
+                        )}
+                      </div>
                     </div>
-                  </div>
-                );
-              })}
-            </div>
+                  );
+                })}
+              </div>
+            ) : (
+              <div
+                style={{
+                  maxWidth: 620,
+                  margin: '0 auto',
+                  padding: '22px 24px',
+                  borderRadius: 18,
+                  background: '#ffffff',
+                  border: '1.5px dashed var(--primary)',
+                  textAlign: 'center',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  alignItems: 'center',
+                  gap: 12,
+                  boxShadow: '0 8px 24px rgba(83, 52, 22, 0.06)',
+                }}
+              >
+                <div style={{ fontSize: 15, fontWeight: 800, color: '#533416' }}>
+                  🎟️ Hiện có {activeVouchers.length} mã voucher đang chờ bạn mở khóa
+                </div>
+                <p style={{ margin: 0, fontSize: 13.5, color: 'var(--text-muted)', lineHeight: 1.55 }}>
+                  Đăng nhập tài khoản thành viên (Email hoặc Google) để xem chi tiết, lưu mã ưu đãi và chọn áp dụng nhanh ngay trong giỏ thanh toán.
+                </p>
+                <button
+                  type="button"
+                  className="btn btn-primary"
+                  style={{ borderRadius: '999px', padding: '9px 20px' }}
+                  onClick={() => openLogin('customer')}
+                >
+                  <UserPlus size={15} />
+                  <span>Đăng nhập / Đăng ký để xem Voucher</span>
+                </button>
+              </div>
+            )}
           </div>
         </section>
       )}

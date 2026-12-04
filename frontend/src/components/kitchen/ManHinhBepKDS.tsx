@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useRestaurant } from '../../context/RestaurantContext';
 import { useAuth } from '../../context/AuthContext';
 import { Order, OrderItemStatus } from '../../types';
@@ -49,6 +49,67 @@ export const ManHinhBepKDS: React.FC = () => {
   const [wasteQty, setWasteQty] = useState('1');
   const [wasteReason, setWasteReason] = useState('Xuất nguyên liệu chế biến trong ca');
 
+  // Theo dõi trạng thái đơn trước đó để phát chuông *ting* khi nhân viên phục vụ bấm "Báo bếp nấu"
+  const prevOrderStatusRef = useRef<Map<string, Order['status']>>(new Map());
+  const isOrderTrackerReadyRef = useRef(false);
+  const localKitchenActionIdsRef = useRef<Set<string>>(new Set());
+
+  const markLocalKitchenAction = (orderId: string) => {
+    localKitchenActionIdsRef.current.add(orderId);
+    window.setTimeout(() => {
+      localKitchenActionIdsRef.current.delete(orderId);
+    }, 2500);
+  };
+
+  // Mở khóa AudioContext ngay khi bếp có tương tác đầu tiên trên trang
+  useEffect(() => {
+    const handleUnlock = () => soundEffects.unlock();
+    window.addEventListener('pointerdown', handleUnlock, { once: true });
+    window.addEventListener('keydown', handleUnlock, { once: true });
+    return () => {
+      window.removeEventListener('pointerdown', handleUnlock);
+      window.removeEventListener('keydown', handleUnlock);
+    };
+  }, []);
+
+  // Reset bộ theo dõi khi đổi chi nhánh
+  useEffect(() => {
+    prevOrderStatusRef.current = new Map();
+    isOrderTrackerReadyRef.current = false;
+  }, [activeBranchId]);
+
+  // Phát tiếng chuông *ting* khi có đơn chuyển sang trạng thái 'preparing' từ nhân viên phục vụ ("Báo bếp nấu")
+  useEffect(() => {
+    const branchOrders = orders.filter(o => o.branchId === activeBranchId);
+
+    if (!isOrderTrackerReadyRef.current) {
+      const initialMap = new Map<string, Order['status']>();
+      branchOrders.forEach(o => initialMap.set(o.id, o.status));
+      prevOrderStatusRef.current = initialMap;
+      isOrderTrackerReadyRef.current = true;
+      return;
+    }
+
+    let shouldRingTing = false;
+    const nextMap = new Map<string, Order['status']>();
+
+    for (const order of branchOrders) {
+      const prevStatus = prevOrderStatusRef.current.get(order.id);
+      nextMap.set(order.id, order.status);
+
+      const movedToPreparing = order.status === 'preparing' && prevStatus !== 'preparing';
+      if (movedToPreparing && !localKitchenActionIdsRef.current.has(order.id)) {
+        shouldRingTing = true;
+      }
+    }
+
+    prevOrderStatusRef.current = nextMap;
+
+    if (shouldRingTing && soundEnabled) {
+      soundEffects.playKitchenTing();
+    }
+  }, [orders, activeBranchId, soundEnabled]);
+
   // Đồng hồ chạy realtime từng giây (HH:mm:ss)
   useEffect(() => {
     const timer = window.setInterval(() => setNowClock(new Date()), 1000);
@@ -96,6 +157,7 @@ export const ManHinhBepKDS: React.FC = () => {
 
   // Bắt đầu nấu toàn bộ món trong phiếu (cập nhật nguyên tử 1 lần để tránh ghi đè state cũ)
   const handleStartAll = (order: Order) => {
+    markLocalKitchenAction(order.id);
     updateOrderStatus(order.id, 'preparing');
     showToast(`🍳 Đã bắt đầu chế biến Đơn ${formatSTT(order.sequenceNumber)} (${order.tableName})`);
   };
@@ -110,6 +172,7 @@ export const ManHinhBepKDS: React.FC = () => {
   // Đổi trạng thái từng món lẻ
   const handleToggleItemStatus = (order: Order, itemId: string, currentStatus: OrderItemStatus, itemName: string) => {
     if (currentStatus === 'pending') {
+      markLocalKitchenAction(order.id);
       updateOrderItemStatus(order.id, itemId, 'preparing');
       showToast(`🍳 Bắt đầu nấu: ${itemName}`);
     } else if (currentStatus === 'preparing') {
@@ -121,6 +184,7 @@ export const ManHinhBepKDS: React.FC = () => {
 
   // Khôi phục đơn từ tab Đã xong
   const handleReopenOrder = (order: Order) => {
+    markLocalKitchenAction(order.id);
     updateOrderStatus(order.id, 'preparing');
     showToast(`↩ Đã khôi phục Đơn ${formatSTT(order.sequenceNumber)} về bếp chế biến!`);
   };
@@ -515,7 +579,7 @@ export const ManHinhBepKDS: React.FC = () => {
               onClick={() => {
                 const next = !soundEnabled;
                 setSoundEnabled(next);
-                if (next) soundEffects.playKitchenAlert();
+                if (next) soundEffects.playKitchenTing();
               }}
               style={{
                 display: 'inline-flex',
