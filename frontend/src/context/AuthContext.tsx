@@ -180,6 +180,33 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setCurrentRole('customer');
     try {
       const credential = await signInWithEmailAndPassword(firebaseAuth, email.trim(), password);
+      if (role === 'customer' && firebaseDb) {
+        const profileRef = doc(firebaseDb, 'users', credential.user.uid);
+        const existingSnap = await getDocFromServer(profileRef).catch(() => null);
+        if (existingSnap && !existingSnap.exists()) {
+          const fallbackName = (credential.user.displayName || credential.user.email?.split('@')[0] || 'Thành viên')
+            .trim()
+            .slice(0, 80);
+          const safeName = fallbackName.length >= 2 ? fallbackName : 'Thành viên';
+          const cleanEmail = (credential.user.email || email).trim().toLowerCase();
+          await setDoc(profileRef, {
+            name: safeName,
+            email: cleanEmail,
+            role: 'customer',
+            status: 'active',
+            authProvider: 'email',
+            points: 0,
+            tier: 'Bronze',
+            createdAt: Date.now(),
+          }).catch(() => undefined);
+          syncCustomerToLocalCrm({
+            id: credential.user.uid,
+            name: safeName,
+            email: cleanEmail,
+            authProvider: 'email',
+          });
+        }
+      }
       const user = await readUser(credential.user);
       const workspace = loginWorkspace(user, role);
       if (!workspace) {
