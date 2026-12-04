@@ -24,7 +24,7 @@ export const GioHangModal: React.FC<GioHangModalProps> = ({
   onCheckout,
   tableName,
 }) => {
-  const { vouchers, validateVoucher, savedVoucherCodes, saveMemberVoucher, isVoucherUsedByMember } = useRestaurant();
+  const { vouchers, orders, validateVoucher, savedVoucherCodes, saveMemberVoucher, isVoucherUsedByMember } = useRestaurant();
   const { currentMember, openLogin } = useAuth();
   const [voucherInput, setVoucherInput] = useState('');
   const [appliedVoucher, setAppliedVoucher] = useState<{ code: string; discount: number; message: string } | null>(null);
@@ -41,9 +41,9 @@ export const GioHangModal: React.FC<GioHangModalProps> = ({
     }
   }, [currentMember?.name]);
 
-  // Tự tính lại mức giảm hoặc gỡ voucher khi tổng giỏ hàng thay đổi
+  // Tự tính lại mức giảm hoặc gỡ voucher khi tổng giỏ hàng, đơn hàng, hoặc trạng thái mở giỏ thay đổi
   useEffect(() => {
-    if (!appliedVoucher) return;
+    if (!isOpen || !appliedVoucher) return;
     const res = validateVoucher(appliedVoucher.code, subtotal);
     if (res.valid) {
       if (res.discount !== appliedVoucher.discount) {
@@ -51,9 +51,10 @@ export const GioHangModal: React.FC<GioHangModalProps> = ({
       }
     } else {
       setAppliedVoucher(null);
+      setVoucherInput('');
       setVoucherError(res.message);
     }
-  }, [subtotal, currentMember?.id]);
+  }, [isOpen, subtotal, orders, currentMember?.id]);
 
   // Chuẩn bị danh sách voucher hiển thị cho thành viên trong giỏ thanh toán (ưu tiên mã đủ điều kiện & đã lưu lên đầu)
   const memberVoucherOptions = useMemo(() => {
@@ -604,9 +605,26 @@ export const GioHangModal: React.FC<GioHangModalProps> = ({
               type="button"
               onClick={() => {
                 setCheckoutError(null);
-                const err = onCheckout(appliedVoucher?.code, customerName.trim().slice(0, 80));
+                // Kiểm tra lại tính hợp lệ của voucher ngay trước khi đặt để giá hiển thị ở giỏ khớp 100% giá đơn hàng
+                let finalVoucherCode: string | undefined = appliedVoucher?.code;
+                if (finalVoucherCode) {
+                  const recheck = validateVoucher(finalVoucherCode, subtotal);
+                  if (!recheck.valid) {
+                    setAppliedVoucher(null);
+                    setVoucherInput('');
+                    setVoucherError(recheck.message);
+                    setCheckoutError(`${recheck.message} Vui lòng kiểm tra lại tổng thanh toán trước khi xác nhận.`);
+                    return;
+                  }
+                }
+                const err = onCheckout(finalVoucherCode, customerName.trim().slice(0, 80));
                 if (typeof err === 'string' && err) {
                   setCheckoutError(err);
+                } else {
+                  // Reset voucher ngay sau khi đặt món thành công để không bị dính sang lần đặt tiếp theo
+                  setAppliedVoucher(null);
+                  setVoucherInput('');
+                  setVoucherError(null);
                 }
               }}
               className="btn btn-primary w-full btn-lg"
