@@ -48,14 +48,16 @@ export const ThanhToanDonHangModal: React.FC<ThanhToanDonHangModalProps> = ({
   onPaymentSuccess,
   onOpenReview,
 }) => {
-  const { payOrder, branches } = useRestaurant();
+  const { payOrder, updateOrderStatus, callStaff, branches } = useRestaurant();
   const { currentRole, currentMember, openLogin } = useAuth();
   const canPrintReceipt = currentRole === 'staff' || currentRole === 'admin' || currentRole === 'manager';
   const [method, setMethod] = useState<PaymentMethod>('vietqr');
+  const isCustomerCashPending = !canPrintReceipt && method === 'cash';
   const [useStaticQrFallback, setUseStaticQrFallback] = useState(false);
   const [momoQrDataUrl, setMomoQrDataUrl] = useState<string>('');
   const [isProcessing, setIsProcessing] = useState(false);
   const [isCompleted, setIsCompleted] = useState(false);
+  const [isCashRequestSent, setIsCashRequestSent] = useState(false);
   const [completedOrder, setCompletedOrder] = useState<Order | null>(null);
 
   // Quản lý thẻ ngân hàng liên kết dành cho khách đã đăng ký thành viên
@@ -152,6 +154,24 @@ export const ThanhToanDonHangModal: React.FC<ThanhToanDonHangModalProps> = ({
 
   const handleConfirmPayment = () => {
     setIsProcessing(true);
+
+    // Khách hàng chọn Tiền mặt: TUYỆT ĐỐI KHÔNG tự đánh dấu đã thanh toán (tránh tăng doanh thu ảo khi chưa thu tiền).
+    // Chỉ chuyển đơn sang Chờ thanh toán và gọi nhân viên đến bàn thu tiền & xác nhận.
+    if (!canPrintReceipt && method === 'cash') {
+      setTimeout(() => {
+        updateOrderStatus(order.id, 'pending_payment');
+        callStaff(
+          order.branchId,
+          order.tableId,
+          'request_bill',
+          `Khách yêu cầu thanh toán tiền mặt tại bàn (${formatVND(order.total)})`,
+        );
+        setIsProcessing(false);
+        setIsCashRequestSent(true);
+      }, 450);
+      return;
+    }
+
     const snapshotOrder: Order = { ...order, paymentMethod: method, paymentStatus: 'paid', status: 'paid' };
     setTimeout(() => {
       // Gọi payOrder kèm tableId để tự động cập nhật bàn (và nhóm bàn gộp) sang trạng thái Trống realtime
@@ -195,7 +215,42 @@ export const ThanhToanDonHangModal: React.FC<ThanhToanDonHangModalProps> = ({
           </button>
         </div>
 
-        {isCompleted ? (
+        {isCashRequestSent ? (
+          <div style={{ padding: '32px 20px', textAlign: 'center' }}>
+            <div
+              style={{
+                width: '68px',
+                height: '68px',
+                borderRadius: '50%',
+                background: '#fef3c7',
+                color: '#d97706',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                margin: '0 auto 16px auto',
+              }}
+            >
+              <Banknote size={38} />
+            </div>
+            <h4 style={{ fontSize: '1.2rem', fontWeight: 800, color: '#92400e', marginBottom: '8px' }}>
+              Đã gửi yêu cầu thanh toán tiền mặt!
+            </h4>
+            <p style={{ fontSize: '0.88rem', color: 'var(--text-muted)', lineHeight: 1.55, marginBottom: '18px' }}>
+              Đơn hàng <strong>{formatSTT(order.sequenceNumber)}</strong> ({formatVND(order.total)}) đã chuyển sang trạng thái <strong>Chờ tính tiền</strong>. Nhân viên phục vụ đang đến bàn <strong>{order.tableName}</strong> để thu tiền mặt và xác nhận hóa đơn cho quý khách.
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                setIsCashRequestSent(false);
+                onClose();
+              }}
+              className="btn btn-primary"
+              style={{ borderRadius: '999px', padding: '10px 24px' }}
+            >
+              Đã hiểu, chờ nhân viên
+            </button>
+          </div>
+        ) : isCompleted ? (
           <div style={{ padding: '36px 20px', textAlign: 'center' }}>
             <div
               style={{
@@ -722,7 +777,7 @@ export const ThanhToanDonHangModal: React.FC<ThanhToanDonHangModalProps> = ({
           </div>
         )}
 
-        {!isCompleted && (
+        {!isCompleted && !isCashRequestSent && (
           <div
             className="modal-footer"
             style={{
@@ -754,7 +809,11 @@ export const ThanhToanDonHangModal: React.FC<ThanhToanDonHangModalProps> = ({
                 lineHeight: 1.25,
               }}
             >
-              {isProcessing ? 'Đang xử lý...' : 'Xác nhận Đã Thanh Toán'}
+              {isProcessing
+                ? 'Đang xử lý...'
+                : isCustomerCashPending
+                  ? 'Gửi yêu cầu thanh toán tiền mặt'
+                  : 'Xác nhận Đã Thanh Toán'}
             </button>
           </div>
         )}

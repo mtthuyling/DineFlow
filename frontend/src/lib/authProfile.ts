@@ -34,9 +34,10 @@ export function canUpdateOrderItemStatus(role: UserRole | undefined, itemStatus:
 
 export function canUpdateOrderStatus(role: UserRole | undefined, status: string) {
   if (role === 'admin') return true;
+  if (role === 'customer') return status === 'pending_payment';
   if (role === 'kitchen') return ['preparing', 'item_completed'].includes(status);
   return (role === 'staff' || role === 'manager') &&
-    ['received', 'serving', 'served', 'pending_payment'].includes(status);
+    ['received', 'preparing', 'item_completed', 'serving', 'served', 'pending_payment'].includes(status);
 }
 
 // Only a trusted Firestore document can assign restaurant access.
