@@ -24,7 +24,7 @@ interface ManagedCustomer extends CustomerMember {
   status: 'active' | 'locked';
   baseSpend: number;
   authProvider?: 'email' | 'google';
-  source?: 'firebase' | 'local';
+  source?: 'firebase' | 'local' | 'seed';
   createdAt?: number;
 }
 
@@ -58,7 +58,23 @@ function seedCustomers(): ManagedCustomer[] {
     cardCode: generateCardCode(c.id, idx),
     status: 'active',
     baseSpend: c.points * 10000,
+    source: 'seed',
   }));
+}
+
+function deduplicateCustomers(list: ManagedCustomer[]): ManagedCustomer[] {
+  const seenIds = new Set<string>();
+  const seenEmails = new Set<string>();
+  const result: ManagedCustomer[] = [];
+  for (const item of list) {
+    const cleanEmail = (item.email || '').trim().toLowerCase();
+    if (seenIds.has(item.id)) continue;
+    if (cleanEmail && seenEmails.has(cleanEmail)) continue;
+    seenIds.add(item.id);
+    if (cleanEmail) seenEmails.add(cleanEmail);
+    result.push(item);
+  }
+  return result;
 }
 
 function loadStoredCustomers(): ManagedCustomer[] {
@@ -66,7 +82,7 @@ function loadStoredCustomers(): ManagedCustomer[] {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return seedCustomers();
     const parsed = JSON.parse(raw);
-    if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+    if (Array.isArray(parsed) && parsed.length > 0) return deduplicateCustomers(parsed);
   } catch {
     // Fallback về danh sách mẫu
   }
@@ -133,10 +149,17 @@ export const QuanLyKhachHang: React.FC = () => {
         });
 
         setCustomers(prev => {
-          const cloudIds = new Set(cloudCustomers.map(c => c.id));
-          const localOnly = prev.filter(c => c.source !== 'firebase' && !cloudIds.has(c.id));
-          const sortedCloud = [...cloudCustomers].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-          return [...sortedCloud, ...localOnly];
+          const sortedCloud = deduplicateCustomers(
+            [...cloudCustomers].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)),
+          );
+          // Khi đã có dữ liệu khách hàng thật trên Firebase -> hiển thị trực tiếp danh sách Firebase (không trộn khách mẫu tránh trùng lặp)
+          if (sortedCloud.length > 0) {
+            return sortedCloud;
+          }
+          // Nếu Firestore chưa có khách hàng nào thì giữ bản cục bộ đã khử trùng theo id và email
+          const seedIds = new Set(initialCustomers.map(c => c.id));
+          const normalizedPrev = prev.map(c => (seedIds.has(c.id) ? { ...c, source: 'seed' as const } : c));
+          return deduplicateCustomers(normalizedPrev);
         });
       },
       err => {
