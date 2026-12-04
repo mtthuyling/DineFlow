@@ -143,7 +143,7 @@ const RestaurantContext = createContext<RestaurantContextType | undefined>(undef
 
 export const RestaurantProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   ensureFreshRealtimeEpoch();
-  const { currentUser, currentRole, activeBranchId } = useAuth();
+  const { currentUser, currentMember, currentRole, activeBranchId } = useAuth();
   // 1. Quản lý State với LocalStorage
   const [branches, setBranches] = useState<Branch[]>(() => {
     const s = localStorage.getItem('df_branches');
@@ -1225,8 +1225,50 @@ export const RestaurantProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     broadcastSync();
   };
 
-  // --- Voucher ---
+  // --- Voucher (chỉ dành cho thành viên đã đăng ký, mỗi mã giới hạn dùng 1 lần duy nhất) ---
+  const getMemberUsedVouchers = (memberId: string): string[] => {
+    if (!memberId) return [];
+    try {
+      const raw = localStorage.getItem(`df_member_used_vouchers:${memberId}`);
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed.map(c => String(c).toUpperCase()) : [];
+    } catch {
+      return [];
+    }
+  };
+
+  const markMemberVoucherUsed = (memberId: string, code: string) => {
+    if (!memberId || !code.trim()) return;
+    const clean = code.trim().toUpperCase();
+    const existing = getMemberUsedVouchers(memberId);
+    if (existing.includes(clean)) return;
+    try {
+      localStorage.setItem(`df_member_used_vouchers:${memberId}`, JSON.stringify([...existing, clean]));
+    } catch {
+      // ignore storage errors
+    }
+  };
+
+  const hasMemberUsedVoucher = (memberId: string, cleanCode: string): boolean => {
+    if (getMemberUsedVouchers(memberId).includes(cleanCode)) return true;
+    return ordersRef.current.some(
+      o =>
+        o.customerId === memberId &&
+        o.status !== 'cancelled' &&
+        o.voucherCode?.toUpperCase() === cleanCode,
+    );
+  };
+
   const validateVoucher = (code: string, subtotal: number) => {
+    // Bắt buộc khách hàng phải đăng ký / đăng nhập thành viên mới được sử dụng voucher
+    if (!currentMember) {
+      return {
+        valid: false,
+        discount: 0,
+        message: 'Chỉ khách hàng đã đăng ký Thành viên DineFlow Club mới được sử dụng voucher.',
+      };
+    }
+
     const cleanCode = code.trim().toUpperCase();
     if (!cleanCode) {
       return { valid: false, discount: 0, message: 'Vui lòng nhập mã giảm giá trước khi áp dụng.' };
@@ -1234,6 +1276,15 @@ export const RestaurantProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     const v = vouchers.find(item => item.code.toUpperCase() === cleanCode);
     if (!v || !v.isActive) {
       return { valid: false, discount: 0, message: 'Mã giảm giá không tồn tại hoặc đã bị vô hiệu hóa.' };
+    }
+
+    // Mỗi tài khoản thành viên chỉ được sử dụng mỗi mã voucher 1 lần duy nhất
+    if (hasMemberUsedVoucher(currentMember.id, cleanCode)) {
+      return {
+        valid: false,
+        discount: 0,
+        message: `Bạn đã sử dụng mã "${v.code}" trước đó rồi. Mỗi mã voucher chỉ được áp dụng 1 lần duy nhất!`,
+      };
     }
 
     // Kiểm tra thời hạn hiệu lực (validFrom / validTo theo ngày hiện tại YYYY-MM-DD)
@@ -1349,10 +1400,28 @@ export const RestaurantProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       const mergedItems = [...existingActiveOrder.items, ...preparedNewItems];
       const mergedSubtotal = mergedItems.reduce((sum, item) => sum + item.price * item.quantity, 0);
       let mergedDiscount = existingActiveOrder.discountAmount;
-      const effectiveVoucher = voucherCode || existingActiveOrder.voucherCode;
-      if (effectiveVoucher) {
-        const vResult = validateVoucher(effectiveVoucher, mergedSubtotal);
-        if (vResult.valid) mergedDiscount = vResult.discount;
+      let effectiveVoucher = existingActiveOrder.voucherCode;
+      if (voucherCode && voucherCode.trim().toUpperCase() !== existingActiveOrder.voucherCode?.toUpperCase()) {
+        // Nếu khách nhập mã mới trên đơn đang mở -> kiểm tra điều kiện thành viên & chưa dùng trước đó
+        const vResult = validateVoucher(voucherCode, mergedSubtotal);
+        if (vResult.valid && currentMember) {
+          effectiveVoucher = voucherCode.trim().toUpperCase();
+          mergedDiscount = vResult.discount;
+          markMemberVoucherUsed(currentMember.id, effectiveVoucher);
+          setVouchers(prev =>
+            prev.map(v => (v.code.toUpperCase() === effectiveVoucher ? { ...v, usedCount: v.usedCount + 1 } : v))
+          );
+        }
+      } else if (existingActiveOrder.voucherCode) {
+        // Giữ lại voucher đã áp dụng hợp lệ trên chính hóa đơn hiện tại và tính lại mức giảm theo tạm tính mới
+        const vObj = vouchers.find(v => v.code.toUpperCase() === existingActiveOrder.voucherCode?.toUpperCase());
+        if (vObj && mergedSubtotal >= vObj.minOrderValue) {
+          let recalc = vObj.discountType === 'percent' ? Math.round((mergedSubtotal * vObj.discountValue) / 100) : vObj.discountValue;
+          if (vObj.discountType === 'percent' && vObj.maxDiscount && recalc > vObj.maxDiscount) {
+            recalc = vObj.maxDiscount;
+          }
+          mergedDiscount = Math.min(recalc, mergedSubtotal);
+        }
       }
       const mergedTotal = Math.max(0, mergedSubtotal - mergedDiscount + (existingActiveOrder.surcharge || 0));
       const nextStatus: OrderStatus =
@@ -1421,14 +1490,18 @@ export const RestaurantProvider: React.FC<{ children: React.ReactNode }> = ({ ch
 
     const subtotal = preparedNewItems.reduce((sum, item) => sum + item.price * item.quantity, 0);
     let discountAmount = 0;
+    let appliedVoucherCode: string | undefined = undefined;
 
-    if (voucherCode) {
+    if (voucherCode && currentMember) {
       const vResult = validateVoucher(voucherCode, subtotal);
       if (vResult.valid) {
         discountAmount = vResult.discount;
+        appliedVoucherCode = voucherCode.trim().toUpperCase();
+        // Đánh dấu thành viên đã sử dụng mã này (giới hạn 1 lần duy nhất -> các hóa đơn sau không áp dụng lại được)
+        markMemberVoucherUsed(currentMember.id, appliedVoucherCode);
         // Tăng lượt dùng voucher
         setVouchers(prev =>
-          prev.map(v => (v.code.toUpperCase() === voucherCode.toUpperCase() ? { ...v, usedCount: v.usedCount + 1 } : v))
+          prev.map(v => (v.code.toUpperCase() === appliedVoucherCode ? { ...v, usedCount: v.usedCount + 1 } : v))
         );
       }
     }
@@ -1441,11 +1514,12 @@ export const RestaurantProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       branchId,
       tableId,
       tableName,
+      customerId: currentMember?.id,
       customerName: sanitizedCustomerName,
       items: preparedNewItems,
       subtotal,
       discountAmount,
-      voucherCode,
+      voucherCode: appliedVoucherCode,
       surcharge: 0,
       total,
       status: 'received',

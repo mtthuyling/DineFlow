@@ -10,6 +10,13 @@ rules_version = '2';
 //   - name: string (required, 2..80 chars)
 //   - role: string (required, 'customer' on self-create; 'admin' | 'manager' | 'staff' | 'kitchen' provisioned server-side)
 //   - status: string (required, 'active' | 'locked')
+//   - email: string (optional, 0..160 chars)
+//   - phone: string (optional, 0..30 chars)
+//   - authProvider: string (optional, 'email' | 'google')
+//   - points: number (optional, 0 on self-create; 0..10000000 on admin update)
+//   - tier: string (optional, 'Bronze' on self-create; 'Bronze' | 'Silver' | 'Gold' | 'Diamond' on admin update)
+//   - createdAt: number (optional, immutable once set, >= 0, epoch ms)
+//   - updatedAt: number | timestamp (optional)
 //
 // Collection: menuItems
 // Document ID: {itemId}
@@ -144,13 +151,58 @@ service cloud.firestore {
     // ===============================================================
 
     function isValidCustomerSelfCreate(data) {
-      return data.keys().hasOnly(['name', 'role', 'status'])
-        && data.keys().hasAll(['name', 'role', 'status'])
+      return data.keys().hasAll(['name', 'role', 'status'])
+        && data.keys().hasOnly([
+          'name',
+          'role',
+          'status',
+          'email',
+          'phone',
+          'authProvider',
+          'points',
+          'tier',
+          'createdAt'
+        ])
         && data.name is string
         && data.name.size() >= 2
         && data.name.size() <= 80
         && data.role == 'customer'
-        && data.status == 'active';
+        && data.status == 'active'
+        && (!('email' in data) || (data.email is string && data.email.size() <= 160))
+        && (!('phone' in data) || (data.phone is string && data.phone.size() <= 30))
+        && (!('authProvider' in data) || (data.authProvider is string && data.authProvider in ['email', 'google']))
+        && (!('points' in data) || (data.points is number && data.points == 0))
+        && (!('tier' in data) || (data.tier is string && data.tier == 'Bronze'))
+        && (!('createdAt' in data) || (data.createdAt is number && data.createdAt >= 0));
+    }
+
+    function isValidAdminCustomerUpdate(data) {
+      return data.keys().hasAll(['name', 'role', 'status'])
+        && data.keys().hasOnly([
+          'name',
+          'email',
+          'phone',
+          'role',
+          'status',
+          'authProvider',
+          'points',
+          'tier',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.name is string
+        && data.name.size() >= 2
+        && data.name.size() <= 80
+        && data.role == 'customer'
+        && data.status is string
+        && data.status in ['active', 'locked']
+        && (!('email' in data) || (data.email is string && data.email.size() <= 160))
+        && (!('phone' in data) || (data.phone is string && data.phone.size() <= 30))
+        && (!('authProvider' in data) || (data.authProvider is string && data.authProvider in ['email', 'google']))
+        && (!('points' in data) || (data.points is number && data.points >= 0 && data.points <= 10000000))
+        && (!('tier' in data) || (data.tier is string && data.tier in ['Bronze', 'Silver', 'Gold', 'Diamond']))
+        && (!('createdAt' in data) || (data.createdAt is number && data.createdAt >= 0))
+        && (!('updatedAt' in data) || ((data.updatedAt is number && data.updatedAt >= 0) || data.updatedAt is timestamp));
     }
 
     function isValidMenuItem(data, itemId) {
@@ -439,16 +491,25 @@ service cloud.firestore {
     // ===============================================================
 
     match /users/{uid} {
-      // Mỗi người chỉ đọc được hồ sơ của chính mình.
-      allow get: if isOwner(uid);
-      allow list: if false;
+      // Chủ sở hữu đọc hồ sơ của chính mình; admin/manager đang hoạt động được xem và liệt kê tài khoản để quản lý khách hàng.
+      allow get: if isOwner(uid) || isActiveAdminOrManager();
+      allow list: if isActiveAdminOrManager();
 
-      // Chỉ tạo hồ sơ CUSTOMER của chính mình, không thể tự cấp quyền cao hơn.
+      // Chỉ tạo hồ sơ CUSTOMER của chính mình, không thể tự cấp quyền cao hơn, điểm thưởng hoặc hạng VIP.
       allow create: if isOwner(uid)
         && isValidCustomerSelfCreate(request.resource.data);
 
-      // Không cho người dùng tự sửa, xóa hồ sơ.
-      allow update, delete: if false;
+      // Admin/manager đang hoạt động được chỉnh sửa thông tin, điểm, hạng hoặc khóa/mở khóa tài khoản khách hàng.
+      // Tuyệt đối không cho thay đổi vai trò hoặc chỉnh sửa tài khoản nhân sự/quản trị qua quy tắc này.
+      allow update: if isActiveAdminOrManager()
+        && resource.data.role == 'customer'
+        && request.resource.data.role == 'customer'
+        && isValidAdminCustomerUpdate(request.resource.data)
+        && (!('createdAt' in resource.data) || ('createdAt' in request.resource.data && request.resource.data.createdAt == resource.data.createdAt));
+
+      // Admin/manager đang hoạt động chỉ được xóa hồ sơ khách hàng.
+      allow delete: if isActiveAdminOrManager()
+        && resource.data.role == 'customer';
     }
 
     match /menuItems/{itemId} {

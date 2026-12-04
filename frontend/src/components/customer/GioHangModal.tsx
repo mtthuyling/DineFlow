@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { OrderItem } from '../../types';
 import { formatVND } from '../../utils/dinhDang';
-import { X, Trash2, Plus, Minus, CheckCircle2, AlertCircle, ShoppingBag } from 'lucide-react';
+import { X, Trash2, Plus, Minus, CheckCircle2, AlertCircle, ShoppingBag, UserPlus } from 'lucide-react';
 import { useRestaurant } from '../../context/RestaurantContext';
 import { useAuth } from '../../context/AuthContext';
 
@@ -25,7 +25,7 @@ export const GioHangModal: React.FC<GioHangModalProps> = ({
   tableName,
 }) => {
   const { validateVoucher } = useRestaurant();
-  const { currentMember } = useAuth();
+  const { currentMember, openLogin } = useAuth();
   const [voucherInput, setVoucherInput] = useState('');
   const [appliedVoucher, setAppliedVoucher] = useState<{ code: string; discount: number; message: string } | null>(null);
   const [voucherError, setVoucherError] = useState<string | null>(null);
@@ -226,42 +226,78 @@ export const GioHangModal: React.FC<GioHangModalProps> = ({
                 />
               </div>
 
-              {/* Nhập mã giảm giá */}
+              {/* Nhập mã giảm giá (chỉ dành cho thành viên đã đăng ký, giới hạn 1 lần/mã) */}
               <div style={{ marginTop: '4px' }}>
                 <label style={{ fontSize: '0.82rem', fontWeight: 700, marginBottom: '4px', display: 'block' }}>
                   Mã ưu đãi / Khuyến mãi:
                 </label>
-                <div style={{ display: 'flex', gap: '8px' }}>
-                  <input
-                    type="text"
-                    placeholder="Nhập WELCOME20, DINEFLOW10K..."
-                    value={voucherInput}
-                    onChange={(e) => setVoucherInput(e.target.value)}
-                    disabled={!!appliedVoucher}
-                    className="form-input"
-                    style={{ textTransform: 'uppercase', fontSize: '0.85rem', flex: 1 }}
-                  />
-                  {appliedVoucher ? (
-                    <button onClick={handleRemoveVoucher} className="btn btn-danger btn-sm">
-                      Gỡ bỏ
-                    </button>
-                  ) : (
-                    <button onClick={handleApplyVoucher} className="btn btn-secondary btn-sm">
-                      Áp dụng
-                    </button>
-                  )}
-                </div>
 
-                {appliedVoucher && (
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: '#16a34a', fontSize: '0.8rem', marginTop: '6px', fontWeight: 600 }}>
-                    <CheckCircle2 size={14} />
-                    <span>{appliedVoucher.message} (-{formatVND(appliedVoucher.discount)})</span>
-                  </div>
-                )}
-                {voucherError && (
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: '#ef4444', fontSize: '0.8rem', marginTop: '6px' }}>
-                    <AlertCircle size={14} />
-                    <span>{voucherError}</span>
+                {currentMember ? (
+                  <>
+                    <div style={{ display: 'flex', gap: '8px' }}>
+                      <input
+                        type="text"
+                        placeholder="Nhập WELCOME20, DINEFLOW10K..."
+                        value={voucherInput}
+                        onChange={(e) => setVoucherInput(e.target.value)}
+                        disabled={!!appliedVoucher}
+                        className="form-input"
+                        style={{ textTransform: 'uppercase', fontSize: '0.85rem', flex: 1 }}
+                      />
+                      {appliedVoucher ? (
+                        <button type="button" onClick={handleRemoveVoucher} className="btn btn-danger btn-sm">
+                          Gỡ bỏ
+                        </button>
+                      ) : (
+                        <button type="button" onClick={handleApplyVoucher} className="btn btn-secondary btn-sm">
+                          Áp dụng
+                        </button>
+                      )}
+                    </div>
+                    <div style={{ fontSize: '0.73rem', color: 'var(--text-subtle)', marginTop: '4px' }}>
+                      Ưu đãi thành viên: mỗi mã voucher chỉ áp dụng <strong>1 lần duy nhất</strong>.
+                    </div>
+
+                    {appliedVoucher && (
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: '#16a34a', fontSize: '0.8rem', marginTop: '6px', fontWeight: 600 }}>
+                        <CheckCircle2 size={14} />
+                        <span>{appliedVoucher.message} (-{formatVND(appliedVoucher.discount)})</span>
+                      </div>
+                    )}
+                    {voucherError && (
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: '#ef4444', fontSize: '0.8rem', marginTop: '6px' }}>
+                        <AlertCircle size={14} />
+                        <span>{voucherError}</span>
+                      </div>
+                    )}
+                  </>
+                ) : (
+                  <div
+                    style={{
+                      padding: '10px 12px',
+                      borderRadius: '10px',
+                      background: '#FCF9EA',
+                      border: '1px dashed var(--primary)',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: '8px',
+                    }}
+                  >
+                    <div style={{ fontSize: '0.79rem', color: '#533416', lineHeight: 1.45 }}>
+                      🎟️ <strong>Chỉ dành cho Thành viên:</strong> Đăng ký hoặc đăng nhập Thành viên DineFlow Club để sử dụng mã voucher (mỗi mã dùng 1 lần).
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onClose();
+                        openLogin('customer');
+                      }}
+                      className="btn btn-primary btn-sm"
+                      style={{ borderRadius: '999px', alignSelf: 'flex-start', padding: '6px 14px', fontSize: '0.78rem' }}
+                    >
+                      <UserPlus size={14} />
+                      <span>Đăng ký / Đăng nhập Thành viên</span>
+                    </button>
                   </div>
                 )}
               </div>

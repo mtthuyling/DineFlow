@@ -52,6 +52,54 @@ function workspaceStorageKey(uid: string) {
   return `dineflow_workspace:${uid}`;
 }
 
+function syncCustomerToLocalCrm(customer: {
+  id: string;
+  name: string;
+  email: string;
+  phone?: string;
+  authProvider: 'email' | 'google';
+}) {
+  try {
+    const key = 'dineflow_crm_customers_v1';
+    const raw = localStorage.getItem(key);
+    const list = raw ? JSON.parse(raw) : [];
+    const safeList = Array.isArray(list) ? list : [];
+    const existingIdx = safeList.findIndex(
+      (c: { id?: string; email?: string }) =>
+        c.id === customer.id || (customer.email && c.email?.toLowerCase() === customer.email.toLowerCase()),
+    );
+    const digits = String(259300 + safeList.length * 137 + customer.id.charCodeAt(customer.id.length - 1)).slice(0, 6);
+    if (existingIdx >= 0) {
+      safeList[existingIdx] = {
+        ...safeList[existingIdx],
+        id: customer.id,
+        name: customer.name,
+        email: customer.email,
+        authProvider: customer.authProvider,
+      };
+    } else {
+      safeList.unshift({
+        id: customer.id,
+        name: customer.name,
+        email: customer.email,
+        phone: customer.phone || '',
+        points: 0,
+        tier: 'Bronze',
+        favoriteItemIds: [],
+        cardCode: `DINE-${digits}`,
+        status: 'active',
+        baseSpend: 0,
+        authProvider: customer.authProvider,
+        source: 'firebase',
+        createdAt: Date.now(),
+      });
+    }
+    localStorage.setItem(key, JSON.stringify(safeList));
+  } catch {
+    // ignore storage errors
+  }
+}
+
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [currentRole, setCurrentRole] = useState<UserRole>('customer');
@@ -172,10 +220,22 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       // Lưu tên trong Authentication để có tên dự phòng nếu hồ sơ chưa đọc được.
       await updateProfile(credential.user, { displayName: cleanName }).catch(() => undefined);
       // Security Rules chỉ cho UID này tạo đúng hồ sơ customer/active.
+      const cleanEmail = email.trim().toLowerCase();
       await setDoc(doc(firebaseDb, 'users', credential.user.uid), {
         name: cleanName,
+        email: cleanEmail,
         role: 'customer',
         status: 'active',
+        authProvider: 'email',
+        points: 0,
+        tier: 'Bronze',
+        createdAt: Date.now(),
+      });
+      syncCustomerToLocalCrm({
+        id: credential.user.uid,
+        name: cleanName,
+        email: cleanEmail,
+        authProvider: 'email',
       });
       const user = await readUser(credential.user);
       setCurrentUser(user);
@@ -226,7 +286,23 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         const safeName = (identity.displayName || identity.email?.split('@')[0] || 'Thành viên')
           .trim().slice(0, 80);
         const name = safeName.length >= 2 ? safeName : 'Thành viên';
-        await setDoc(profileRef, { name, role: 'customer', status: 'active' });
+        const googleEmail = (identity.email || '').trim().toLowerCase();
+        await setDoc(profileRef, {
+          name,
+          email: googleEmail,
+          role: 'customer',
+          status: 'active',
+          authProvider: 'google',
+          points: 0,
+          tier: 'Bronze',
+          createdAt: Date.now(),
+        });
+        syncCustomerToLocalCrm({
+          id: identity.uid,
+          name,
+          email: googleEmail,
+          authProvider: 'google',
+        });
       }
 
       const user = await readUser(identity);

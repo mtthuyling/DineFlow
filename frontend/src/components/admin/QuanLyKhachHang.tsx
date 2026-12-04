@@ -1,10 +1,20 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Award, Coins, CreditCard, Lock, Mail, Phone, RefreshCw,
+  Award, Coins, CreditCard, Lock, Mail, Pencil, Phone, RefreshCw,
   Search, Star, Trash2, TrendingUp, Unlock, Users, X,
 } from 'lucide-react';
+import {
+  collection,
+  deleteDoc,
+  doc,
+  onSnapshot,
+  query,
+  updateDoc,
+  where,
+} from 'firebase/firestore';
 import { initialCustomers } from '../../data/duLieuKhoiTao';
 import { useRestaurant } from '../../context/RestaurantContext';
+import { firebaseDb } from '../../lib/firebase';
 import { formatDateTime, formatVND } from '../../utils/dinhDang';
 import type { CustomerMember } from '../../types';
 import './QuanLyKhachHang.css';
@@ -13,6 +23,9 @@ interface ManagedCustomer extends CustomerMember {
   cardCode: string;
   status: 'active' | 'locked';
   baseSpend: number;
+  authProvider?: 'email' | 'google';
+  source?: 'firebase' | 'local';
+  createdAt?: number;
 }
 
 const STORAGE_KEY = 'dineflow_crm_customers_v1';
@@ -74,6 +87,66 @@ export const QuanLyKhachHang: React.FC = () => {
   const [adjustMode, setAdjustMode] = useState<'add' | 'sub'>('add');
   const adjustDialog = useRef<HTMLDialogElement>(null);
 
+  // Modal chỉnh sửa thông tin tài khoản khách hàng
+  const [editing, setEditing] = useState<ManagedCustomer | null>(null);
+  const [editName, setEditName] = useState('');
+  const [editPhone, setEditPhone] = useState('');
+  const [editEmail, setEditEmail] = useState('');
+  const [editPoints, setEditPoints] = useState('0');
+  const [editStatus, setEditStatus] = useState<'active' | 'locked'>('active');
+  const [syncError, setSyncError] = useState<string | null>(null);
+  const editDialog = useRef<HTMLDialogElement>(null);
+
+  // Đồng bộ realtime danh sách khách hàng đăng ký qua Email / Google từ Firestore collection `users` (role == 'customer')
+  useEffect(() => {
+    if (!firebaseDb) return;
+    const customersQuery = query(collection(firebaseDb, 'users'), where('role', '==', 'customer'));
+    const unsubscribe = onSnapshot(
+      customersQuery,
+      snapshot => {
+        setSyncError(null);
+        const cloudCustomers: ManagedCustomer[] = snapshot.docs.map((docSnap, idx) => {
+          const data = docSnap.data() as Record<string, unknown>;
+          const points = typeof data.points === 'number' && !Number.isNaN(data.points) ? Math.max(0, Math.floor(data.points)) : 0;
+          const tierVal = data.tier;
+          const tier: CustomerMember['tier'] =
+            tierVal === 'Bronze' || tierVal === 'Silver' || tierVal === 'Gold' || tierVal === 'Diamond'
+              ? tierVal
+              : computeTier(points);
+          const status: 'active' | 'locked' = data.status === 'locked' ? 'locked' : 'active';
+          const authProvider = data.authProvider === 'google' || data.authProvider === 'email' ? data.authProvider : undefined;
+          return {
+            id: docSnap.id,
+            name: typeof data.name === 'string' && data.name.trim() ? data.name.trim() : 'Khách hàng',
+            email: typeof data.email === 'string' ? data.email.trim() : '',
+            phone: typeof data.phone === 'string' ? data.phone.trim() : '',
+            points,
+            tier,
+            favoriteItemIds: [],
+            cardCode: generateCardCode(docSnap.id, idx),
+            status,
+            baseSpend: 0,
+            authProvider,
+            source: 'firebase',
+            createdAt: typeof data.createdAt === 'number' ? data.createdAt : 0,
+          };
+        });
+
+        setCustomers(prev => {
+          const cloudIds = new Set(cloudCustomers.map(c => c.id));
+          const localOnly = prev.filter(c => c.source !== 'firebase' && !cloudIds.has(c.id));
+          const sortedCloud = [...cloudCustomers].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+          return [...sortedCloud, ...localOnly];
+        });
+      },
+      err => {
+        console.warn('[QuanLyKhachHang] Firestore users sync error:', err);
+        setSyncError('Chưa thể đồng bộ khách hàng từ Firebase (hãy kiểm tra Firestore Rules đã Publish).');
+      },
+    );
+    return () => unsubscribe();
+  }, [refreshTick]);
+
   useEffect(() => {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(customers));
@@ -85,6 +158,10 @@ export const QuanLyKhachHang: React.FC = () => {
   useEffect(() => {
     if (adjusting) adjustDialog.current?.showModal();
   }, [adjusting]);
+
+  useEffect(() => {
+    if (editing) editDialog.current?.showModal();
+  }, [editing]);
 
   // Tính tổng chi tiêu thực tế từ đơn đã thanh toán kết hợp chi tiêu tích lũy
   const spendByCustomer = useMemo(() => {
@@ -140,35 +217,97 @@ export const QuanLyKhachHang: React.FC = () => {
     return avg.toFixed(1);
   }, [reviews]);
 
-  const handleApplyPoints = (e: React.FormEvent) => {
+  const handleApplyPoints = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!adjusting) return;
     const delta = Math.max(0, Math.floor(Number(pointDelta) || 0));
     if (delta === 0) return;
 
+    const nextPoints = adjustMode === 'add' ? adjusting.points + delta : Math.max(0, adjusting.points - delta);
+    const nextTier = computeTier(nextPoints);
+
     setCustomers(prev =>
-      prev.map(c => {
-        if (c.id !== adjusting.id) return c;
-        const nextPoints = adjustMode === 'add' ? c.points + delta : Math.max(0, c.points - delta);
-        return {
-          ...c,
-          points: nextPoints,
-          tier: computeTier(nextPoints),
-        };
-      }),
+      prev.map(c => (c.id === adjusting.id ? { ...c, points: nextPoints, tier: nextTier } : c)),
     );
+    if (firebaseDb && adjusting.source === 'firebase') {
+      updateDoc(doc(firebaseDb, 'users', adjusting.id), {
+        points: nextPoints,
+        tier: nextTier,
+        updatedAt: Date.now(),
+      }).catch(err => console.warn('[QuanLyKhachHang] update points failed:', err));
+    }
     adjustDialog.current?.close();
     setAdjusting(null);
   };
 
+  const openEditModal = (c: ManagedCustomer) => {
+    setEditing(c);
+    setEditName(c.name);
+    setEditPhone(c.phone || '');
+    setEditEmail(c.email || '');
+    setEditPoints(String(c.points));
+    setEditStatus(c.status);
+  };
+
+  const handleSaveEdit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editing) return;
+    const cleanName = editName.trim().slice(0, 80);
+    if (cleanName.length < 2) return;
+    const cleanPhone = editPhone.trim().slice(0, 30);
+    const cleanEmail = editEmail.trim().toLowerCase().slice(0, 160);
+    const nextPoints = Math.max(0, Math.min(10000000, Math.floor(Number(editPoints) || 0)));
+    const nextTier = computeTier(nextPoints);
+
+    setCustomers(prev =>
+      prev.map(c =>
+        c.id === editing.id
+          ? {
+              ...c,
+              name: cleanName,
+              phone: cleanPhone,
+              email: cleanEmail,
+              points: nextPoints,
+              tier: nextTier,
+              status: editStatus,
+            }
+          : c,
+      ),
+    );
+    if (firebaseDb && editing.source === 'firebase') {
+      updateDoc(doc(firebaseDb, 'users', editing.id), {
+        name: cleanName,
+        phone: cleanPhone,
+        email: cleanEmail,
+        points: nextPoints,
+        tier: nextTier,
+        status: editStatus,
+        updatedAt: Date.now(),
+      }).catch(err => console.warn('[QuanLyKhachHang] update customer failed:', err));
+    }
+    editDialog.current?.close();
+    setEditing(null);
+  };
+
   const toggleLock = (c: ManagedCustomer) => {
-    const nextStatus = c.status === 'locked' ? 'active' : 'locked';
+    const nextStatus: 'active' | 'locked' = c.status === 'locked' ? 'active' : 'locked';
     setCustomers(prev => prev.map(item => (item.id === c.id ? { ...item, status: nextStatus } : item)));
+    if (firebaseDb && c.source === 'firebase') {
+      updateDoc(doc(firebaseDb, 'users', c.id), {
+        status: nextStatus,
+        updatedAt: Date.now(),
+      }).catch(err => console.warn('[QuanLyKhachHang] toggleLock failed:', err));
+    }
   };
 
   const handleDelete = (c: ManagedCustomer) => {
-    if (!window.confirm(`Bạn có chắc muốn xóa hồ sơ hội viên "${c.name}" (${c.cardCode})?`)) return;
+    if (!window.confirm(`Bạn có chắc muốn xóa tài khoản khách hàng "${c.name}" (${c.email || c.cardCode})?`)) return;
     setCustomers(prev => prev.filter(item => item.id !== c.id));
+    if (firebaseDb && c.source === 'firebase') {
+      deleteDoc(doc(firebaseDb, 'users', c.id)).catch(err =>
+        console.warn('[QuanLyKhachHang] delete customer failed:', err),
+      );
+    }
   };
 
   return (
@@ -296,6 +435,37 @@ export const QuanLyKhachHang: React.FC = () => {
         </div>
       </div>
 
+      {/* Cảnh báo đồng bộ Firestore (nếu có) */}
+      {syncError && (
+        <div
+          role="alert"
+          style={{
+            marginBottom: '12px',
+            padding: '10px 14px',
+            borderRadius: '12px',
+            background: '#fff5f2',
+            border: '1px solid #f2c4b8',
+            color: '#a93822',
+            fontSize: '0.84rem',
+            fontWeight: 600,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: '10px',
+          }}
+        >
+          <span>{syncError}</span>
+          <button
+            type="button"
+            onClick={() => setSyncError(null)}
+            aria-label="Đóng thông báo"
+            style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#a93822', display: 'flex' }}
+          >
+            <X size={15} />
+          </button>
+        </div>
+      )}
+
       {/* Bảng danh sách khách hàng */}
       <div className="crm-table-card">
         <div className="crm-table-scroll">
@@ -330,7 +500,24 @@ export const QuanLyKhachHang: React.FC = () => {
                         <div className="crm-customer-cell">
                           <span className="crm-avatar">{initial}</span>
                           <div className="crm-customer-meta">
-                            <span className="crm-customer-name">{c.name}</span>
+                            <span className="crm-customer-name" style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+                              {c.name}
+                              {c.authProvider && (
+                                <span
+                                  style={{
+                                    fontSize: '0.68rem',
+                                    fontWeight: 700,
+                                    padding: '2px 7px',
+                                    borderRadius: '999px',
+                                    background: c.authProvider === 'google' ? '#eef4ff' : '#f7f1e6',
+                                    color: c.authProvider === 'google' ? '#2c5cc5' : '#9c5d26',
+                                    border: c.authProvider === 'google' ? '1px solid #d4e2ff' : '1px solid #ead8be',
+                                  }}
+                                >
+                                  {c.authProvider === 'google' ? 'Google' : 'Email'}
+                                </span>
+                              )}
+                            </span>
                             <span className="crm-customer-email">
                               <Mail size={12} />
                               {c.email || 'Chưa cập nhật email'}
@@ -396,8 +583,17 @@ export const QuanLyKhachHang: React.FC = () => {
                         <div className="crm-actions">
                           <button
                             type="button"
+                            className="crm-icon-btn"
+                            title="Chỉnh sửa thông tin khách hàng"
+                            aria-label={`Chỉnh sửa ${c.name}`}
+                            onClick={() => openEditModal(c)}
+                          >
+                            <Pencil size={14} />
+                          </button>
+                          <button
+                            type="button"
                             className={`crm-icon-btn ${isLocked ? 'crm-icon-btn-unlock' : 'crm-icon-btn-lock'}`}
-                            title={isLocked ? 'Mở khóa thẻ hội viên' : 'Khóa thẻ hội viên'}
+                            title={isLocked ? 'Mở khóa tài khoản' : 'Khóa tài khoản'}
                             aria-label={isLocked ? `Mở khóa ${c.name}` : `Khóa ${c.name}`}
                             onClick={() => toggleLock(c)}
                           >
@@ -406,7 +602,7 @@ export const QuanLyKhachHang: React.FC = () => {
                           <button
                             type="button"
                             className="crm-icon-btn crm-icon-btn-delete"
-                            title="Xóa hồ sơ hội viên"
+                            title="Xóa tài khoản khách hàng"
                             aria-label={`Xóa ${c.name}`}
                             onClick={() => handleDelete(c)}
                           >
@@ -545,6 +741,116 @@ export const QuanLyKhachHang: React.FC = () => {
               </button>
               <button type="submit" className="crm-btn-primary">
                 Xác nhận cập nhật
+              </button>
+            </div>
+          </form>
+        </dialog>
+      )}
+      {/* Dialog chỉnh sửa thông tin tài khoản khách hàng */}
+      {editing && (
+        <dialog
+          ref={editDialog}
+          className="crm-dialog"
+          onCancel={e => {
+            e.preventDefault();
+            editDialog.current?.close();
+            setEditing(null);
+          }}
+        >
+          <div className="crm-dialog-head">
+            <h3 className="crm-dialog-title">Chỉnh sửa tài khoản — {editing.name}</h3>
+            <button
+              type="button"
+              style={{ border: 'none', background: 'transparent', cursor: 'pointer', color: 'var(--text-subtle)' }}
+              onClick={() => {
+                editDialog.current?.close();
+                setEditing(null);
+              }}
+              aria-label="Đóng"
+            >
+              <X size={18} />
+            </button>
+          </div>
+          <form onSubmit={handleSaveEdit}>
+            <div className="crm-dialog-body">
+              <label style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                <span style={{ fontSize: 13, fontWeight: 600 }}>Họ &amp; tên khách hàng</span>
+                <input
+                  type="text"
+                  required
+                  minLength={2}
+                  maxLength={80}
+                  className="crm-search-input"
+                  style={{ paddingLeft: 14 }}
+                  value={editName}
+                  onChange={e => setEditName(e.target.value)}
+                />
+              </label>
+
+              <label style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                <span style={{ fontSize: 13, fontWeight: 600 }}>Email tài khoản</span>
+                <input
+                  type="email"
+                  maxLength={160}
+                  className="crm-search-input"
+                  style={{ paddingLeft: 14 }}
+                  value={editEmail}
+                  onChange={e => setEditEmail(e.target.value)}
+                />
+              </label>
+
+              <label style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                <span style={{ fontSize: 13, fontWeight: 600 }}>Số điện thoại</span>
+                <input
+                  type="tel"
+                  maxLength={30}
+                  className="crm-search-input"
+                  style={{ paddingLeft: 14 }}
+                  value={editPhone}
+                  onChange={e => setEditPhone(e.target.value)}
+                />
+              </label>
+
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+                <label style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                  <span style={{ fontSize: 13, fontWeight: 600 }}>Điểm tích lũy</span>
+                  <input
+                    type="number"
+                    min={0}
+                    max={10000000}
+                    className="crm-search-input"
+                    style={{ paddingLeft: 14 }}
+                    value={editPoints}
+                    onChange={e => setEditPoints(e.target.value)}
+                  />
+                </label>
+
+                <label style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                  <span style={{ fontSize: 13, fontWeight: 600 }}>Trạng thái tài khoản</span>
+                  <select
+                    className="crm-select"
+                    value={editStatus}
+                    onChange={e => setEditStatus(e.target.value as 'active' | 'locked')}
+                  >
+                    <option value="active">Hoạt động</option>
+                    <option value="locked">Đã khóa</option>
+                  </select>
+                </label>
+              </div>
+            </div>
+            <div className="crm-dialog-footer">
+              <button
+                type="button"
+                className="crm-btn-refresh"
+                onClick={() => {
+                  editDialog.current?.close();
+                  setEditing(null);
+                }}
+              >
+                Hủy
+              </button>
+              <button type="submit" className="crm-btn-primary">
+                Lưu thay đổi
               </button>
             </div>
           </form>
