@@ -45,11 +45,13 @@ const MainContent: React.FC = () => {
         )}
       </div>
 
-      {/* Drawer gọi nhân viên phục vụ */}
-      <YeuCauGoiPhucVu
-        isOpen={isCallInboxOpen}
-        onClose={() => setIsCallInboxOpen(false)}
-      />
+      {/* Drawer gọi nhân viên phục vụ (chỉ cho Phục vụ / Quản lý / Admin, chặn Bếp & Khách hàng) */}
+      {(currentRole === 'staff' || currentRole === 'admin' || currentRole === 'manager') && (
+        <YeuCauGoiPhucVu
+          isOpen={isCallInboxOpen}
+          onClose={() => setIsCallInboxOpen(false)}
+        />
+      )}
     </div>
   );
 };

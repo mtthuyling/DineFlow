@@ -318,8 +318,8 @@ export const ThanhDieuHuong: React.FC<ThanhDieuHuongProps> = ({ onOpenCallInbox 
             </span>
           )}
 
-          {/* Chuông gọi phục vụ */}
-          {currentRole !== 'customer' && (
+          {/* Chuông gọi phục vụ (ẩn ở phân quyền Khách hàng và Bếp) */}
+          {currentRole !== 'customer' && currentRole !== 'kitchen' && (
             <button
               onClick={onOpenCallInbox}
               style={{
