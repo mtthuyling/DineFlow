@@ -315,11 +315,22 @@ export function buildOrderReceiptHtml(order: Order, options: PrintReceiptOptions
 </html>`;
 }
 
+// Chống gọi in trùng lặp nhiều lần cho cùng 1 hóa đơn trong khoảng thời gian ngắn
+const lastPrintedAtByOrder = new Map<string, number>();
+
 /**
  * Tự động kích hoạt lệnh in hóa đơn bằng iframe ẩn (không bị chặn popup trên trình duyệt & WebView).
  */
 export function printOrderReceipt(order: Order, options: PrintReceiptOptions = {}): boolean {
   if (typeof window === 'undefined' || typeof document === 'undefined') return false;
+
+  const now = Date.now();
+  const printKey = `${order.id}:${options.receiptType || 'paid'}`;
+  const lastAt = lastPrintedAtByOrder.get(printKey) ?? 0;
+  if (now - lastAt < 4000) {
+    return false;
+  }
+  lastPrintedAtByOrder.set(printKey, now);
 
   try {
     const html = buildOrderReceiptHtml(order, options);

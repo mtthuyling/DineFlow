@@ -8,7 +8,6 @@ import { useRestaurant } from '../../context/RestaurantContext';
 import { useAuth } from '../../context/AuthContext';
 import { soundEffects } from '../../utils/hieuUngAmThanh';
 import { formatSTT } from '../../utils/dinhDang';
-import { printOrderReceipt } from '../../utils/inHoaDon';
 
 interface StaffPopupAlert {
   id: string;
@@ -59,19 +58,6 @@ export const GiaoDienNhanVien: React.FC<GiaoDienNhanVienProps> = ({ onOpenCallIn
       soundEffects.playCallStaff();
       newCalls.forEach(call => {
         seenCallIdsRef.current!.add(call.id);
-        // Nếu khách gọi yêu cầu thanh toán -> tự động in phiếu tạm tính tại máy Nhân viên / POS
-        if (call.type === 'request_bill') {
-          const tableOrder = orders.find(
-            o =>
-              o.branchId === activeBranchId &&
-              o.status !== 'paid' &&
-              o.status !== 'cancelled' &&
-              (o.tableId === call.tableId || Boolean(o.mergedTableIds?.includes(call.tableId)))
-          );
-          if (tableOrder) {
-            printOrderReceipt(tableOrder, { branch: activeBranch, receiptType: 'provisional' });
-          }
-        }
         pushAlert({
           kind: 'call',
           title: `🔔 ${call.tableName} đang gọi phục vụ!`,
@@ -132,10 +118,9 @@ export const GiaoDienNhanVien: React.FC<GiaoDienNhanVienProps> = ({ onOpenCallIn
           });
         }
 
-        // Khách vừa tự thanh toán xong -> tự động in hóa đơn tại quầy Nhân viên / POS
+        // Đơn hàng vừa hoàn tất thanh toán -> phát âm thanh & hiện thông báo (việc in bill chỉ thực hiện 1 lần tại modal xác nhận thanh toán để tránh in đúp)
         if (o.status === 'paid' && prev.status !== 'paid') {
           soundEffects.playPaymentSuccess();
-          printOrderReceipt(o, { branch: activeBranch, paymentMethod: o.paymentMethod, receiptType: 'paid' });
           pushAlert({
             kind: 'paid',
             title: `✅ ${o.tableName} đã thanh toán xong!`,
