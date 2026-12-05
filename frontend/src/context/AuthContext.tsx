@@ -1,11 +1,15 @@
 import React, { createContext, useContext, useState, useEffect, useRef } from 'react';
+import { Capacitor } from '@capacitor/core';
+import { FirebaseAuthentication } from '@capacitor-firebase/authentication';
 import {
   onAuthStateChanged,
   signInWithEmailAndPassword,
   createUserWithEmailAndPassword,
   GoogleAuthProvider,
   signInWithPopup,
+  signInWithCredential,
   linkWithPopup,
+  linkWithCredential,
   updateProfile,
   signOut,
   sendPasswordResetEmail,
@@ -47,6 +51,16 @@ async function readUser(identity: FirebaseUser): Promise<User> {
   if (!firebaseDb) throw new Error('Dịch vụ đăng nhập chưa được cấu hình.');
   const profile = await getDocFromServer(doc(firebaseDb, 'users', identity.uid));
   return profileToUser(identity, profile.exists() ? profile.data() : undefined);
+}
+
+async function getNativeGoogleCredential() {
+  const result = await FirebaseAuthentication.signInWithGoogle();
+  const idToken = result.credential?.idToken;
+  const accessToken = result.credential?.accessToken;
+  if (!idToken) {
+    throw new Error('Không nhận được Google ID Token trên thiết bị. Hãy kiểm tra file google-services.json và mã SHA-1 trên Firebase Console.');
+  }
+  return GoogleAuthProvider.credential(idToken, accessToken);
 }
 
 function workspaceStorageKey(uid: string) {
@@ -312,7 +326,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const previousUser = firebaseAuth.currentUser;
     let googleSignedIn = false;
     try {
-      const credential = await signInWithPopup(firebaseAuth, new GoogleAuthProvider());
+      const credential = Capacitor.isNativePlatform()
+        ? await signInWithCredential(firebaseAuth, await getNativeGoogleCredential())
+        : await signInWithPopup(firebaseAuth, new GoogleAuthProvider());
       googleSignedIn = true;
       const identity = credential.user;
       const profileRef = doc(firebaseDb, 'users', identity.uid);
@@ -367,7 +383,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         await signOut(firebaseAuth).catch(() => undefined);
       }
       const code = (error as { code?: string })?.code;
-      if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
+      const msg = (error as { message?: string })?.message ?? '';
+      if (
+        code === 'auth/popup-closed-by-user' ||
+        code === 'auth/cancelled-popup-request' ||
+        /cancel/i.test(msg)
+      ) {
         throw new Error('Bạn đã đóng cửa sổ đăng nhập Google.');
       }
       if (code === 'auth/popup-blocked') {
@@ -397,7 +418,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       throw new Error('Tài khoản này đã được liên kết Google.');
     }
     try {
-      const linked = await linkWithPopup(identity, new GoogleAuthProvider());
+      const linked = Capacitor.isNativePlatform()
+        ? await linkWithCredential(identity, await getNativeGoogleCredential())
+        : await linkWithPopup(identity, new GoogleAuthProvider());
       if (linked.user.uid !== currentUser.id) {
         throw new Error('Liên kết không hợp lệ: UID đã thay đổi.');
       }
@@ -421,6 +444,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const logout = async () => {
     try {
+      if (Capacitor.isNativePlatform()) {
+        await FirebaseAuthentication.signOut().catch(() => undefined);
+      }
       if (firebaseAuth) await signOut(firebaseAuth);
       if (currentUser) sessionStorage.removeItem(workspaceStorageKey(currentUser.id));
       generation.current++;
