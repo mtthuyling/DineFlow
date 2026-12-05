@@ -377,7 +377,7 @@ function matchDishesForQuery(
     if (intent.isHealthyLight) {
       if (item.categoryId === 'cat-starter' || text.includes('salad') || text.includes('cuốn') || text.includes('rau') || text.includes('cá hồi')) {
         score += 10;
-        reason = avoidSeafood || avoidPeanut ? '🌿 Thanh đạm, an toàn cho dị ứng' : '🥗 Thanh đạm, nhẹ bụng (~280-350 kcal)';
+        reason = avoidSeafood || avoidPeanut ? '🌿 Thanh đạm — nhớ ghi chú dị ứng cho bếp' : '🥗 Thanh đạm, nhẹ bụng';
       }
     }
 
@@ -425,7 +425,7 @@ function handleCustomerScenarioOrFallback(
     cartItems: OrderItem[];
     tableName: string;
     customerName?: string;
-    vouchers: { code: string; description: string; discountType: 'percent' | 'fixed'; discountValue: number; minOrderValue: number; maxDiscount?: number; isActive: boolean }[];
+    vouchers: { code: string; description: string; discountType: 'percent' | 'fixed'; discountValue: number; minOrderValue: number; maxDiscount?: number; validFrom?: string; validTo?: string; isActive: boolean }[];
     vouchersText: string;
     branchesText: string;
     activeOrder?: {
@@ -1061,7 +1061,37 @@ function handleCustomerScenarioOrFallback(
 }
 
 /**
- * Kết nối LLM AI thực thụ kết hợp Bộ xử lý 20 kịch bản nhà hàng thông minh
+ * Xác định URL endpoint `/ai/chat` trên Laravel backend.
+ */
+function resolveAiChatEndpoint(): string {
+  const configured = (import.meta.env.VITE_API_URL ?? '').trim().replace(/\/+$/, '');
+  if (configured) {
+    return configured.endsWith('/api/v1') ? `${configured}/ai/chat` : `${configured}/api/v1/ai/chat`;
+  }
+  if (import.meta.env.DEV) {
+    return 'http://127.0.0.1:8000/api/v1/ai/chat';
+  }
+  return '';
+}
+
+interface BackendAiChatResponse {
+  data?: {
+    reply?: string;
+    recommended_items?: { id: string; reason: string }[];
+    actions?: ChatAction[];
+    cart_action?: {
+      type: 'none' | 'add_to_cart';
+      menuItemId?: string;
+      quantity?: number;
+      note?: string;
+    };
+    model?: string;
+  };
+}
+
+/**
+ * Kết nối Gemini AI qua Laravel Backend (bám sát 100% thực đơn DineFlow),
+ * tự động dự phòng sang bộ xử lý nội bộ khi máy chủ AI tạm không khả dụng.
  */
 async function askRealOmniscientAI(
   query: string,
@@ -1072,7 +1102,8 @@ async function askRealOmniscientAI(
     cartItems: OrderItem[];
     tableName: string;
     customerName?: string;
-    vouchers: { code: string; description: string; discountType: 'percent' | 'fixed'; discountValue: number; minOrderValue: number; maxDiscount?: number; isActive: boolean }[];
+    vouchers: { code: string; description: string; discountType: 'percent' | 'fixed'; discountValue: number; minOrderValue: number; maxDiscount?: number; validFrom?: string; validTo?: string; isActive: boolean }[];
+    branches: { name: string; address: string; openHours: string; phone: string }[];
     vouchersText: string;
     branchesText: string;
     activeOrderText: string;
@@ -1087,10 +1118,122 @@ async function askRealOmniscientAI(
     onQuickAddToCart?: (item: MenuItem, quantity: number, note?: string) => void;
   }
 ): Promise<{ reply: string; picks: RecommendedDish[]; actions?: ChatAction[] }> {
-  const { availableItems, cartItems, tableName, customerName, vouchersText } = context;
+  const {
+    allMenuItems,
+    availableItems,
+    cartItems,
+    tableName,
+    customerName,
+    vouchers,
+    branches,
+    vouchersText,
+    activeOrder,
+    onQuickAddToCart,
+  } = context;
 
-  // Không sử dụng hay lưu trữ Gemini API Key ở phía client để tránh lộ khóa bảo mật.
-  // Trợ lý AI sử dụng bộ máy tư vấn nội bộ an toàn (và có thể mở rộng qua backend proxy ở server).
+  // 1. Ưu tiên gọi Gemini AI thông qua Laravel Backend Proxy (giấu API key + ép bám sát MENU_JSON)
+  const aiEndpoint = resolveAiChatEndpoint();
+  if (aiEndpoint) {
+    try {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 18000);
+
+      const compactMenu = allMenuItems.slice(0, 200).map(item => ({
+        id: item.id,
+        name: item.name,
+        price: item.price,
+        categoryId: item.categoryId,
+        description: item.description,
+        ingredients: item.ingredients,
+        allergens: item.allergens ?? [],
+        allergyNote: item.allergyNote ?? '',
+        sizes: item.sizes.map(s => ({ name: s.name, price: s.price })),
+        toppings: item.toppings.map(t => ({ name: t.name, price: t.price })),
+        isAvailable: item.isAvailable,
+        isBestSeller: Boolean(item.isBestSeller),
+        isNew: Boolean(item.isNew),
+        discountPercent: item.discountPercent,
+        isCombo: Boolean(item.isCombo),
+        comboItems: item.comboItems?.map(ci => ({ name: ci.name, quantity: ci.quantity })) ?? [],
+      }));
+
+      const response = await fetch(aiEndpoint, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+        },
+        body: JSON.stringify({
+          message: query.slice(0, 3800),
+          table_name: tableName,
+          customer_name: customerName || undefined,
+          history: history.slice(-8).map(m => ({
+            sender: m.sender,
+            text: m.text,
+          })),
+          menu_items: compactMenu,
+          vouchers: vouchers.filter(v => v.isActive),
+          branches: branches.map(b => ({
+            name: b.name,
+            address: b.address,
+            openHours: b.openHours,
+            phone: b.phone,
+          })),
+          cart_items: cartItems.map(c => ({
+            menuItemId: c.menuItemId,
+            name: c.name,
+            price: c.price,
+            quantity: c.quantity,
+            note: c.note ?? '',
+          })),
+          active_order: activeOrder
+            ? {
+                sequenceNumber: activeOrder.sequenceNumber,
+                status: activeOrder.status,
+                total: activeOrder.total,
+                itemCount: activeOrder.items.length,
+              }
+            : null,
+        }),
+        signal: controller.signal,
+      });
+      clearTimeout(timeoutId);
+
+      if (response.ok) {
+        const json = (await response.json()) as BackendAiChatResponse;
+        const data = json.data;
+        if (data?.reply) {
+          // Hậu kiểm lần 2 phía client: chỉ gắn thẻ món thực sự tồn tại & còn hàng trong menu DineFlow
+          const picks: RecommendedDish[] = (data.recommended_items ?? [])
+            .map(rec => {
+              const matched = availableItems.find(m => m.id === rec.id);
+              return matched
+                ? { item: matched, reason: rec.reason || '✨ Gợi ý từ thực đơn DineFlow' }
+                : null;
+            })
+            .filter((x): x is RecommendedDish => x !== null)
+            .slice(0, 3);
+
+          // Thực thi đặt món trực tiếp vào giỏ hàng nếu Gemini xác nhận lệnh đặt món hợp lệ
+          if (data.cart_action?.type === 'add_to_cart' && data.cart_action.menuItemId && onQuickAddToCart) {
+            const targetDish = availableItems.find(m => m.id === data.cart_action?.menuItemId);
+            if (targetDish) {
+              const qty = Math.max(1, Math.min(20, data.cart_action.quantity ?? 1));
+              onQuickAddToCart(targetDish, qty, data.cart_action.note || undefined);
+            }
+          }
+
+          return {
+            reply: data.reply,
+            picks,
+            actions: data.actions && data.actions.length > 0 ? data.actions : undefined,
+          };
+        }
+      }
+    } catch {
+      // Nếu backend chưa chạy hoặc mất mạng -> tự động chuyển sang bộ xử lý nội bộ bên dưới
+    }
+  }
 
   // Nhận diện tin nhắn tiếng Anh / ngoại ngữ (không có dấu tiếng Việt và có từ tiếng Anh phổ biến)
   const looksNonVietnamese =
@@ -1135,7 +1278,7 @@ async function askRealOmniscientAI(
 
     if (/\b(pay|payment|card|cash|cod|qr|vietqr|momo|zalopay|apple pay|bill|vat)\b/.test(q)) {
       return {
-        reply: `💳 **Payment Methods at DineFlow's Restaurant:**\n• **Bank QR Transfer (VietQR):** BIDV — Account \`7610601622\` (**DineFlow's Restaurant**)\n• **Cash / Cash on Delivery (COD)**\n• **Cards & E-Wallets:** Visa, Mastercard, Apple Pay, MoMo, ZaloPay\n• **VAT Invoice:** Available upon request — just share your company details or tap below to call staff.\n\nWould you like to open your cart or request the bill?`,
+        reply: `💳 **Payment Methods at DineFlow's Restaurant:**\n• **Bank QR Transfer (VietQR)** & **Bank Transfer**\n• **Cash**\n• **MoMo E-Wallet**\n• **VAT Invoice:** Available upon request — just share your company details or tap below to call staff.\n\nWould you like to open your cart or request the bill?`,
         picks: [],
         actions: [
           { type: 'open_cart', label: '🛒 View Cart' },
@@ -1190,46 +1333,6 @@ async function askRealOmniscientAI(
   // Nếu tin nhắn bằng tiếng Anh -> trả lời bằng bộ Flow tiếng Anh chuẩn
   if (looksNonVietnamese) {
     return buildEnglishFlowReply();
-  }
-
-  const systemInstruction = `Bạn là Flow, trợ lý ẩm thực Việt thân thiện của nhà hàng DineFlow (Bàn: ${tableName}, Khách: ${customerName || 'Quý khách'}). Trả lời ngắn gọn, lịch sự bằng tiếng Việt và chỉ gợi ý các món có trong thực đơn DineFlow.`;
-
-  // 3. Thử gọi Cloud LLM miễn phí cho các câu hỏi kiến thức ngoài lề bất kỳ
-  try {
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 7000);
-
-    const messagesPayload = [
-      { role: 'system', content: systemInstruction },
-      ...history.slice(-6).map(m => ({
-        role: m.sender === 'user' ? 'user' : 'assistant',
-        content: m.text,
-      })),
-      { role: 'user', content: query },
-    ];
-
-    const res = await fetch('https://text.pollinations.ai/openai', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        model: 'openai',
-        messages: messagesPayload,
-        temperature: 0.7,
-      }),
-      signal: controller.signal,
-    });
-    clearTimeout(timeoutId);
-
-    if (res.ok) {
-      const data = await res.json();
-      const replyText = data?.choices?.[0]?.message?.content?.trim();
-      if (replyText && replyText.length > 5) {
-        const picks = matchDishesForQuery(query, replyText, availableItems, cartItems);
-        return { reply: replyText, picks };
-      }
-    }
-  } catch {
-    // ignore
   }
 
   return {
@@ -1333,6 +1436,7 @@ export const TroLyAmThucAI: React.FC<TroLyAmThucAIProps> = ({
       tableName,
       customerName,
       vouchers,
+      branches,
       vouchersText,
       branchesText,
       activeOrderText,

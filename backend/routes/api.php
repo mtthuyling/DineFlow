@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AdminCatalogController;
 use App\Http\Controllers\AdminPersonnelController;
+use App\Http\Controllers\AiChatController;
 use App\Http\Controllers\BranchOrderController;
 use App\Http\Controllers\CatalogController;
 use App\Http\Controllers\CustomerOrderHistoryController;
@@ -44,6 +45,7 @@ Route::prefix('v1')->middleware([RequireRestaurantHost::class, 'throttle:60,1', 
     Route::get('/menu-items', [CatalogController::class, 'menu']);
     Route::get('/menu-items/{item}', [CatalogController::class, 'item']);
     Route::get('/menu-categories', [CatalogController::class, 'categories']);
+    Route::post('/ai/chat', [AiChatController::class, 'chat'])->middleware('throttle:30,1');
     Route::post('/customer/join', [CustomerSessionController::class, 'join'])->middleware(VerifyFirebaseIdentity::class);
     Route::middleware([VerifyFirebaseIdentity::class, ResolveTableParticipant::class])->group(function (): void {
         Route::get('/customer/session', [CustomerSessionController::class, 'show'])
